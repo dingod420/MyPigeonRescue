@@ -108,6 +108,8 @@ Tap the Care Bench in a room, or tap **Care Bench intake** on a bird's card.
 
 ### All 22 rescue cases
 
+For the full after-care options, rewards and completion events of every case, see [AILMENT_OUTCOMES.md](AILMENT_OUTCOMES.md).
+
 | Case | Contagious? | Care on the bench | Recovery | Outcome |
 |---|---|---|---|---|
 | 🧵 Stringfoot | No | Warm soak, loupe, snip green gaps with curved-tip scissors, lift strands with tweezers, dab dry | 10 min | Mild + flawless care: full heal · severe: 15% stub-toe quirk |

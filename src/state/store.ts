@@ -836,8 +836,13 @@ export class Store {
     const visibleBirds = this.state.birds.filter((b) => b.roomId === roomId || (isQuarantined(b) && (b.qRoomId ?? b.homeRoomId) === roomId));
     for (const bird of visibleBirds) {
       if (needsFinalCheck(bird, nowMs)) {
-        const wrap = bird.wrapStyleId ? ' · unwrap day' : bird.ailment === 'event_painted' ? ' · paint-wash check' : bird.ailment === 'banded_lost' || bird.ailment === 'event_release_domestic' ? ' · settle check' : bird.ailment === 'pmv_wobble' ? ' · wobble check-up' : bird.ailment === 'blow_dart' ? ' · dart-site check' : ' · final toe check';
+        const wrap = bird.wrapStyleId ? ' · unwrap day' : bird.ailment === 'event_painted' ? ' · paint-wash check' : bird.ailment === 'banded_lost' || bird.ailment === 'event_release_domestic' ? ' · settle check' : bird.ailment === 'pmv_wobble' ? ' · wobble check-up' : bird.ailment === 'blow_dart' ? ' · dart-site check' : bird.ailment === 'partial_blind' || bird.ailment === 'blind' ? ' · comfort check' : bird.ailment === 'crop_blockage' || bird.ailment === 'sour_crop' ? ' · crop check' : bird.ailment === 'hawk_attack' ? ' · scratch check' : bird.ailment === 'bullied_scalp' ? ' · feather check' : bird.ailment === 'feather_mites' ? ' · mite check' : bird.ailment === 'open_wound' ? ' · scrape check' : ' · final check';
         chips.push({ id: `checkin_${bird.id}`, kind: 'checkin', birdId: bird.id, label: `Check-in ready: ${bird.name}`, sublabel: `${AILMENTS[bird.ailment].name}${wrap}`, actionLabel: 'Care Bench' });
+      } else if (isWaterCourseAilment(bird.ailment) && bird.treatmentStage > 0 && bird.healCompleteAtMs != null && bird.healCompleteAtMs <= nowMs) {
+        // v1.38 follow-up: every timed treated-water dose shows a check-in reminder, not only in the outbreak panel.
+        const stages = waterCourseStages(bird.ailment);
+        const nextDose = Math.min(stages, Math.max(bird.treatmentStage, bird.treatStagesDone ?? 0) + 1);
+        chips.push({ id: `checkin_${bird.id}`, kind: 'checkin', birdId: bird.id, label: `Check-in ready: ${bird.name}`, sublabel: `${AILMENTS[bird.ailment].name} · treated-water dose ${nextDose} of ${stages}`, actionLabel: 'Care Bench' });
       }
     }
     return chips.slice(0, 8);
@@ -2119,6 +2124,8 @@ export class Store {
     bird.ointmentApplied = false;
     bird.pendingTriage = false;
     bird.inRoomInfection = false;
+    // v1.38 follow-up: a healed contagious case (for example feather mites) is no longer contagious, so Release and adoption open up again.
+    bird.isContagious = false;
     bird.qBowl = null;
     bird.quarantineSlot = null;
     bird.lastDroppingSample = null;
@@ -2166,6 +2173,12 @@ export class Store {
       const outbreakClearedNow = events.some((ev) => ev.type === 'outbreakCleared');
       if (events.length) this.handleContagionEvents(events);
       const bird = this.state.birds.find((b) => b.id === birdId);
+      if (bird) {
+        // v1.38 follow-up: a cleared water-course bird earns its Recovered album sticker, a confetti pop and the final-check guide step, like a final check-in.
+        this.albumMilestone(bird, 'healed', this.now());
+        this.fx('confetti', { birdId: bird.id });
+        this.advanceOnboarding('finalCheck');
+      }
       if (wasWorms && bird) {
         // v1.12: Internal Worms pays 75 RP when cured.
         rpAwarded = BALANCE.WORMS.rp;
@@ -3122,6 +3135,9 @@ export class Store {
     this.state.birds = this.state.birds.filter((b) => b.id !== birdId);
     this.state.totalRescues += 1;
     this.state.rescuePoints += ailmentRp(vetAilment);
+    // v1.38 follow-up: a vet-van rescue counts toward the rescue streak and its Enrichment Draw, like every other case.
+    this.state.rescueStreak += 1;
+    const streakDraw = rollStreakDrawIfDue(this.state, this.rng, nowMs);
     const xpRes = this.grantXp(BALANCE.XP.minigameComplete);
     void xpRes;
     if (vetAilment === 'hit_by_car' && !this.state.unlockedFieldGuideIds.includes('hit_by_car')) {
@@ -3131,6 +3147,10 @@ export class Store {
     this.advanceOnboarding('benchDone');
     this.recalculateAchievements();
     this.toast(`🚑 Urgent Avian Vet transport: ${bird.name} ${vetAilment === 'hit_by_car' ? 'was hurt on the road and is' : 'is'} on the way. The van returns in ${formatDuration(BALANCE.HEAL.vetTransportMs)} with a healthy bird.`, 'good', '🚑');
+    if (streakDraw) {
+      this.toast('Rescue streak complete! Enrichment Draw earned.', 'good', '🎁');
+      this.emitEvent({ type: 'drawQueued', count: 1 });
+    }
     this.emitEvent({ type: 'fx', name: 'vetVan', payload: { name: bird.name } });
     this.emitChange('vetTransport');
     return { ok: true, atMs: bird.healCompleteAtMs, message: `${bird.name} is with the avian vet.` };
@@ -3166,11 +3186,16 @@ export class Store {
       bird.roomId = home;
       bird.pos = [clamp(1.1 + i * 0.7, -2.5, 2.8), 0, -1.15];
       this.state.birds.push(bird);
+      // v1.38 follow-up: a vet-returned bird earns its Recovered album sticker, a confetti pop and the final-check guide step, like a final check-in.
+      this.albumMilestone(bird, 'healed', nowMs);
+      this.advanceOnboarding('finalCheck');
+      if (home === 'room_1' || home === 'room_2') bird.settlingUntilMs = nowMs + BALANCE.SETTLING_MS;
       if (!this.state.unlockedFieldGuideIds.includes('emergency')) {
         this.state.unlockedFieldGuideIds.push('emergency');
         newBadge = true;
       }
       this.toast(`🚑 ${bird.name} is back from the avian vet — healthy and bright-eyed!${newBadge ? ' Field Guide badge earned: Cat bites & urgent emergencies.' : ''}`, 'good', '🚑');
+      this.fx('confetti', { birdId: bird.id });
       this.fx('hearts', { birdId: bird.id });
     });
     this.recalculateAchievements();

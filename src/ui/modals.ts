@@ -4,7 +4,7 @@ import { DROPPINGS, isDroppingTypeId } from '../data/droppings';
 import { droppingCardHtml, droppingChartHtml } from './droppingInspector';
 import { BREAD_HAZARD, FOODS, PLAYABLE_FOOD_IDS } from '../data/foods';
 import { CITY_ZONES, CITY_ZONE_IDS, cityZoneDef } from '../data/cityZones';
-import { MEDS, MED_IDS } from '../data/meds';
+import { MEDS, MED_IDS, isWaterCourseAilment, waterCourseStages } from '../data/meds';
 import { BASIC_FURNITURE_IDS, BENCH_TOOLS, BUSYWORK_UPGRADES, CATALOG, LEGENDARY_DECOR_IDS, LEGENDARY_POOL, MYSTERY_CRATE_IDS, PALETTES, SEASONAL_DECOR_IDS, SEASON_LABELS, getCatalogItem, itemTier, poolOdds, tierForPrice } from '../data/catalog';
 import { ACTIVITIES, ATTITUDES, ID_BAND_COLORS, MORPHS } from '../data/breeds';
 import { BLEACH_WARNING, FIELD_GUIDE, REHABBER_DISCLAIMER, SAFETY_STANCE_SHORT } from '../data/fieldGuide';
@@ -844,10 +844,13 @@ export class Modals {
       let detail = '';
       if (bird.treatmentStage > 0) {
         const rem = bird.healCompleteAtMs != null ? bird.healCompleteAtMs - now : 0;
-        if (bird.ailment === 'canker') {
+        if (isWaterCourseAilment(bird.ailment)) {
+          // v1.38 follow-up: every treated-water illness (canker, coccidiosis, respiratory, worms) shows its own dose count and timer.
+          const stages = waterCourseStages(bird.ailment);
+          const done = Math.min(stages, Math.max(bird.treatmentStage, bird.treatStagesDone ?? 0));
           detail = rem > 0
-            ? `Water course stage ${bird.treatmentStage}/${BALANCE.HEAL.cankerStages} · next treated-water check-in in <strong>${formatDuration(rem)}</strong>.`
-            : `Treated-water check-in is <strong>ready now</strong> (stage ${bird.treatmentStage}/${BALANCE.HEAL.cankerStages}).`;
+            ? `Water course dose ${done} of ${stages} given · next treated-water check-in in <strong>${formatDuration(rem)}</strong>.`
+            : `Treated-water check-in is <strong>ready now</strong> (dose ${Math.min(stages, done + 1)} of ${stages}).`;
         } else if (rem > 0) {
           detail = `Recovery rest: <strong>${formatDuration(rem)}</strong> left${bird.sipShave ? ' (glucose sip −15%)' : ''}.`;
         } else {
@@ -882,7 +885,7 @@ export class Modals {
         : bird.disabilityType === 'partial_blind'
           ? 'A partially blind bird cannot go back to the wild.'
           : `This bird has a lasting ${esc((bird.disabilityType ?? 'gentle').replace('_', ' '))} quirk and cannot go back to the wild.`;
-      statusHtml = `<div class="status-box good"><strong>🏡 Sanctuary Resident</strong><span>${whyLocked} Can stay here for as long as you like, or move to a carefully matched adopter family — your choice. No Release button.</span></div>`;
+      statusHtml = `<div class="status-box good"><strong>🏡 Sanctuary Resident</strong><span>${whyLocked} Can stay here for as long as you like, or move to a carefully matched adopter family — your choice. No Release button.</span><span class="status-line">Counts toward the daily +${BALANCE.SANCTUARY_STIPEND.perResident} RP Sanctuary Care Stipend (max ${BALANCE.SANCTUARY_STIPEND.max} RP/day).</span></div>`;
     } else if (bird.careRewarded) {
       statusHtml = `<div class="status-box good"><strong>✨ Healthy and happy</strong><span>Bright eyes, smooth feathers, clean pink feet.</span></div>`;
     }
@@ -941,7 +944,7 @@ export class Modals {
         </div>` : '';
     const careHtml = `
       <div class="card-actions">
-        ${(bird.pendingTriage || bird.treatmentStage > 0) ? `<button type="button" class="btn btn-primary btn-big btn-full" data-bench-bird>🩺 Care Bench${bird.pendingTriage ? ' intake' : (needsFinalCheck(bird, now) || (bird.ailment === 'canker' && (bird.healCompleteAtMs ?? 0) <= now)) ? ' check-in' : ' info'}</button>` : ''}
+        ${(bird.pendingTriage || bird.treatmentStage > 0) ? `<button type="button" class="btn btn-primary btn-big btn-full" data-bench-bird>🩺 Care Bench${bird.pendingTriage ? ' intake' : (needsFinalCheck(bird, now) || (isWaterCourseAilment(bird.ailment) && (bird.healCompleteAtMs ?? 0) <= now)) ? ' check-in' : ' info'}</button>` : ''}
         ${bird.roomId !== 'city' ? `<div class="card-action-row">
           <button type="button" class="btn btn-secondary" data-treat-bird ${careDisabled ? 'disabled' : ''}>${favDef.emoji} Treat ${esc(favDef.shortName)}</button>
           <button type="button" class="btn btn-secondary" data-pet-bird ${petPv.canPet ? '' : 'disabled'} title="${esc(petPv.error ?? '')}">🤚 Pet${petPv.petsLeft > 0 ? ` (${petPv.petsLeft} left)` : ''}</button>
@@ -1028,8 +1031,10 @@ export class Modals {
       const eventLocked = bird.origin === 'event_release' || bird.ailment === 'event_release_domestic' || bird.ailment === 'event_painted';
       const releaseLocked = eventLocked || bird.hasPermanentDisability;
       const residentNote = releaseLocked ? '🔒 Release locked — permanent Sanctuary Resident. ' : `Sanctuary Resident.${bondNote} `;
+      const adRw = BALANCE.ADOPTION;
+      const adPay = ` Adoption pays +${adRw.rpPerBird} RP and +${adRw.xpPerBird} XP per bird, with +${adRw.specialCareBonusXp} extra XP for a special-needs bird and +${adRw.pairBonusXp} for a bonded pair.`;
       releaseHtml = `<button type="button" class="btn btn-release btn-big btn-full" data-adopt-start>🏡 Find an adopter for ${esc(bird.name)}</button>
-        <small class="muted center">${residentNote}Pick the right adopter from today's three applicants.${pairNote}</small>`;
+        <small class="muted center">${residentNote}Pick the right adopter from today's three applicants.${pairNote}${adPay}</small>`;
     } else if (exitChoice === 'resident') {
       const bondStay = elig.mateStays && elig.mateName && !ownSanctuaryResident(bird)
         ? `<span class="status-line">💞 Bonded to ${esc(elig.mateName)}, who is a Sanctuary Resident. Pigeons pair for life, so ${esc(bird.name)} stays with its mate as a Sanctuary Resident too. They can be adopted together once both are healthy and ready.</span>`
@@ -1039,7 +1044,7 @@ export class Modals {
     } else if (exitChoice === 'release') {
       const pair = elig.pairReady && elig.mateName;
       releaseHtml = `<button type="button" class="btn btn-release btn-big btn-full" data-release-start>${pair ? `🕊️ Release ${esc(bird.name)} &amp; ${esc(elig.mateName)} together` : `🕊️ Release ${esc(bird.name)} to the sky`}</button>
-        <small class="muted center">${pair ? 'Bonded pair: both fly free together. Both are 100% healthy wild ferals.' : `Health 100%, no wraps, no active treatment, wild lineage${elig.highCare ? ' · High-Care bonus ready!' : ''}.`}</small>`;
+        <small class="muted center">${pair ? `Bonded pair: both fly free together. Both are 100% healthy wild ferals. Pays +${BALANCE.RP.wildRelease * 2} RP, +${BALANCE.XP.wildRelease * 2} XP and a reward draw.` : `Health 100%, no wraps, no active treatment, wild lineage${elig.highCare ? ' · High-Care bonus ready!' : ''}. Pays +${BALANCE.RP.wildRelease} RP, +${BALANCE.XP.wildRelease} XP and a reward draw.`}</small>`;
     } else {
       releaseHtml = `<div class="status-box info"><strong>🕊️ Release requirements</strong><span>${esc(releaseBlockedMessage(elig.reasons, { birdName: bird.name, mateName: elig.mateName }))}</span>
         <span class="status-line">Needs: 100% Health, all wraps off, treatment finished, in a Rescue Room, not raising young, no permanent disability, and a ready mate for bonded birds.</span></div>`;
@@ -1323,7 +1328,7 @@ export class Modals {
         <p class="settings-copy">${esc(bird.name)} is a Sanctuary Resident (${esc(morphName(bird.morph))} · ${esc(ATTITUDES[bird.attitude]?.name ?? bird.attitude)}). Pick the applicant who fits ${esc(bird.name)}'s needs. A wrong pick does no harm, so you can choose again.</p>
         ${mate ? `<div class="bin-note">💞 Bonded pair: ${esc(bird.name)} and ${esc(mate.name)} are adopted together. The adopter needs space for 2 birds.</div>` : ''}
         <div class="status-box info"><strong>What ${esc(bird.name)} needs</strong>${needsHtml}</div>
-        <section class="shop-section"><h3>Today's applicants (${applicants.length})</h3><div class="bin-note">Applicants refresh each day. Adoption is permanent: ${esc(bird.name)}${pairText} leave the sanctuary and free ${slotText}.</div>${rows}</section>
+        <section class="shop-section"><h3>Today's applicants (${applicants.length})</h3><div class="bin-note">Applicants refresh each day. Adoption is permanent: ${esc(bird.name)}${pairText} ${mate ? 'leave the sanctuary and free their room slots' : 'leaves the sanctuary and frees the room slot'}. It pays +${BALANCE.ADOPTION.rpPerBird} RP and +${BALANCE.ADOPTION.xpPerBird} XP per bird (+${BALANCE.ADOPTION.specialCareBonusXp} XP for a special-needs bird, +${BALANCE.ADOPTION.pairBonusXp} XP for a bonded pair).</div>${rows}</section>
         <button type="button" class="btn btn-secondary btn-full" data-adopt-cancel>Back to ${esc(bird.name)}'s card</button>
       </div>`;
     this.paint(html, 'modal-tall');
