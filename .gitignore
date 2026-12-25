@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+dist/
+fb-bundle/
+freebuff-sites-build/
+
+# Local screenshots and QA captures
+shots/
+qa_*.png
+
+# Local env files (secrets stay out of Git)
+.env
+.env.local
+.env.*.local
+
+# Scratch files and logs
+_p1.py
+*.log
+.DS_Store

@@ -1,0 +1,33 @@
+{
+  "name": "My Pigeon Rescue",
+  "short_name": "Pigeon Rescue",
+  "description": "A cozy cel-shaded pigeon rescue simulation. Scout the city, treat real pigeon ailments, decorate a sanctuary, and release healthy birds for reward draws.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#9fe0f6",
+  "theme_color": "#ff8066",
+  "categories": ["games", "simulation", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

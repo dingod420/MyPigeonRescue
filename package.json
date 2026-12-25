@@ -1,0 +1,32 @@
+{
+  "name": "my-pigeon-rescue",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "My Pigeon Rescue — a cozy cel-shaded pigeon rescue simulation PWA.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "tsc --noEmit && vite build",
+    "build:web": "tsc --noEmit && vite build",
+    "build:fb": "tsc --noEmit && vite build --mode fb",
+    "package:fb": "npm run build:fb && node scripts/zip-fb.mjs",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.2.5",
+    "@fontsource/nunito": "^5.2.5",
+    "@supabase/supabase-js": "^2.121.0",
+    "lz-string": "^1.5.0",
+    "three": "0.160.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.160.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.12",
+    "vite-plugin-pwa": "^1.1.0",
+    "vitest": "^3.2.4"
+  }
+}

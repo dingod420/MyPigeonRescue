@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1020" viewBox="0 0 1440 1020" font-family="Nunito, Arial, sans-serif">
+  <rect width="1440" height="1020" fill="#fff4e3"/>
+  <text x="48" y="64" font-family="Fredoka, Arial, sans-serif" font-size="38" font-weight="700" fill="#33261f">My Pigeon Rescue — Stage 0 Visual Targets</text>
+  <text x="48" y="96" font-size="18" fill="#6b5b52">Portrait-first HUD ergonomics · cel-shaded tells · style guardrails</text>
+
+  <!-- Phone A: City -->
+  <g transform="translate(48 140)">
+    <rect width="320" height="640" rx="40" fill="#33261f"/>
+    <rect x="10" y="10" width="300" height="620" rx="32" fill="#bfe8f6"/>
+    <rect x="10" y="10" width="300" height="150" rx="32" fill="#d9f1fa"/>
+    <circle cx="250" cy="90" r="42" fill="#ffe28a"/>
+    <rect x="10" y="380" width="300" height="250" fill="#e9c79d"/>
+    <ellipse cx="160" cy="430" rx="125" ry="38" fill="#9ed4c2"/>
+    <rect x="140" y="378" width="40" height="86" rx="8" fill="#d8d2c6"/>
+    <rect x="116" y="416" width="88" height="22" rx="10" fill="#45b6c9"/>
+    <rect x="70" y="470" width="70" height="14" rx="6" fill="#a96f4b"/>
+    <rect x="200" y="300" width="35" height="46" rx="16" fill="#8796a6"/>
+    <rect x="208" y="272" width="22" height="24" rx="11" fill="#75889b"/>
+    <circle cx="214" cy="276" r="2" fill="#fff"/><rect x="228" y="284" width="9" height="5" rx="2" fill="#ffb03a"/>
+    <path d="M160 278 Q120 262 126 302 Q136 332 184 326" fill="none" stroke="#ffb03a" stroke-width="3" stroke-dasharray="5 5"/>
+    <rect x="28" y="56" width="178" height="46" rx="18" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <circle cx="54" cy="79" r="17" fill="#ff8066"/><text x="54" y="85" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">4</text>
+    <rect x="78" y="70" width="42" height="18" rx="9" fill="#ffe28a"/><rect x="126" y="70" width="42" height="18" rx="9" fill="#c9b8f0"/>
+    <circle cx="272" cy="79" r="22" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <rect x="28" y="118" width="112" height="42" rx="16" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <text x="84" y="145" text-anchor="middle" font-size="15" font-weight="800" fill="#33261f">← Back to Room</text>
+    <rect x="42" y="520" width="236" height="72" rx="28" fill="#ff8066" stroke="#33261f" stroke-width="3"/>
+    <text x="160" y="563" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">↗ Drag to scatter seed</text>
+    <text x="160" y="676" text-anchor="middle" font-size="16" font-weight="800" fill="#33261f">TARGET A1 · OUTSIDE CITY</text>
+  </g>
+
+  <!-- Phone B: Care Bench -->
+  <g transform="translate(408 140)">
+    <rect width="320" height="640" rx="40" fill="#33261f"/>
+    <rect x="10" y="10" width="300" height="620" rx="32" fill="#ffe8cf"/>
+    <rect x="10" y="10" width="300" height="280" rx="32" fill="#f7d9b4"/>
+    <rect x="42" y="154" width="236" height="28" rx="10" fill="#b97b4f"/>
+    <ellipse cx="160" cy="144" rx="56" ry="38" fill="#8796a6"/>
+    <circle cx="190" cy="118" r="25" fill="#75889b"/>
+    <path d="M90 190 L104 148 L120 190 Z" fill="#4b93a8"/>
+    <rect x="32" y="66" width="256" height="44" rx="18" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <text x="48" y="94" font-size="15" font-weight="800" fill="#33261f">Care Bench · Step 2 of 5</text>
+    <rect x="118" y="58" width="10" height="8" rx="4" fill="#ff8066"/><rect x="134" y="58" width="10" height="8" rx="4" fill="#ff8066"/><rect x="150" y="58" width="10" height="8" rx="4" fill="#ffd166"/>
+    <rect x="42" y="270" width="236" height="340" rx="28" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <text x="64" y="308" font-size="19" font-weight="800" fill="#33261f">What do you see?</text>
+    <rect x="58" y="326" width="204" height="54" rx="16" fill="#fff" stroke="#33261f" stroke-width="2.5"/>
+    <circle cx="84" cy="353" r="16" fill="#ffe28a"/><text x="112" y="359" font-size="16" font-weight="700" fill="#33261f">Stringfoot</text>
+    <rect x="58" y="392" width="204" height="54" rx="16" fill="#fff" stroke="#33261f" stroke-width="2.5"/>
+    <circle cx="84" cy="419" r="16" fill="#9ed4c2"/><text x="112" y="425" font-size="16" font-weight="700" fill="#33261f">Injured Wing</text>
+    <rect x="58" y="458" width="204" height="54" rx="16" fill="#fff" stroke="#33261f" stroke-width="2.5"/>
+    <circle cx="84" cy="485" r="16" fill="#ffb3a6"/><text x="112" y="491" font-size="16" font-weight="700" fill="#33261f">Injured Leg</text>
+    <rect x="58" y="524" width="204" height="54" rx="16" fill="#fff" stroke="#33261f" stroke-width="2.5"/>
+    <circle cx="84" cy="551" r="16" fill="#c9b8f0"/><text x="112" y="557" font-size="16" font-weight="700" fill="#33261f">Canker</text>
+    <text x="160" y="676" text-anchor="middle" font-size="16" font-weight="800" fill="#33261f">TARGET A2 · CARE BENCH</text>
+  </g>
+
+  <!-- Phone C: Rescue Room -->
+  <g transform="translate(768 140)">
+    <rect width="320" height="640" rx="40" fill="#33261f"/>
+    <rect x="10" y="10" width="300" height="620" rx="32" fill="#fff1df"/>
+    <rect x="10" y="10" width="300" height="200" rx="32" fill="#f7dfc0"/>
+    <rect x="56" y="62" width="74" height="62" rx="6" fill="#9ed9ef" stroke="#fff" stroke-width="5"/>
+    <path d="M70 124 L120 62 M92 124 L134 76 M114 124 L140 96" stroke="#5a5a68" stroke-width="2"/>
+    <path d="M70 124 L140 310 L250 310 L160 124 Z" fill="#ffe28a" opacity=".38"/>
+    <rect x="10" y="322" width="300" height="308" fill="#e8bb86"/>
+    <path d="M10 380 L310 380 M10 450 L310 450 M10 520 L310 520 M96 322 L60 630 M190 322 L180 630" stroke="#c99762" stroke-width="2"/>
+    <rect x="36" y="430" width="84" height="58" rx="12" fill="#d5a06f" stroke="#33261f" stroke-width="3"/>
+    <path d="M44 452 h68 v36 h-68 z" fill="#5b4636"/>
+    <rect x="198" y="470" width="66" height="18" rx="9" fill="#ff8066"/>
+    <ellipse cx="152" cy="400" rx="26" ry="19" fill="#8796a6"/>
+    <circle cx="170" cy="382" r="14" fill="#75889b"/>
+    <path d="M108 444 L168 414 L176 460 L140 486 Z" fill="#f4f0e6" opacity=".8"/>
+    <rect x="28" y="56" width="176" height="44" rx="18" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <text x="50" y="84" font-size="15" font-weight="800" fill="#33261f">Rescue Room 1</text>
+    <circle cx="272" cy="78" r="22" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <rect x="36" y="540" width="248" height="72" rx="28" fill="#fff7e8" stroke="#33261f" stroke-width="3"/>
+    <rect x="44" y="548" width="64" height="56" rx="22" fill="#ff8066"/><text x="76" y="582" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Play</text>
+    <text x="150" y="582" text-anchor="middle" font-size="13" font-weight="800" fill="#33261f">Flock</text>
+    <text x="210" y="582" text-anchor="middle" font-size="13" font-weight="800" fill="#33261f">Store</text>
+    <text x="264" y="582" text-anchor="middle" font-size="13" font-weight="800" fill="#33261f">Go</text>
+    <text x="160" y="676" text-anchor="middle" font-size="16" font-weight="800" fill="#33261f">TARGET A3 · RESCUE ROOM</text>
+  </g>
+
+  <!-- Target B palette + tells -->
+  <g transform="translate(48 820)">
+    <text font-size="22" font-weight="800" fill="#33261f">Target B — Palette &amp; readable non-gore tells</text>
+    <g transform="translate(0 22)">
+      <rect width="78" height="64" rx="16" fill="#ff8066"/><rect x="90" width="78" height="64" rx="16" fill="#ffd166"/><rect x="180" width="78" height="64" rx="16" fill="#45b6a5"/><rect x="270" width="78" height="64" rx="16" fill="#7fb7d9"/><rect x="360" width="78" height="64" rx="16" fill="#c9b8f0"/><rect x="450" width="78" height="64" rx="16" fill="#fff7e8" stroke="#33261f" stroke-width="3"/><rect x="540" width="78" height="64" rx="16" fill="#33261f"/>
+      <text x="0" y="88" font-size="15" fill="#6b5b52">Coral · Sunshine · Teal · Sky · Lavender · Cream · Warm ink</text>
+    </g>
+  </g>
+  <g transform="translate(850 842)">
+    <text font-size="22" font-weight="800" fill="#33261f">Target C — Style bans</text>
+    <text x="0" y="38" font-size="16" fill="#6b5b52">✕ Muddy dark shadows   ✕ Flat unlit neon   ✕ Photoreal gore/grime</text>
+    <text x="0" y="66" font-size="16" fill="#6b5b52">✕ Tap targets under 44px   ✕ Auto-reload during triage</text>
+  </g>
+</svg>

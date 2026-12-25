@@ -1,0 +1,111 @@
+import { IS_FB_BUILD, type BuildTarget } from '../platform/target';
+import { ABOUT_SUPPORT_HEADING, ABOUT_SUPPORT_LEAD, SUPPORT_GROUPS_ALL, type SupportGroup } from './supportLinks';
+
+/**
+ * v1.35: About page copy and outside support links.
+ * Everything players read here lives in this one file, so wording and links are easy to check.
+ * v1.36: the support link data lives in supportLinks.ts, which is stubbed empty on the fb build.
+ */
+
+export { ABOUT_SUPPORT_LEAD };
+export type { SupportGroup };
+
+export const ABOUT_MISSION =
+  'My Pigeon Rescue is a cozy educational game created to highlight common challenges faced by city flocks — including stringfoot, injuries, illnesses, and captive-bred event-release rescues — and to encourage safe, informed pigeon care.';
+
+export const ABOUT_DISCLAIMER =
+  'All treatments and measurements in this game are stylized for play. Real sick, injured, or native wild birds require evaluation by a licensed avian veterinarian or wildlife rehabilitator.';
+
+export const ABOUT_PRIVACY_NOTE = 'No accounts and no tracking. Your sanctuary is saved on this device.';
+
+/** v1.36: empty on the Facebook build, so no donation or support link exists there at all. */
+export const SUPPORT_GROUPS: SupportGroup[] = IS_FB_BUILD ? [] : SUPPORT_GROUPS_ALL;
+
+export interface CommunitySupporter {
+  name: string;
+  note?: string;
+}
+
+/** Static, tracker-free supporter credits. Add names here; they show on the web build only. */
+export const COMMUNITY_SUPPORTERS: CommunitySupporter[] = [];
+
+/** Live public Privacy Policy URL. Fill in before Meta review. The web build shows it as a link. */
+export const PRIVACY_POLICY_URL = '';
+
+function escHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string));
+}
+
+/** Groups shown on a build: enabled https links on the web build only, none on the fb build. */
+export function visibleSupportGroups(target: BuildTarget, groups: readonly SupportGroup[] = SUPPORT_GROUPS): SupportGroup[] {
+  if (target === 'fb') return [];
+  return groups.filter((g) => g.enabled && /^https:\/\//i.test(g.url));
+}
+
+/** Static credits shown on the web build only, and only when a name is present. */
+export function visibleCommunitySupporters(target: BuildTarget, list: readonly CommunitySupporter[] = COMMUNITY_SUPPORTERS): CommunitySupporter[] {
+  if (target === 'fb') return [];
+  return list.filter((s) => s.name.trim().length > 0);
+}
+
+/** https links on both builds; site-relative paths (/privacy.html) on the web build only. */
+export function privacyPolicyHref(target: BuildTarget, url: string = PRIVACY_POLICY_URL): string {
+  const u = url.trim();
+  if (!u) return '';
+  if (/^https:\/\//i.test(u)) return u;
+  if (target === 'web' && u.startsWith('/') && !u.startsWith('//')) return u;
+  return '';
+}
+
+export interface AboutHtmlOptions {
+  version: string;
+  supportGroups?: readonly SupportGroup[];
+  supporters?: readonly CommunitySupporter[];
+  privacyUrl?: string;
+}
+
+/**
+ * Settings → About section.
+ * The fb build is educational only: mission, disclaimer and version (plus a plain-text privacy URL when set).
+ * No support links, no supporter list and no anchors on the fb build.
+ */
+export function aboutSectionHtml(target: BuildTarget, opts: AboutHtmlOptions): string {
+  const groups = visibleSupportGroups(target, opts.supportGroups ?? SUPPORT_GROUPS);
+  const supporters = visibleCommunitySupporters(target, opts.supporters ?? COMMUNITY_SUPPORTERS);
+  const privacyHref = privacyPolicyHref(target, opts.privacyUrl ?? PRIVACY_POLICY_URL);
+  const privacy = privacyHref
+    ? (target === 'fb'
+      ? `<p class="settings-copy about-privacy-url">Privacy Policy: ${escHtml(privacyHref)}</p>`
+      : `<a class="btn btn-secondary btn-full" href="${escHtml(privacyHref)}" target="_blank" rel="noopener noreferrer">📄 Privacy Policy</a>`)
+    : '';
+  const support = groups.length
+    ? `<div class="about-block">
+          <h4>${escHtml(ABOUT_SUPPORT_HEADING)}</h4>
+          <p class="settings-copy">${escHtml(ABOUT_SUPPORT_LEAD)}</p>
+          ${groups.map((g) => `<div class="about-support-card">
+            <strong>${escHtml(g.name)}</strong>
+            <span class="about-support-blurb">${escHtml(g.blurb)}</span>
+            <a class="btn btn-secondary btn-full" href="${escHtml(g.url)}" target="_blank" rel="noopener noreferrer">${escHtml(g.cta)}</a>
+            <small>${escHtml(g.note)}</small>
+          </div>`).join('')}
+        </div>`
+    : '';
+  const supporterBlock = supporters.length
+    ? `<div class="about-block">
+          <h4>🌿 Community Supporters</h4>
+          <ul class="about-supporters">${supporters.map((p) => `<li><strong>${escHtml(p.name.trim())}</strong>${p.note && p.note.trim() ? ` — ${escHtml(p.note.trim())}` : ''}</li>`).join('')}</ul>
+        </div>`
+    : '';
+  return `<section class="settings-section about-section">
+          <h3>ℹ️ About My Pigeon Rescue</h3>
+          <p class="settings-copy">${escHtml(ABOUT_MISSION)}</p>
+          <p class="settings-note"><strong>Disclaimer:</strong> ${escHtml(ABOUT_DISCLAIMER)}</p>
+          ${support}
+          ${supporterBlock}
+          <div class="about-foot">
+            <span class="settings-note">Version ${escHtml(opts.version)}</span>
+            ${target === 'web' ? `<span class="settings-note">${escHtml(ABOUT_PRIVACY_NOTE)}</span>` : ''}
+            ${privacy}
+          </div>
+        </section>`;
+}
