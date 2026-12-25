@@ -325,7 +325,7 @@ window.BREEDS = [
  {
   "id": "spread_black",
   "name": "Spread Black",
-  "blurb": "Sleek charcoal coat with vivid emerald-violet neck shimmer. Tier 1 city morph.",
+  "blurb": "Sleek charcoal coat with vivid emerald-violet neck shimmer. Rare wild city morph.",
   "fancy": false,
   "addon": "",
   "feature": "",

@@ -21,5 +21,8 @@ while ((m = re.exec(body))) {
   const rarity = (b.match(/rarity: '([a-z]+)'/) || [])[1] || 'common';
   list.push({ id: m[1], name: str(b, 'name'), blurb: str(b, 'blurb'), fancy, addon, feature, origin, rarity, base: base[1], wing: wing[1], bar: bar[1], neck: neck[1], accent: accent[1], weight: [Number(w[1]), Number(w[2])] });
 }
+// PDF-only copy edits (the game keeps its own wording).
+const PDF_COPY = { spread_black: { blurb: 'Sleek charcoal coat with vivid emerald-violet neck shimmer. Rare wild city morph.' } };
+for (const b of list) if (PDF_COPY[b.id]) Object.assign(b, PDF_COPY[b.id]);
 fs.writeFileSync(new URL('breeds-data.js', import.meta.url), 'window.BREEDS = ' + JSON.stringify(list, null, 1) + ';\n');
 console.log('breeds:', list.length, list.map(b => b.id).join(','));

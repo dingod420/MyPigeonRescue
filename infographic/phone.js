@@ -3,7 +3,7 @@
    Only runs on screens up to 820px wide; the printed PDF is not affected. */
 (function () {
   'use strict';
-  var mq = window.matchMedia('(max-width: 820px)');
+  var mq = window.matchMedia('screen and (max-width: 820px)');
   var sections = Array.prototype.slice.call(document.querySelectorAll('section.page'));
   if (!sections.length) return;
 
@@ -162,6 +162,8 @@
     }
   }
 
+  // A print pass (PDF export) must never trigger the phone UI or text swaps.
+  if (window.matchMedia('print').addEventListener) window.matchMedia('print').addEventListener('change', apply);
   if (mq.addEventListener) mq.addEventListener('change', apply);
   else if (mq.addListener) mq.addListener(apply);
   apply();
