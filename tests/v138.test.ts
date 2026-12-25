@@ -11,11 +11,13 @@ import {
   rollOutcome,
   rollOutcomeFor,
 } from '../src/data/ailments';
+import { adopterMeetsNeeds, adoptionApplicantsFor, adoptionNeeds, adoptionNeedsLabels } from '../src/data/adoption';
 import { DROPPINGS } from '../src/data/droppings';
 import { FIELD_GUIDE, fieldGuideById } from '../src/data/fieldGuide';
-import { isHealingReadyAt } from '../src/state/clock';
+import { dayKey, isHealingReadyAt } from '../src/state/clock';
 import { normalizeState } from '../src/state/save';
-import { needsFinalCheck, releaseEligibility } from '../src/systems/genetics';
+import { adoptionEligibility, birdCardExitChoice, needsFinalCheck, releaseEligibility } from '../src/systems/genetics';
+import { ADOPT_GOODBYE, ADOPT_WALK, adoptGroundedTimeline, adoptTimeline, adoptWalkPoint } from '../src/systems/roomFun';
 import { makeStore } from './helpers';
 
 /** v1.38: cloudy eye, blindness, crop blockage, hit by car, hawk attack, bullied/pecked scalp. */
@@ -304,5 +306,119 @@ describe('v1.38 new city rescue cases', () => {
     const fixed = normalizeState(raw, store.now());
     const saved = fixed.birds[fixed.birds.length - 1];
     expect(saved.ailment).toBe('none');
+  });
+});
+
+/** v1.38: blind and partially blind residents are never released. A matched adopter may take them, or the player can simply keep them. */
+describe('v1.38 blind and partially blind residents: release locked, adoption by match, staying is always fine', () => {
+  for (const [ailment, type, name, healMs, seed, startHealth] of [
+    ['blind', 'blind', 'Echo', BALANCE.HEAL.blindMs, 201, 84],
+    ['partial_blind', 'partial_blind', 'Cloud', BALANCE.HEAL.partialBlindMs, 202, 82],
+  ] as const) {
+    it(`${ailment}: cannot be released, offers Find an adopter once healthy, and a matched adopter can take the bird home`, () => {
+      const { store, clock } = makeStore(seed);
+      const bird = store.qaAddBird({ ailment, health: startHealth, name, attitude: 'chill' });
+      bird.needsMiteTreatment = false;
+      // In care: no Release button and no adopter button yet.
+      expect(birdCardExitChoice(store.state, bird)).toBe('blocked');
+      expect(adoptionEligibility(store.state, bird.id).eligible).toBe(false);
+      expect(store.startRecoveryAfterBench(bird.id, { quarantine: false, sipShave: false }).ok).toBe(true);
+      clock.advance(healMs + 1000);
+      expect(store.finalizeBirdCheckIn(bird.id).ok).toBe(true);
+      expect(bird.ailment).toBe('none');
+      expect(bird.health).toBe(100);
+      expect(bird.hasPermanentDisability).toBe(true);
+      expect(bird.disabilityType).toBe(type);
+      // Release stays locked for life.
+      const rel = releaseEligibility(store.state, bird.id);
+      expect(rel.eligible).toBe(false);
+      expect(rel.reasons).toContain('disability');
+      // Once healthy, the card switches from the blocked box to Find an adopter.
+      expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
+      expect(adoptionEligibility(store.state, bird.id).eligible).toBe(true);
+      // The needs ask for a special-needs-ready pigeon expert.
+      const needs = adoptionNeeds(bird, null);
+      expect(needs).toMatchObject({ specialCare: true, minExperience: 'expert', pair: false });
+      const labels = adoptionNeedsLabels(needs).join(' ');
+      expect(labels).toContain('Special-needs ready adopter');
+      expect(labels).toContain('Pigeon expert');
+      // Today's three applicants: exactly one fits.
+      const apps = adoptionApplicantsFor(bird, null, dayKey(store.now()));
+      expect(apps.length).toBe(3);
+      const fitting = apps.filter((a) => adopterMeetsNeeds(a, needs).ok);
+      expect(fitting.length).toBe(1);
+      const right = fitting[0]!;
+      const wrong = apps.find((a) => a !== right)!;
+      const bad = store.adoptSanctuaryBird(bird.id, wrong.id);
+      expect(bad.ok).toBe(false);
+      expect(bad.error).toContain('not the right match');
+      expect(store.state.birds.some((b) => b.id === bird.id)).toBe(true);
+      const good = store.adoptSanctuaryBird(bird.id, right.id);
+      expect(good.ok).toBe(true);
+      expect(store.state.birds.some((b) => b.id === bird.id)).toBe(false);
+      expect(store.state.adoptedAlumni[store.state.adoptedAlumni.length - 1]).toMatchObject({ name, adopterName: right.name });
+      expect(store.state.adoptedCount).toBe(1);
+    });
+  }
+
+  it('nothing adopts a blind resident unless the player chooses: the bird simply stays in the sanctuary', () => {
+    const { store, clock } = makeStore(203);
+    const bird = store.qaAddBird({ ailment: 'blind', health: 84, name: 'Echo', attitude: 'chill' });
+    bird.needsMiteTreatment = false;
+    expect(store.startRecoveryAfterBench(bird.id, { quarantine: false, sipShave: false }).ok).toBe(true);
+    clock.advance(BALANCE.HEAL.blindMs + 1000);
+    expect(store.finalizeBirdCheckIn(bird.id).ok).toBe(true);
+    expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
+    // Days pass with no adoption: the bird stays, and nothing moves it out on its own.
+    clock.advance(3 * 24 * 60 * 60 * 1000);
+    expect(store.state.birds.some((b) => b.id === bird.id)).toBe(true);
+    expect(store.state.adoptedCount).toBe(0);
+    expect(store.state.adoptedAlumni.length).toBe(0);
+    // The card still offers adoption, so the player chooses freely.
+    expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
+  });
+
+  it('a blind resident is a Sanctuary Resident for life, and God mode never turns the adopter button into Release', () => {
+    const { store } = makeStore(204);
+    const bird = store.qaAddBird({ ailment: 'none', name: 'Echo', attitude: 'chill' });
+    bird.hasPermanentDisability = true;
+    bird.disabilityType = 'blind';
+    expect(releaseEligibility(store.state, bird.id).eligible).toBe(false);
+    expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
+    // God mode lets testers release any bird, but a blind resident still shows the adopter button.
+    store.state.settings.godMode = true;
+    expect(releaseEligibility(store.state, bird.id).eligible).toBe(true);
+    expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
+  });
+
+  it('grounded goodbye: a blind resident walks to the adopter picture and never flies a lap', () => {
+    const walkTl = adoptGroundedTimeline(false);
+    const flyTl = adoptTimeline(false);
+    expect(walkTl.landAt).toBeLessThan(flyTl.landAt);
+    expect(walkTl.end).toBeLessThan(flyTl.end);
+    expect(adoptGroundedTimeline(true)).toEqual(adoptTimeline(true));
+    const start = { x: -2.4, z: -1.6 };
+    const p0 = adoptWalkPoint(start, 0);
+    expect(p0.x).toBeCloseTo(start.x);
+    expect(p0.z).toBeCloseTo(start.z);
+    expect(p0.y).toBeCloseTo(0);
+    const p1 = adoptWalkPoint(start, 1);
+    expect(p1.x).toBeCloseTo(ADOPT_WALK.spotX);
+    expect(p1.z).toBeCloseTo(ADOPT_WALK.spotZ);
+    expect(p1.y).toBeCloseTo(0);
+    expect(p1.yaw).toBe(0);
+    // On the floor the whole way, with two little hops that stay low.
+    let maxY = 0;
+    for (let i = 0; i <= 40; i++) {
+      const p = adoptWalkPoint(start, i / 40);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      maxY = Math.max(maxY, p.y);
+    }
+    expect(maxY).toBeGreaterThan(0.05);
+    expect(maxY).toBeLessThan(0.1);
+    // The resting spot sits on the floor beside the picture, not on top of the frame.
+    expect(ADOPT_WALK.spotZ).toBeLessThan(ADOPT_GOODBYE.pictureZ);
+    expect(Math.abs(ADOPT_WALK.spotX - ADOPT_GOODBYE.pictureX)).toBeLessThan(1);
+    expect(ADOPT_WALK.spotX).toBeGreaterThan(-4);
   });
 });

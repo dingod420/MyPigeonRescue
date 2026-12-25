@@ -358,6 +358,38 @@ export function adoptHeartPoint(k: number): { x: number; y: number; z: number } 
 }
 
 // =====================================================================================
+// v1.38 grounded goodbye: a resident that cannot fly (blind or partially blind) walks to the picture
+// beside the adopter's frame instead of flying a lap around the room.
+// =====================================================================================
+export const ADOPT_WALK = {
+  /** A short toddling walk to the picture, then the heart drop (seconds). */
+  walkSec: 0.95,
+  holdSec: 0.25,
+  heartDropSec: 0.6,
+  /** Where the bird settles on the floor beside the adopter's picture. */
+  spotX: ADOPT_GOODBYE.pictureX - 0.82,
+  spotZ: ADOPT_GOODBYE.pictureZ - 0.12,
+} as const;
+
+export function adoptGroundedTimeline(reduced: boolean): AdoptTimeline {
+  if (reduced) return { landAt: 0.5, heartAt: 0.55, heartHit: 0.95, end: ADOPT_GOODBYE.reducedSec };
+  const landAt = ADOPT_WALK.walkSec;
+  const heartAt = landAt + 0.15;
+  const heartHit = heartAt + ADOPT_WALK.heartDropSec;
+  return { landAt, heartAt, heartHit, end: heartHit + ADOPT_WALK.holdSec };
+}
+
+/** Floor path for a grounded goodbye, progress k in [0, 1]: a gentle walk with two small happy hops, ending facing the camera. */
+export function adoptWalkPoint(from: { x: number; z: number }, k: number): { x: number; y: number; z: number; yaw: number } {
+  const e = Math.min(1, Math.max(0, k));
+  const s = e * e * (3 - 2 * e);
+  const x = from.x + (ADOPT_WALK.spotX - from.x) * s;
+  const z = from.z + (ADOPT_WALK.spotZ - from.z) * s;
+  const y = Math.abs(Math.sin(e * Math.PI * 2)) * 0.09;
+  return { x, y, z, yaw: 0 };
+}
+
+// =====================================================================================
 // v1.22 release flight: a short take-off loop with feather sparkles, then the bird appears in the sky
 // =====================================================================================
 

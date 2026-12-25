@@ -1,6 +1,6 @@
 import { WINDOW_PERCH_ROW, windowSillY } from '../state/grid';
 import * as THREE from 'three';
-import { AILMENTS } from '../data/ailments';
+import { AILMENTS, canBirdFly } from '../data/ailments';
 import { WEATHER_LOOKS, type WeatherPreset } from './weatherSystem';
 import { BALANCE } from '../data/balance';
 import { getCatalogItem, PALETTES, type RoomPalette } from '../data/catalog';
@@ -13,7 +13,7 @@ import { ACHIEVEMENT_DEFS } from '../systems/draws';
 import type { LightingState } from './lightingSystem';
 import type { LooseProp, Nest, Pigeon, RoomState, RoomZoneId, SaveState, WallSide } from '../state/types';
 import {
-  ADOPT_GOODBYE, adoptHeartPoint, adoptLoopPoint, adoptStartAngle, adoptTimeline,
+  ADOPT_GOODBYE, ADOPT_WALK, adoptGroundedTimeline, adoptHeartPoint, adoptLoopPoint, adoptStartAngle, adoptTimeline, adoptWalkPoint,
   benchActFor, canJoinWeatherJoy, eggNearHatch, eggWobbleRock, faceYaw, isNearTap, needsFirstHop, partyDancerCount, PERCH_Y, rainLineUp, RELEASE_FLIGHT, releaseLoopPoint, releaseSkyPoint, releaseStartAngle, releaseTimeline, ROOM_FUN,
   SOCIAL_EMOJI, socialKindForAnim, squabPeekWait, STAGE_FUN, STAGE_JOY_EMOJI, sunSway, swingRock,
   TOY_EMOJI, TOY_FUN, toySpotAt, WEATHER_FUN, WEATHER_JOY_EMOJI, weatherJoyForPreset, weatherJoySec,
@@ -173,6 +173,8 @@ interface AdoptAnim {
   rig: PigeonRig;
   t: number;
   reduced: boolean;
+  /** v1.38: flightless resident (blind or partially blind): walks to the picture instead of flying a lap. */
+  grounded: boolean;
   from: THREE.Vector3;
   ang0: number;
   timeline: AdoptTimeline;
@@ -2501,16 +2503,19 @@ export class RoomScene {
       const rig = makeRigForBird(bird);
       rig.root.userData.noPick = true;
       rig.root.traverse((o) => { o.raycast = () => {}; });
-      rig.setAnimState('fly_loop');
+      // v1.38: a resident that cannot fly (blind or partially blind) walks to the picture instead of flying a lap.
+      const grounded = !canBirdFly(bird);
+      rig.setAnimState(grounded ? 'walk' : 'fly_loop');
       const from = new THREE.Vector3(
         Math.max(-4.2, Math.min(4.2, bird.pos[0])),
-        Math.max(0.25, bird.pos[1] + 0.15),
+        grounded ? 0 : Math.max(0.25, bird.pos[1] + 0.15),
         Math.max(-4.2, Math.min(4.2, bird.pos[2])),
       );
       rig.root.position.copy(from);
       rig.root.scale.setScalar(0.82);
       this.adoptGroup.add(rig.root);
-      this.particles.burst('feathers', from.x, from.y + 0.4, from.z, 5);
+      if (grounded) this.particles.burst('sparkle', from.x, from.y + 0.25, from.z, 4);
+      else this.particles.burst('feathers', from.x, from.y + 0.4, from.z, 5);
 
       // The new owner's picture: a small framed portrait that pops up near the front of the room.
       const picture = new THREE.Group();
@@ -2561,8 +2566,8 @@ export class RoomScene {
       this.adoptGroup.add(heart);
 
       this.adoptAnim = {
-        rig, t: 0, reduced: reducedMotion, from, ang0: adoptStartAngle(from.x, from.z),
-        timeline: adoptTimeline(reducedMotion), picture, heart, resolve, featherAccum: 0, heartDropped: false,
+        rig, t: 0, reduced: reducedMotion, grounded, from, ang0: adoptStartAngle(from.x, from.z),
+        timeline: grounded ? adoptGroundedTimeline(reducedMotion) : adoptTimeline(reducedMotion), picture, heart, resolve, featherAccum: 0, heartDropped: false,
       };
     });
   }
@@ -2602,14 +2607,25 @@ export class RoomScene {
     const tl = a.timeline;
     a.t += dt;
     const t = a.t;
-    const land = new THREE.Vector3(ADOPT_GOODBYE.pictureX, ADOPT_GOODBYE.frameTopY, ADOPT_GOODBYE.pictureZ);
+    const land = a.grounded
+      ? new THREE.Vector3(ADOPT_WALK.spotX, 0, ADOPT_WALK.spotZ)
+      : new THREE.Vector3(ADOPT_GOODBYE.pictureX, ADOPT_GOODBYE.frameTopY, ADOPT_GOODBYE.pictureZ);
     // The picture pops in with a little overshoot, then sways gently.
     const popIn = Math.min(1, t / 0.32);
     const pop = 0.2 + 0.8 * popIn + Math.sin(Math.min(1, t / 0.45) * Math.PI) * 0.08;
     a.picture.scale.setScalar(t < tl.landAt ? pop : Math.min(pop, 1));
     a.picture.rotation.y = Math.sin(t * 3.2) * 0.03 * (t < tl.landAt ? 1 : 0.3);
 
-    if (t < tl.landAt) {
+    if (t < tl.landAt && a.grounded) {
+      // v1.38 grounded goodbye: a flightless resident walks to the picture with two small hops and never lifts off.
+      a.rig.setAnimState('walk');
+      a.rig.visual.rotation.x = 0;
+      const k = Math.min(1, t / tl.landAt);
+      const wp = adoptWalkPoint({ x: a.from.x, z: a.from.z }, k);
+      a.rig.root.position.set(wp.x, a.reduced ? 0 : wp.y, wp.z);
+      a.rig.root.rotation.y = wp.yaw;
+      a.rig.root.scale.setScalar(0.82);
+    } else if (t < tl.landAt) {
       // Flying: rise and join the lap, fly one lap around the room, then glide down to the picture.
       a.rig.setAnimState('fly_loop');
       a.rig.visual.rotation.x = -0.32;

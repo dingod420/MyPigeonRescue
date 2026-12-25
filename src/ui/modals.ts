@@ -876,7 +876,13 @@ export class Modals {
         ${bird.isContagious ? '<span class="status-line">🦠 Contagious — keep away from shared bowls. Never use bleach; diluted white vinegar only, away from birds.</span>' : ''}
       </div>`;
     } else if (bird.hasPermanentDisability) {
-      statusHtml = `<div class="status-box good"><strong>🏡 Sanctuary Resident</strong><span>Lives here permanently with a ${esc((bird.disabilityType ?? 'gentle').replace('_', ' '))} quirk. No Release button — Sanctuary Residents stay forever.</span></div>`;
+      // v1.38: a lasting quirk keeps a bird out of the wild for life. It can stay with the player for as long as they like, or move to a matched adopter family.
+      const whyLocked = bird.disabilityType === 'blind'
+        ? 'Blind birds cannot go back to the wild.'
+        : bird.disabilityType === 'partial_blind'
+          ? 'A partially blind bird cannot go back to the wild.'
+          : `This bird has a lasting ${esc((bird.disabilityType ?? 'gentle').replace('_', ' '))} quirk and cannot go back to the wild.`;
+      statusHtml = `<div class="status-box good"><strong>🏡 Sanctuary Resident</strong><span>${whyLocked} Can stay here for as long as you like, or move to a carefully matched adopter family — your choice. No Release button.</span></div>`;
     } else if (bird.careRewarded) {
       statusHtml = `<div class="status-box good"><strong>✨ Healthy and happy</strong><span>Bright eyes, smooth feathers, clean pink feet.</span></div>`;
     }
@@ -1018,9 +1024,10 @@ export class Modals {
       const bondNote = elig.mateStays && elig.mateName && !ownSanctuaryResident(bird)
         ? ` Bonded to ${esc(elig.mateName)}, who is a Sanctuary Resident: pigeons pair for life, so ${esc(bird.name)} stays with its mate.`
         : '';
-      // v1.38: event-release and painted birds keep Release locked forever, and still get the adopter button.
+      // v1.38: event-release, painted and permanently disabled birds keep Release locked forever, and still get the adopter button.
       const eventLocked = bird.origin === 'event_release' || bird.ailment === 'event_release_domestic' || bird.ailment === 'event_painted';
-      const residentNote = eventLocked ? '🔒 Release locked — permanent Sanctuary Resident. ' : `Sanctuary Resident.${bondNote} `;
+      const releaseLocked = eventLocked || bird.hasPermanentDisability;
+      const residentNote = releaseLocked ? '🔒 Release locked — permanent Sanctuary Resident. ' : `Sanctuary Resident.${bondNote} `;
       releaseHtml = `<button type="button" class="btn btn-release btn-big btn-full" data-adopt-start>🏡 Find an adopter for ${esc(bird.name)}</button>
         <small class="muted center">${residentNote}Pick the right adopter from today's three applicants.${pairNote}</small>`;
     } else if (exitChoice === 'resident') {
