@@ -7,9 +7,10 @@ import {
   initialHealthFor,
   rollOutcome,
 } from '../src/data/ailments';
+import { adopterMeetsNeeds, adoptionApplicantsFor, adoptionNeeds } from '../src/data/adoption';
 import { droppingTypeForBird, suspectedAilmentsForDropping } from '../src/data/droppings';
 import { FIELD_GUIDE, fieldGuideById } from '../src/data/fieldGuide';
-import { isHealingReadyAt } from '../src/state/clock';
+import { dayKey, isHealingReadyAt } from '../src/state/clock';
 import { normalizeState } from '../src/state/save';
 import type { EventPaintColor, Pigeon } from '../src/state/types';
 import { cityBirdCanScatter } from '../src/systems/cityBirds';
@@ -240,11 +241,12 @@ describe('v1.30 Painted Event-Release Pigeon (human harm)', () => {
     const elig = releaseEligibility(store.state, bird.id);
     expect(elig.eligible).toBe(false);
     expect(elig.wildLineage).toBe(false);
+    // v1.38: Release stays locked for life, but a healthy painted resident can be adopted by a matched family.
     expect(adoptionEligibility(store.state, bird.id).eligible).toBe(true);
-    expect(birdCardExitChoice(store.state, bird)).toBe('release_locked');
-    // God mode never unlocks Release for a painted event bird.
+    expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
+    // God mode never offers Release for a painted event bird: the card still shows Find an adopter only.
     store.state.settings.godMode = true;
-    expect(birdCardExitChoice(store.state, bird)).toBe('release_locked');
+    expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
   });
 
   it('accepts the optional hydration sip on the quiet-corner recovery and shaves 15% off the timer', () => {
@@ -287,15 +289,16 @@ describe('v1.30 God mode release card fix', () => {
     expect(store.state.birds.some((b) => b.id === bird.id)).toBe(false);
   });
 
-  it('keeps Find an adopter for residents in God mode and locks event-release and painted birds', () => {
+  it('keeps Find an adopter for residents, event-release and painted birds in God mode (never Release)', () => {
     const { store } = makeStore(4);
     store.state.settings.godMode = true;
     const domestic = store.qaAddBird({ ailment: 'none', name: 'Bandit', origin: 'banded_domestic' });
     expect(birdCardExitChoice(store.state, domestic)).toBe('adopt');
     const eventBird = store.qaAddBird({ ailment: 'none', name: 'Dove', origin: 'event_release' });
-    expect(birdCardExitChoice(store.state, eventBird)).toBe('release_locked');
+    expect(birdCardExitChoice(store.state, eventBird)).toBe('adopt');
     const painted = store.qaAddBird({ ailment: 'event_painted', name: 'Paint', origin: 'event_release', paintColor: 'pink', isBandPresent: false, hasRescueLegBand: false });
-    expect(birdCardExitChoice(store.state, painted)).toBe('release_locked');
+    // God mode removes adoption requirements, so even a still-painted bird shows adoption (never Release).
+    expect(birdCardExitChoice(store.state, painted)).toBe('adopt');
     // A wild feral with a permanent disability is a Sanctuary Resident, so adoption stays on its card.
     const disabled = store.qaAddBird({ ailment: 'none', name: 'Wobbles', origin: 'wild', hasPermanentDisability: true, disabilityType: 'wing_droop' });
     expect(birdCardExitChoice(store.state, disabled)).toBe('adopt');
@@ -315,5 +318,49 @@ describe('v1.30 God mode release card fix', () => {
     expect(birdCardExitChoice(store.state, wild)).toBe('release');
     const domestic = store.qaAddBird({ ailment: 'none', name: 'Home', origin: 'banded_domestic' });
     expect(birdCardExitChoice(store.state, domestic)).toBe('adopt');
+  });
+});
+
+describe('v1.38 adoption for painted and event-release residents', () => {
+  it('locks a painted bird while in care, then adopts it to a matched family once healthy', () => {
+    const { store, clock } = makeStore(61);
+    const bird = store.qaAddBird({ ailment: 'event_painted', origin: 'event_release', name: 'Rosie', paintColor: 'pink', health: 76, isBandPresent: false, hasRescueLegBand: false, noScatter: true, attitude: 'bold' });
+    bird.needsMiteTreatment = false;
+    // In care: Release is locked and adoption is not open yet.
+    expect(birdCardExitChoice(store.state, bird)).toBe('release_locked');
+    expect(adoptionEligibility(store.state, bird.id).eligible).toBe(false);
+    expect(store.startRecoveryAfterBench(bird.id, { quarantine: false, sipShave: false }).ok).toBe(true);
+    expect(birdCardExitChoice(store.state, bird)).toBe('release_locked');
+    clock.advance(BALANCE.HEAL.paintWashMs + 1000);
+    const fin = store.finalizeBirdCheckIn(bird.id);
+    expect(fin.ok).toBe(true);
+    expect(bird.ailment).toBe('none');
+    expect(bird.hasPermanentDisability).toBe(false);
+    // Healthy: Release stays locked, and the card offers Find an adopter.
+    expect(releaseEligibility(store.state, bird.id).eligible).toBe(false);
+    expect(birdCardExitChoice(store.state, bird)).toBe('adopt');
+    const today = dayKey(store.now());
+    const apps = adoptionApplicantsFor(bird, null, today);
+    const needs = adoptionNeeds(bird, null);
+    const wrong = apps.find((a) => !adopterMeetsNeeds(a, needs).ok)!;
+    const right = apps.find((a) => adopterMeetsNeeds(a, needs).ok)!;
+    expect(wrong).toBeTruthy();
+    expect(right).toBeTruthy();
+    const bad = store.adoptSanctuaryBird(bird.id, wrong.id);
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain('not the right match');
+    expect(store.state.birds.some((b) => b.id === bird.id)).toBe(true);
+    const good = store.adoptSanctuaryBird(bird.id, right.id);
+    expect(good.ok).toBe(true);
+    expect(store.state.birds.some((b) => b.id === bird.id)).toBe(false);
+    expect(store.state.adoptedAlumni[store.state.adoptedAlumni.length - 1]).toMatchObject({ name: 'Rosie', adopterName: right.name });
+    expect(store.state.adoptedCount).toBe(1);
+  });
+
+  it('a healthy event-release bird shows Find an adopter and keeps Release locked', () => {
+    const { store } = makeStore(62);
+    const dove = store.qaAddBird({ ailment: 'none', name: 'Dove', origin: 'event_release', attitude: 'chill' });
+    expect(releaseEligibility(store.state, dove.id).eligible).toBe(false);
+    expect(birdCardExitChoice(store.state, dove)).toBe('adopt');
   });
 });

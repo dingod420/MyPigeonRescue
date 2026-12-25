@@ -1007,6 +1007,7 @@ export class Modals {
     const exitChoice = birdCardExitChoice(st, bird);
     if (exitChoice === 'release_locked') {
       // v1.12: captive-bred event releases (and v1.30 painted event birds) are 100% permanent Sanctuary Residents. Release is locked.
+      // v1.38: once healthy, these residents move to the Find an adopter button below, so this box only shows while adoption is not open yet.
       releaseHtml = `<button type="button" class="btn btn-release btn-big btn-full" disabled aria-disabled="true" title="${esc(EVENT_RELEASE_RELEASE_LOCK_TEXT)}">🔒 Release locked — permanent Sanctuary Resident</button>
         <small class="muted center">${esc(EVENT_RELEASE_RELEASE_LOCK_TEXT)}</small>
         <div class="status-box info"><strong>🏡 Permanent Sanctuary Resident</strong><span>Counts toward the daily +50 RP Sanctuary Care Stipend (max 200 RP/day), with or without a leg band.</span>
@@ -1017,8 +1018,11 @@ export class Modals {
       const bondNote = elig.mateStays && elig.mateName && !ownSanctuaryResident(bird)
         ? ` Bonded to ${esc(elig.mateName)}, who is a Sanctuary Resident: pigeons pair for life, so ${esc(bird.name)} stays with its mate.`
         : '';
+      // v1.38: event-release and painted birds keep Release locked forever, and still get the adopter button.
+      const eventLocked = bird.origin === 'event_release' || bird.ailment === 'event_release_domestic' || bird.ailment === 'event_painted';
+      const residentNote = eventLocked ? '🔒 Release locked — permanent Sanctuary Resident. ' : `Sanctuary Resident.${bondNote} `;
       releaseHtml = `<button type="button" class="btn btn-release btn-big btn-full" data-adopt-start>🏡 Find an adopter for ${esc(bird.name)}</button>
-        <small class="muted center">Sanctuary Resident.${bondNote} Pick the right adopter from today's three applicants.${pairNote}</small>`;
+        <small class="muted center">${residentNote}Pick the right adopter from today's three applicants.${pairNote}</small>`;
     } else if (exitChoice === 'resident') {
       const bondStay = elig.mateStays && elig.mateName && !ownSanctuaryResident(bird)
         ? `<span class="status-line">💞 Bonded to ${esc(elig.mateName)}, who is a Sanctuary Resident. Pigeons pair for life, so ${esc(bird.name)} stays with its mate as a Sanctuary Resident too. They can be adopted together once both are healthy and ready.</span>`

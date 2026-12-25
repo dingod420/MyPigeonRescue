@@ -825,13 +825,17 @@ export type BirdCardExitChoice = 'release_locked' | 'adopt' | 'resident' | 'rele
  * v1.30: which exit action the bird card offers. The card and its tests share this one rule.
  * With God mode ON, healthy wild ferals keep their Release button so the First Play Guide
  * release step still works; God mode still offers adoption for residents and other birds.
+ * v1.38: event-release and painted birds are permanent Sanctuary Residents (never released), but once
+ * they are healthy a matched adopter family can still take them: the card shows Find an adopter, and
+ * 'release_locked' is used only while adoption is not open yet.
  */
 export function birdCardExitChoice(save: SaveState, bird: Pigeon): BirdCardExitChoice {
-  if (bird.origin === 'event_release' || bird.ailment === 'event_release_domestic' || bird.ailment === 'event_painted') return 'release_locked';
+  const eventLocked = bird.origin === 'event_release' || bird.ailment === 'event_release_domestic' || bird.ailment === 'event_painted';
   const elig = releaseEligibility(save, bird.id);
   const adElig = adoptionEligibility(save, bird.id);
   const godWildRelease = !!save.settings?.godMode && elig.eligible && isWildFeral(bird) && !isSanctuaryResident(save, bird);
   if (adElig.eligible && !godWildRelease) return 'adopt';
+  if (eventLocked) return 'release_locked';
   if (isSanctuaryResident(save, bird)) return 'resident';
   if (elig.eligible) return 'release';
   return 'blocked';
