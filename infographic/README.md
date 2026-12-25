@@ -1,0 +1,41 @@
+# My Pigeon Rescue — interactive infographic overview (PDF source)
+
+The deliverable is `My-Pigeon-Rescue-Overview.pdf` in the project root: an 18-page, A4, infographic-style overview of My Pigeon Rescue (v1.38, December 2026).
+
+## What is interactive
+- **100 internal jumps**: contents tiles, cover chapter links, footer Contents / Prev / Next buttons, page-number links, "Jump back in" list.
+- **12 external links**: play the game, privacy policy, data deletion, GitHub issues (support & sponsorship), Palomacy donate page.
+- **124 PDF bookmarks** generated from the page headings, plus document title metadata.
+- Works in any standard PDF viewer (browser, Acrobat, Preview, mobile). No JavaScript is needed inside the PDF.
+
+## Pages
+1. Cover (clickable chapter map) · 2. Contents · 3. At a glance · 4. Purpose · 5. Education: the Field Guide · 6. Rules of the sanctuary · 7. How to play: the rescue loop · 8. How to play: Care Bench & after-care · 9. Ailments: injuries & accidents (9 cases) · 10. Ailments: illnesses, parasites & digestion (7 cases) · 11. Ailments: lasting quirks & human harm (6 cases) + the three exits · 12. Breeds: the wild city flock (18) · 13. Breeds: lost domestics & fancy showbirds (17) · 14. Our stance on pigeon rescue & education · 15. Every pigeon has its own coo · 16. Personality, pastimes & actions · 17. About & sponsorship opportunities · 18. Link hub & credits.
+
+## Files
+- `index.html`, `style.css` — the 18 pages and all print styling (A4, page breaks, fonts).
+- `breeds-data.js` — generated from `src/data/breeds.ts` by `gen-breeds.mjs` (35 breeds: names, blurbs, rarities, colours, weights, breed traits).
+- `breeds.js` — draws each breed tile as an SVG pigeon from the real in-game palette and breed add-on (bars, checkers, pied, lacing, fantail, hood, crest, muffs…), and fills the coo-page avatars.
+- `assets/` — real game screenshots and store banner, two AI-assisted illustrations (`stance.png`, `indiv.png`), and the web fonts (Fredoka, Nunito, Noto Color Emoji).
+- `build.mjs` — loads `index.html` in headless Chromium (playwright-core) and prints the PDF, per-page previews and an overflow report.
+- `gen-breeds.mjs` — rebuilds `breeds-data.js` if `src/data/breeds.ts` changes.
+
+## Rebuild
+```bash
+node infographic/gen-breeds.mjs          # only when breeds.ts changes
+PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" node infographic/build.mjs
+```
+`build.mjs` needs `playwright-core` and a Chromium headless shell. On a minimal Linux image Chromium also needs system libraries (fontconfig, glib, nss, gtk deps); on a normal desktop or CI image with Playwright installed it runs as is.
+
+## Facts used (all from the repo)
+- 22 rescue cases, finish styles, after-care options and payouts: `docs/AILMENT_OUTCOMES.md` (checked by `tests/ailmentOutcomes.test.ts`).
+- Field Guide cards: `src/data/fieldGuide.ts` (32 cards, titles and themes).
+- Safety stance: `SAFETY_STANCE_LINE`, `SAFETY_STANCE_SHORT` and the `safety_stance` / `native_wildlife` / `indoor_hazards` cards in `fieldGuide.ts`.
+- Coo voices: `src/systems/coos.ts` (pitch ranges, note lengths, 2–3 notes, rhythms, gaps, room chorus limits).
+- Personalities, pastimes, names, favourites, breeds: `src/data/breeds.ts`; traits and lineage: `src/data/balance.ts`, `src/systems/genetics.ts`; actions: `src/engine/pigeonRig.ts`.
+- Settings (sound sliders, reduced motion, save code): `docs/FEATURES_AND_HOW_TO_PLAY.md` and `src/ui/modals.ts`.
+- Support links: `src/data/supportLinks.ts` (Palomacy, 501(c)(3), EIN 87-2836252) and `docs/FACEBOOK_APP_LISTING.md`.
+- Sponsor principles follow the listing guardrails: no ads, sponsor never changes care or rewards, web build only, no funds handled in-game. The sponsorship section is labelled as a proposal; no sponsor programme is live today.
+
+## Notes
+- Breed cards are colour-and-trait drawings from the game's data, not 3D renders; the 3D game look appears in the screenshots (pages 3, 7, 8) and section art.
+- To update numbers (cases, breeds, payouts), edit `index.html` (and `docs/AILMENT_OUTCOMES.md` when the game changes), then rebuild and check the `free=` output: keep every page above ~90 px so nothing crowds the footer.
