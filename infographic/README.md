@@ -8,11 +8,19 @@ The deliverable is `My-Pigeon-Rescue-Overview.pdf` in the project root: an 18-pa
 - **124 PDF bookmarks** generated from the page headings, plus document title metadata.
 - Works in any standard PDF viewer (browser, Acrobat, Preview, mobile). No JavaScript is needed inside the PDF.
 
+## Phone view
+On screens up to 820px wide the same `index.html` becomes a phone view: one readable column with no fixed A4 height, larger type, stacked cards, swipeable screenshots, sideways-scrolling pay tables and big footer buttons. `phone.js` adds a fixed top bar (chapter progress + a **☰ Chapters** button) and a full-screen chapter sheet with Play, PDF and Top buttons. On wider screens the A4 pages sit centred on a warm backdrop. The printed PDF ignores `phone.css` (loaded with `media="screen"`) and `phone.js` (inactive above 820px).
+
+- Hosted phone view (Freebuff Sites, preview environment): https://pigeon-rescue-overview-id7g87-preview.freebuff.site
+- Screenshots at 390 × 844: `preview-phone-cover.jpg`, `preview-phone-chapters.jpg`.
+- To update the hosted copy, refresh `freebuff-sites-build-overview/assets/` (index.html, CSS, JS, breeds files, assets, PDF), then deploy its `manifest.json` with Freebuff Sites.
+
 ## Pages
 1. Cover (clickable chapter map) · 2. Contents · 3. At a glance · 4. Purpose · 5. Education: the Field Guide · 6. Rules of the sanctuary · 7. How to play: the rescue loop · 8. How to play: Care Bench & after-care · 9. Ailments: injuries & accidents (9 cases) · 10. Ailments: illnesses, parasites & digestion (7 cases) · 11. Ailments: lasting quirks & human harm (6 cases) + the three exits · 12. Breeds: the wild city flock (18) · 13. Breeds: lost domestics & fancy showbirds (17) · 14. Our stance on pigeon rescue & education · 15. Every pigeon has its own coo · 16. Personality, pastimes & actions · 17. About & sponsorship opportunities · 18. Link hub & credits.
 
 ## Files
 - `index.html`, `style.css` — the 18 pages and all print styling (A4, page breaks, fonts).
+- `phone.css`, `phone.js` — screen-only phone view (≤ 820px): single-column layout, fixed top bar, chapters sheet.
 - `breeds-data.js` — generated from `src/data/breeds.ts` by `gen-breeds.mjs` (35 breeds: names, blurbs, rarities, colours, weights, breed traits).
 - `breeds.js` — draws each breed tile as an SVG pigeon from the real in-game palette and breed add-on (bars, checkers, pied, lacing, fantail, hood, crest, muffs…), and fills the coo-page avatars.
 - `assets/` — real game screenshots and store banner, two AI-assisted illustrations (`stance.png`, `indiv.png`), and the web fonts (Fredoka, Nunito, Noto Color Emoji).
