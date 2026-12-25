@@ -15,6 +15,12 @@ import { AlignAndTraceGame } from './alignAndTrace';
 import { PrecisionPulseGame } from './precisionPulse';
 import { bindTapButton } from './calm';
 import { RotateInspectGame } from './rotateAndInspect';
+import { EyeFollowGame } from './eyeFollow';
+import { SoundTrailGame } from './soundTrail';
+import { CropMassageGame } from './cropMassage';
+import { RoadRescueGame } from './roadRescue';
+import { ShockSettleGame } from './shockSettle';
+import { GentleDabsGame } from './gentleDabs';
 import type { MistakeKind } from './calm';
 
 export interface CareBenchDeps {
@@ -314,7 +320,19 @@ export class CareBenchFlow {
         ? `<div class="diag-mite-note" role="note">🌀 Light weight (${bird.weightGrams} g) but constantly pecking bowls. Contagious — quarantine is required, and scrub the tray.</div>`
         : bird.ailment === 'blow_dart'
           ? `<div class="diag-mite-note" role="note">📌 A thin shaft with a bright flight sticks out of the feathers. Not contagious — no quarantine needed. Handle gently.</div>`
-          : '';
+          : bird.ailment === 'partial_blind'
+            ? `<div class="diag-mite-note" role="note">👁️ One eye looks cloudy and pale grey. The bird turns its head only one way to follow food. Not contagious — no quarantine needed.</div>`
+            : bird.ailment === 'blind'
+              ? `<div class="diag-mite-note" role="note">🌑 Both eyes look clouded. The bird stays still and tilts its head toward sounds. Not contagious — no quarantine needed.</div>`
+              : bird.ailment === 'crop_blockage'
+                ? `<div class="diag-mite-note" role="note">🍞 The chest pouch (crop) looks hard and swollen, and the bird is sleepy. Bread crumbs nearby? Never squeeze the crop.</div>`
+                : bird.ailment === 'hit_by_car'
+                  ? `<div class="diag-mite-note" role="note">🚗 Dusty, rumpled feathers and a dazed bird that will not stand. Road accident — urgent vet transport needed. Do not feed or water.</div>`
+                  : bird.ailment === 'hawk_attack'
+                    ? `<div class="diag-mite-note" role="note">🦅 Torn feathers, trembling and wide eyes after a hawk near miss. Shallow scratches only — a deep puncture would need the vet.</div>`
+                    : bird.ailment === 'bullied_scalp'
+                      ? `<div class="diag-mite-note" role="note">🪶 Bald, sore patch on the head and neck (pecked scalp). The bird hides from the flock. Not contagious — no quarantine needed.</div>`
+                      : '';
     const body = `
       <p class="bench-copy">Drag the 3D bird to orbit around it. Check the <strong>eyes, beak, feathers, wings, legs and toes</strong>, then pick the diagnosis below.</p>
       ${miteNote ? `<div class="diag-mite-note" role="note">${miteNote}</div>` : ''}
@@ -460,6 +478,41 @@ export class CareBenchFlow {
       // v1.30: warm water soak -> slow soft circles over each dyed patch -> rinse and pat dry.
       this.startPaintWash(mount, common);
       return;
+    } else if (bird.ailment === 'partial_blind') {
+      // v1.38: towel cuddle -> treat-follow eye test -> pick the cloudy eye.
+      this.game = new EyeFollowGame(mount, common);
+    } else if (bird.ailment === 'blind') {
+      // v1.38: towel under feet -> 4 soft chimes in a line -> shallow bowl by feel.
+      this.game = new SoundTrailGame(mount, common);
+    } else if (bird.ailment === 'crop_blockage') {
+      // v1.38: warm compress -> slow clockwise crop circles -> tiny water drops.
+      this.game = new CropMassageGame(mount, common);
+    } else if (bird.ailment === 'hit_by_car') {
+      // v1.38: slide towel under the bird -> cover eyes + padded carrier -> urgent vet van.
+      this.game = new RoadRescueGame(mount, {
+        ...common,
+        onVet: () => {
+          const b = this.bird;
+          if (!b) return;
+          const res = this.store.sendBirdToVetTransport(b.id);
+          if (!res.ok) return;
+          this.destroyGame();
+          this.sound('tada');
+          this.deps.scene.burst('hearts', BENCH_ANCHOR.x, BENCH_ANCHOR.y + 0.6, BENCH_ANCHOR.z, 12);
+          this.renderMessage(
+            'On the way to the avian vet',
+            `The Urgent Avian Vet / Licensed Rehabber van took ${b.name} after the road accident. The bird returns healthy after an overnight stay (about ${formatDuration(BALANCE.HEAL.vetTransportMs)}), even while the game is closed, with a Field Guide badge.`,
+            () => this.close('vet'),
+            '🚑',
+          );
+        },
+      });
+    } else if (bird.ailment === 'hawk_attack') {
+      // v1.38: dim lamp into the green band -> 4 slow breaths -> dab Care Ointment on shallow scratches.
+      this.game = new ShockSettleGame(mount, common);
+    } else if (bird.ailment === 'bullied_scalp') {
+      // v1.38: 6 saline dabs -> 6 salve dabs -> quiet corner bowl.
+      this.game = new GentleDabsGame(mount, common);
     } else if (bird.ailment === 'banded_lost') {
       this.game = new RotateInspectGame(mount, { variant: 'bandScan', bandCode: bird.bandCode ?? undefined, ...common });
     } else {
@@ -1133,6 +1186,16 @@ export class CareBenchFlow {
               ? `${formatDuration(this.sip ? shavedMs : baseMs)} recovery in a quiet tote · final check after timer`
               : bird.ailment === 'blow_dart'
                 ? `${formatDuration(this.sip ? shavedMs : baseMs)} quiet resting recovery · spot cleaned with Care Ointment · final check after timer`
+              : bird.ailment === 'partial_blind'
+                ? `${formatDuration(this.sip ? shavedMs : baseMs)} quiet settle rest · non-contagious · needs a forever sanctuary home`
+              : bird.ailment === 'blind'
+                ? `${formatDuration(this.sip ? shavedMs : baseMs)} quiet settle rest · non-contagious · bowls stay in one spot`
+              : bird.ailment === 'crop_blockage'
+                ? `${formatDuration(this.sip ? shavedMs : baseMs)} soft-food rest on the room floor (not contagious) · keep bread away`
+              : bird.ailment === 'hawk_attack'
+                ? `${formatDuration(this.sip ? shavedMs : baseMs)} quiet, dim rest · non-contagious · watch for shock`
+              : bird.ailment === 'bullied_scalp'
+                ? `${formatDuration(this.sip ? shavedMs : baseMs)} calm-corner rest with its own bowl (not contagious)`
               : needsWrap
             ? `${formatDuration(this.sip ? shavedMs : baseMs)} recovery · carefully set & wrapped with the ${wrapName} wrap · unwrap day comes later`
             : `${formatDuration(this.sip ? shavedMs : baseMs)} recovery · final check after rest`;
@@ -1358,20 +1421,31 @@ export class CareBenchFlow {
       });
       return;
     }
-    // Final check without wrap (Stringfoot toe check, banded settle check, PMV wobble check-up)
+    // Final check without wrap (Stringfoot toe check, banded settle check, PMV wobble check-up, v1.38 cases)
     const a = AILMENTS[bird.ailment];
     const isPmv = bird.ailment === 'pmv_wobble';
     const isEventRelease = bird.ailment === 'event_release_domestic';
     const isPainted = bird.ailment === 'event_painted';
     const isDart = bird.ailment === 'blow_dart';
-    const secondCheck = isPainted ? 'Paint washed off, real colours soft and clean' : bird.ailment === 'banded_lost' ? 'Crop settled, calm and cozy' : isEventRelease ? 'Calm and cozy in the quiet corner' : isPmv ? 'Head steadier, soft box and towels cozy' : isDart ? 'Tiny spot clean, wing held evenly' : 'Toes clean, warm and free of threads';
-    const finalLabel = isPainted ? 'Finish paint-wash check' : bird.ailment === 'banded_lost' || isEventRelease ? 'Complete settle check' : isPmv ? 'Complete wobble check-up' : isDart ? 'Finish dart-site check' : 'Finish final toe check';
+    // v1.38: each new rescue case has its own gentle final-check wording.
+    const finalCopy: Partial<Record<AilmentId, { check: string; label: string; intro: string }>> = {
+      partial_blind: { check: 'Cloudy eye clean, seeing side clear', label: 'Finish cloudy-eye check', intro: 'Check the cloudy eye is clean and the bird turns toward its seeing side. It will stay as a Sanctuary Resident.' },
+      blind: { check: 'Both eyes clean, bird calm and listening', label: 'Finish blind-bird settle check', intro: 'Check both eyes are clean and the bird is calm, feet warm and steady. It will stay as a Sanctuary Resident.' },
+      crop_blockage: { check: 'Crop soft and flat, droppings normal', label: 'Finish crop check', intro: 'Do the gentle final check: crop soft and flat, droppings normal, eyes bright.' },
+      hawk_attack: { check: 'Feathers settling, breathing slow and calm', label: 'Finish hawk-attack check', intro: 'Do the gentle final check: breathing calm, shallow scratches closed, eyes bright.' },
+      bullied_scalp: { check: 'Pecked patch clean, new feathers peeking through', label: 'Finish scalp check', intro: 'Do the gentle final check: patch clean and dry, bird calm and eating.' },
+    };
+    const fc = finalCopy[bird.ailment];
+    const secondCheck = fc?.check ?? (isPainted ? 'Paint washed off, real colours soft and clean' : bird.ailment === 'banded_lost' ? 'Crop settled, calm and cozy' : isEventRelease ? 'Calm and cozy in the quiet corner' : isPmv ? 'Head steadier, soft box and towels cozy' : isDart ? 'Tiny spot clean, wing held evenly' : 'Toes clean, warm and free of threads');
+    const finalLabel = fc?.label ?? (isPainted ? 'Finish paint-wash check' : bird.ailment === 'banded_lost' || isEventRelease ? 'Complete settle check' : isPmv ? 'Complete wobble check-up' : isDart ? 'Finish dart-site check' : 'Finish final toe check');
+    const eyeCheck = bird.ailment === 'blind' ? 'Eyes clean and calm' : bird.ailment === 'partial_blind' ? 'Cloudy eye clean, no redness' : 'Eyes bright and round';
+    const introLine = fc?.intro ?? 'Do the gentle final check: warm pink toes, clean beak, bright eyes, steady stance.';
     const body = `
       <div class="bench-outcome">
         <div class="outcome-emoji">${a.emoji}</div>
-        <p class="outcome-message"><strong>${bird.name}</strong> finished the ${a.name} care timer. Do the gentle final check: warm pink toes, clean beak, bright eyes, steady stance.</p>
+        <p class="outcome-message"><strong>${bird.name}</strong> finished the ${a.name} care timer. ${introLine}</p>
         <div class="bench-check-list">
-          <span>✔ Eyes bright and round</span>
+          <span>✔ ${eyeCheck}</span>
           <span>✔ ${secondCheck}</span>
           <span>✔ Breathing calm and steady</span>
         </div>

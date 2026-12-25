@@ -38,8 +38,8 @@ describe('Wave 2 — data & content', () => {
     }
   });
 
-  it('has 16 diagnosis cards / ailments and all Wave 2 cards in the Field Guide', () => {
-    expect(ALL_AILMENT_IDS.filter((a) => a !== 'none' && a !== 'respiratory_fluffed').length).toBe(16);
+  it('has 22 diagnosis cards / ailments and all Wave 2 cards in the Field Guide', () => {
+    expect(ALL_AILMENT_IDS.filter((a) => a !== 'none' && a !== 'respiratory_fluffed').length).toBe(22);
     for (const id of WAVE2_AILMENT_IDS) {
       expect(AILMENTS[id].wave).toBe(2);
       expect(AILMENTS[id].template).toBeTruthy();

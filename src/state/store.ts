@@ -188,6 +188,15 @@ const AILMENT_DROPPING_CUES: Partial<Record<AilmentId, DroppingTypeId>> = Object
   Object.values(AILMENTS).map((a) => [a.id, a.droppingCue]),
 ) as Partial<Record<AilmentId, DroppingTypeId>>;
 
+/** v1.38: new city rescue cases unlock their own Field Guide card on the first rescue. */
+const V138_GUIDE_UNLOCKS: Partial<Record<AilmentId, { id: string; title: string }>> = {
+  partial_blind: { id: 'partial_blind', title: 'Partially Blind Pigeons: Cloudy Eye' },
+  blind: { id: 'blind', title: 'Blind Pigeons: A Safe Forever Home' },
+  crop_blockage: { id: 'crop_blockage', title: 'Crop Blockage: Too Much Bread' },
+  hawk_attack: { id: 'hawk_attack', title: 'Hawk Attack: Shock and Scratches' },
+  bullied_scalp: { id: 'bullied_scalp', title: 'Bullied & Pecked: Scalp Wounds' },
+};
+
 export type ToastTone = 'info' | 'good' | 'warn' | 'bad';
 
 export type StoreEvent =
@@ -2056,6 +2065,12 @@ export class Store {
       this.state.unlockedFieldGuideIds.push('event_painted');
       this.toast('📖 Field Guide unlocked: Painted Event-Release Pigeons: Human Harm', 'good', '📖');
     }
+    // v1.38: new city rescue cases unlock their own Field Guide card on the first rescue.
+    const v138Guide = V138_GUIDE_UNLOCKS[ailment];
+    if (v138Guide && !this.state.unlockedFieldGuideIds.includes(v138Guide.id)) {
+      this.state.unlockedFieldGuideIds.push(v138Guide.id);
+      this.toast(`📖 Field Guide unlocked: ${v138Guide.title}`, 'good', '📖');
+    }
     // v1.12: snapshot an abnormal tray clue for the Care Bench Tray Magnifier (never erased by sweeping).
     this.applyDroppingClue(bird, droppingTypeForBird(bird, roomDroppingContext(room), AILMENT_DROPPING_CUES));
     if (isContagiousActive(bird)) {
@@ -2345,21 +2360,23 @@ export class Store {
     const zone = cityZoneDef(zoneId);
     let table: Array<[AilmentId, number]>;
     if (profile === 'weak') {
-      // Sunflower Hearts call weak, hungry, fluffed-up birds.
-      table = [['none', 0.05], ['respiratory_infection', 0.3], ['stringfoot', 0.14], ['wing_injury', 0.1], ['leg_injury', 0.08], ['open_wound', 0.06], ['canker', 0.04], ['coccidiosis', 0.05], ['sour_crop', 0.05], ['feather_mites', 0.03], ['pmv_wobble', 0.05], ['puncture_vet', 0.1], ['blow_dart', 0.03]];
+      // Sunflower Hearts call weak, hungry, fluffed-up birds. v1.38 adds the new rescue cases.
+      table = [['none', 0.05], ['respiratory_infection', 0.3], ['stringfoot', 0.14], ['wing_injury', 0.1], ['leg_injury', 0.08], ['open_wound', 0.06], ['canker', 0.04], ['coccidiosis', 0.05], ['sour_crop', 0.05], ['feather_mites', 0.03], ['pmv_wobble', 0.05], ['puncture_vet', 0.1], ['blow_dart', 0.03], ['crop_blockage', 0.05], ['hawk_attack', 0.03], ['partial_blind', 0.025], ['blind', 0.015], ['hit_by_car', 0.02], ['bullied_scalp', 0.03]];
     } else if (profile === 'shy') {
-      table = [['none', 0.42], ['stringfoot', 0.3], ['leg_injury', 0.14], ['wing_injury', 0.14], ['blow_dart', 0.02]];
+      table = [['none', 0.42], ['stringfoot', 0.3], ['leg_injury', 0.14], ['wing_injury', 0.14], ['blow_dart', 0.02], ['bullied_scalp', 0.06], ['partial_blind', 0.03], ['blind', 0.015], ['hawk_attack', 0.02], ['crop_blockage', 0.02]];
     } else if (profile === 'bold_rare') {
-      table = [['none', 0.4], ['wing_injury', 0.2], ['stringfoot', 0.15], ['leg_injury', 0.12], ['canker', 0.08], ['puncture_vet', 0.05], ['blow_dart', 0.04]];
+      table = [['none', 0.4], ['wing_injury', 0.2], ['stringfoot', 0.15], ['leg_injury', 0.12], ['canker', 0.08], ['puncture_vet', 0.05], ['blow_dart', 0.04], ['hawk_attack', 0.04], ['hit_by_car', 0.035], ['partial_blind', 0.02], ['crop_blockage', 0.02], ['bullied_scalp', 0.015]];
     } else {
-      // standard: Wave 1 cases dominate; small chances of a fluffed, punctured or dart-injured bird.
-      table = [['none', 0.36], ['stringfoot', 0.24], ['wing_injury', 0.16], ['leg_injury', 0.1], ['open_wound', 0.05], ['canker', 0.05], ['respiratory_infection', 0.03], ['sour_crop', 0.01], ['blow_dart', 0.05]];
+      // standard: Wave 1 cases dominate; small chances of a fluffed, punctured, dart-injured or v1.38 rescue bird.
+      table = [['none', 0.36], ['stringfoot', 0.24], ['wing_injury', 0.16], ['leg_injury', 0.1], ['open_wound', 0.05], ['canker', 0.05], ['respiratory_infection', 0.03], ['sour_crop', 0.01], ['blow_dart', 0.05], ['crop_blockage', 0.03], ['hit_by_car', 0.02], ['hawk_attack', 0.02], ['bullied_scalp', 0.025], ['partial_blind', 0.015], ['blind', 0.01]];
     }
     const mult = (a: AilmentId): number => {
       if (a === 'stringfoot') return zone.spawn.stringfootMult;
       if (a === 'respiratory_infection' || a === 'respiratory_fluffed') return zone.spawn.fluffedMult;
       if (a === 'coccidiosis') return 1.1;
       if (a === 'puncture_vet') return zone.spawn.punctureMult;
+      // v1.38: zones with more tourist bread (Train Station) bring more crop-blockage cases.
+      if (a === 'crop_blockage') return zone.spawn.breadChanceMult;
       return 1;
     };
     const total = table.reduce((sum, [a, p]) => sum + p * mult(a), 0);
@@ -3082,8 +3099,10 @@ export class Store {
   sendBirdToVetTransport(birdId: string): ActionResult & { atMs?: number } {
     const bird = this.state.birds.find((b) => b.id === birdId);
     if (!bird) return { ok: false, error: 'Bird not found.' };
-    if (bird.ailment !== 'puncture_vet') return { ok: false, error: 'Only a Cat-Bite / Puncture emergency needs the vet van.' };
+    // v1.38: road-accident birds also go straight to the urgent avian vet van.
+    if (bird.ailment !== 'puncture_vet' && bird.ailment !== 'hit_by_car') return { ok: false, error: 'Only a Cat-Bite / Puncture or Hit by Car emergency needs the vet van.' };
     if (bird.atVet) return { ok: false, error: `${bird.name} is already on the way to the vet.` };
+    const vetAilment = bird.ailment;
     const home = bird.qRoomId ?? bird.homeRoomId ?? this.state.activeRoomId;
     const nowMs = this.now();
     bird.roomId = home;
@@ -3102,12 +3121,16 @@ export class Store {
     this.state.pendingVetReturns.push(bird);
     this.state.birds = this.state.birds.filter((b) => b.id !== birdId);
     this.state.totalRescues += 1;
-    this.state.rescuePoints += ailmentRp('puncture_vet');
+    this.state.rescuePoints += ailmentRp(vetAilment);
     const xpRes = this.grantXp(BALANCE.XP.minigameComplete);
     void xpRes;
+    if (vetAilment === 'hit_by_car' && !this.state.unlockedFieldGuideIds.includes('hit_by_car')) {
+      this.state.unlockedFieldGuideIds.push('hit_by_car');
+      this.toast('📖 Field Guide unlocked: Hit by Car: Road Emergencies', 'good', '📖');
+    }
     this.advanceOnboarding('benchDone');
     this.recalculateAchievements();
-    this.toast(`🚑 Urgent Avian Vet transport: ${bird.name} is on the way. The van returns in ${formatDuration(BALANCE.HEAL.vetTransportMs)} with a healthy bird.`, 'good', '🚑');
+    this.toast(`🚑 Urgent Avian Vet transport: ${bird.name} ${vetAilment === 'hit_by_car' ? 'was hurt on the road and is' : 'is'} on the way. The van returns in ${formatDuration(BALANCE.HEAL.vetTransportMs)} with a healthy bird.`, 'good', '🚑');
     this.emitEvent({ type: 'fx', name: 'vetVan', payload: { name: bird.name } });
     this.emitChange('vetTransport');
     return { ok: true, atMs: bird.healCompleteAtMs, message: `${bird.name} is with the avian vet.` };

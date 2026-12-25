@@ -29,8 +29,11 @@ export interface CommunitySupporter {
 /** Static, tracker-free supporter credits. Add names here; they show on the web build only. */
 export const COMMUNITY_SUPPORTERS: CommunitySupporter[] = [];
 
-/** Live public Privacy Policy URL. Fill in before Meta review. The web build shows it as a link. */
-export const PRIVACY_POLICY_URL = '';
+/**
+ * v1.37: live public Privacy Policy page (public/privacy.html, served at /privacy by the web host).
+ * The web build shows it as a button in Settings → About; the fb build shows the same address as plain text.
+ */
+export const PRIVACY_POLICY_URL = 'https://this-game-fnkcme.freebuff.site/privacy';
 
 function escHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string));

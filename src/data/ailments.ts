@@ -2,7 +2,7 @@ import type { AilmentId, DisabilityType, DroppingTypeId, Pigeon } from '../state
 import { BALANCE, healDurationMs } from './balance';
 import { WATER_STAGES, type MedId } from './meds';
 
-export type MiniGameTemplate = 'aimAndSnip' | 'alignAndTrace' | 'precisionPulse' | 'rotateAndInspect' | 'dartPull' | 'paintWash';
+export type MiniGameTemplate = 'aimAndSnip' | 'alignAndTrace' | 'precisionPulse' | 'rotateAndInspect' | 'dartPull' | 'paintWash' | 'eyeFollow' | 'soundTrail' | 'cropMassage' | 'roadRescue' | 'shockSettle' | 'gentleDabs';
 
 export interface AilmentDef {
   id: AilmentId;
@@ -251,6 +251,85 @@ const AILMENTS_BASE: Record<Exclude<AilmentId, 'respiratory_fluffed'>, AilmentDe
     painHint: false,
     droppingCue: 'bright_emerald_starved',
   },
+  // ---- v1.38 new city rescue cases: vision loss, crop blockage, road and hawk injuries, bullying ----
+  partial_blind: {
+    id: 'partial_blind', name: 'Partially Blind', shortName: 'Cloudy Eye', emoji: '👁️', color: '#9db8d8', wave: 2, contagious: false, outcome: 'permanent',
+    template: 'eyeFollow', rp: 75,
+    tells: ['One eye looks cloudy or pale grey', 'Turns the head to see food on one side', 'Starts easily when a hand comes from the blind side'],
+    cityTell: 'One eye is cloudy and it turns its head to see. Bring it in for a calm eye check and a safe forever home.',
+    benchIntro: 'Rest a soft towel under the bird and cuddle gently. Then cover one eye and offer a treat on each side. Watch which side the head turns toward. Pick the cloudy eye to finish the check.',
+    benchSteps: ['Soft towel cuddle', 'Cover each eye + offer a treat on both sides', 'Pick the cloudy eye'],
+    roomCare: 'Not contagious — no quarantine needed. Permanent Sanctuary Resident: place bowls on the side the bird can see and keep perches low.',
+    durationLabel: '15 min settle', outcomeLabel: '100% Permanent Sanctuary Resident',
+    fieldGuide: 'A cloudy or pale eye can come from an old injury, an infection or a cataract. Some pigeons see only light and shapes on that side, and their sight will not come back. Blind and partially blind pigeons cannot be released safely. They live well in a safe sanctuary with routine, low perches, wide shallow bowls and a calm voice. Real birds need an avian vet or licensed rehabber to check the eye. Never put human eye drops or cleaners in a bird’s eye. A cloudy eye is not contagious — no quarantine is needed.',
+    painHint: false,
+    droppingCue: 'healthy_firm',
+  },
+  blind: {
+    id: 'blind', name: 'Blind Pigeon', shortName: 'Blind', emoji: '🌑', color: '#7f8fb0', wave: 2, contagious: false, outcome: 'permanent',
+    template: 'soundTrail', rp: 75,
+    tells: ['Both eyes are clouded, pale or closed', 'Does not startle at a waving hand', 'Stands still and tilts the head toward sounds and footsteps'],
+    cityTell: 'Both eyes look clouded and it stays still, listening. Bring it in for a gentle sound-and-touch check and a safe forever home.',
+    benchIntro: 'A blind bird reads the world by sound and touch. Rest a soft towel under its feet, then tap three soft chimes in a slow line toward the food bowl. Each chime guides it one gentle step. Finish by placing a shallow bowl by feel.',
+    benchSteps: ['Soft towel under the feet', 'Tap 3 soft chimes in order to guide it to the bowl', 'Place a shallow bowl by feel'],
+    roomCare: 'Not contagious — no quarantine needed. Permanent Sanctuary Resident: keep bowls in the same spot, use a soft voice and never move furniture quietly.',
+    durationLabel: '15 min settle', outcomeLabel: '100% Permanent Sanctuary Resident',
+    fieldGuide: 'A pigeon can lose its sight to old injury, infection or cataracts. A blind pigeon stays still and listens, and it may not find food or water on its own. Never release a blind bird. In a safe sanctuary it adapts well to routine: bowls always in the same spot, low perches, soft wide beds, gentle voices and company. Real birds need an avian vet or licensed rehabber. Never put human eye medicine in a bird’s eye; it can cause harm. Blindness is not contagious — no quarantine is needed.',
+    painHint: false,
+    droppingCue: 'healthy_firm',
+  },
+  crop_blockage: {
+    id: 'crop_blockage', name: 'Crop Blockage', shortName: 'Crop Blockage', emoji: '🍞', color: '#e0b26a', wave: 2, contagious: false, outcome: 'releasable',
+    template: 'cropMassage', rp: 75,
+    tells: ['Hard, swollen chest pouch (crop)', 'Slow and sleepy, may stretch the neck', 'Often near bread crumbs or a tourist picnic'],
+    cityTell: 'A hard, swollen crop and a sleepy look — often near bread crumbs. Too much bread can block a pigeon’s crop. Bring it in for warm, gentle care.',
+    benchIntro: 'Too much bread can gum up a pigeon’s crop. Hold a warm compress over the chest first. Then trace slow, soft circles around the crop ring. Finish with tiny water drops, one at a time. Never squeeze hard and never make a bird vomit.',
+    benchSteps: ['Warm compress', 'Slow soft circles in the crop ring', 'Tiny water drops, one at a time'],
+    roomCare: 'Not contagious — no quarantine needed. Offer soft, soaked food and shallow water. Keep bread and dry crumbs out of reach.',
+    durationLabel: '20 min', outcomeLabel: 'Always clears fully with gentle care',
+    fieldGuide: 'Crop blockage (impaction) happens when dry bread, long grass or foreign material clogs the pouch in a pigeon’s chest. The crop cannot empty, so the bird feels full, sleepy and off its food. Real birds need an avian vet or licensed rehabber right away. Never squeeze the crop and never force a bird to vomit — that can cause serious harm. Keep bread, dry crumbs and long strings away from pigeons. Crop blockage is not contagious — no quarantine is needed.',
+    painHint: false,
+    droppingCue: 'undigested_whole_seed',
+  },
+  hit_by_car: {
+    id: 'hit_by_car', name: 'Hit by Car', shortName: 'Hit by Car', emoji: '🚗', color: '#e08a7a', wave: 2, contagious: false, outcome: 'vet_transport',
+    template: 'roadRescue', rp: 40,
+    tells: ['Rumpled, dusty feathers and a bent wing or leg', 'Sits dazed on or near the road and does not run off', 'May have a scraped beak or grazed feet — keep it still'],
+    cityTell: 'Rumpled and dazed near the road, sitting very still. A car can hurt a pigeon badly — this is an urgent vet emergency.',
+    benchIntro: 'Keep the bird quiet and still. Slide a soft towel underneath, cover its eyes to lower stress, then lift it into a padded carrier and call the avian vet van right away. Never feed or water an injured bird, and never try to set bones yourself.',
+    benchSteps: ['Slide a soft towel underneath', 'Cover the eyes + settle in a padded carrier', 'Urgent Avian Vet transport'],
+    roomCare: 'Not contagious — no quarantine needed. The avian vet van picks the bird up overnight and returns it healthy with a Field Guide badge.',
+    durationLabel: 'Overnight vet transport', outcomeLabel: 'Returns healthy + Field Guide badge',
+    fieldGuide: 'A bird hit by a car needs urgent avian vet care. Keep yourself safe around traffic first. Slide a towel or a flat board gently under the bird, place it in a dark, padded box, keep it warm and quiet, and call an avian vet or licensed rehabber. Never give food or water to an injured bird, and never try to set a broken bone at home. A road accident is not contagious — no quarantine is needed.',
+    painHint: true,
+    droppingCue: 'healthy_firm',
+  },
+  hawk_attack: {
+    id: 'hawk_attack', name: 'Hawk Attack', shortName: 'Hawk Attack', emoji: '🦅', color: '#b8a8c9', wave: 2, contagious: false, outcome: 'releasable',
+    template: 'shockSettle', rp: 75,
+    tells: ['Rumpled, torn feathers and missing tufts', 'Trembling, wide-eyed and breathing fast after a near miss', 'Shallow talon scratches only — no deep puncture'],
+    cityTell: 'Trembling with torn feathers and wide eyes after a hawk scare. Shallow scratches only — bring it in to calm down and treat gently.',
+    benchIntro: 'A hawk near miss leaves a bird in shock. Dim the light into the green band, drape a soft towel over the wings, then match the bird’s breathing with 4 slow taps. Clean any shallow scratch with Care Ointment and let the bird rest. A deep puncture is different — that needs the vet.',
+    benchSteps: ['Dim the light into the green band', 'Soft towel + 4 slow breaths', 'Clean shallow scratches with Care Ointment'],
+    roomCare: 'Not contagious — no quarantine needed. Keep the room quiet and dim for a short rest. Watch for shock.',
+    durationLabel: '20 min', outcomeLabel: 'Full heal · severe intakes: 15% lasting wing droop',
+    fieldGuide: 'Hawks and other birds of prey are a natural danger for city pigeons. After a near miss a pigeon may be in shock, with torn feathers, trembling and shallow talon scratches. Deep talon punctures are emergencies and need an avian vet or licensed rehabber. Keep the bird warm and quiet in a dark, padded box, and never give food or water to a shocked bird until it is warm and alert. Handle it gently and wash your hands after contact. Hawk Attack is not contagious — no quarantine is needed.',
+    painHint: true,
+    droppingCue: 'healthy_firm',
+  },
+  bullied_scalp: {
+    id: 'bullied_scalp', name: 'Bullied & Pecked', shortName: 'Pecked Scalp', emoji: '🪶', color: '#d9a0a8', wave: 2, contagious: false, outcome: 'releasable',
+    template: 'gentleDabs', rp: 75,
+    tells: ['Bald, red patch on the head or neck (pecked scalp)', 'Hides in a corner away from the flock', 'Fluffed and flinching when other birds come near'],
+    cityTell: 'Bald, sore patches on the head and a bird that keeps to the edge of the flock. It is being pecked and bullied — bring it in for gentle care.',
+    benchIntro: 'A bullied bird has been pecked by flockmates. Clean the sore patch with soft saline dabs — one gentle tap per spot, never rub. Then dab soothing Care Ointment over the patch, and tuck a bowl into a quiet corner away from the bully flock.',
+    benchSteps: ['Soft saline dabs — one gentle tap per spot', 'Dab soothing Care Ointment', 'Quiet bowl + calm corner away from the flock'],
+    roomCare: 'Not contagious — no quarantine needed. Keep the bird calm with a low bowl and extra hideouts. New feathers grow back once the pecking stops.',
+    durationLabel: '15 min', outcomeLabel: 'Always heals clean — ready for a calm release',
+    fieldGuide: 'Pigeons peck and bully flockmates when they crowd together, compete for mates or nest spots, or when a bird is sick or new. A bullied bird can get bald, sore patches on the head and neck, and it may hide away from the flock. Separate the bullied bird calmly, give it space, extra bowls and hides, and bring it back to the flock slowly after it heals. Real birds with open wounds need an avian vet or licensed rehabber. Never put harsh cleaners on a wound. Bullied & Pecked is not contagious — no quarantine is needed.',
+    painHint: false,
+    droppingCue: 'healthy_firm',
+  },
 };
 
 // Legacy alias: older saves and wave-1 tests used respiratory_fluffed. It shares the respiratory_infection definition.
@@ -262,7 +341,9 @@ export const WAVE2_AILMENT_IDS: AilmentId[] = ['feather_mites', 'pmv_wobble', 'p
 export const WAVE2_AILMENT_IDS_FOR_TEST: AilmentId[] = WAVE2_AILMENT_IDS;
 /** v1.27: human-harm rescue cases (not in the ordinary Wave 1 / Wave 2 spawn lists). v1.30 adds the painted event-release pigeon. */
 export const HUMAN_HARM_AILMENT_IDS: AilmentId[] = ['blow_dart', 'event_painted'];
-export const DIAGNOSIS_CARDS: AilmentId[] = [...WAVE1_AILMENT_IDS, ...WAVE2_AILMENT_IDS, ...HUMAN_HARM_AILMENT_IDS];
+/** v1.38: new city rescue cases — cloudy eye, blindness, crop blockage, hit by car, hawk attack, bullied scalp. */
+export const V138_AILMENT_IDS: AilmentId[] = ['partial_blind', 'blind', 'crop_blockage', 'hit_by_car', 'hawk_attack', 'bullied_scalp'];
+export const DIAGNOSIS_CARDS: AilmentId[] = [...WAVE1_AILMENT_IDS, ...WAVE2_AILMENT_IDS, ...HUMAN_HARM_AILMENT_IDS, ...V138_AILMENT_IDS];
 export const ALL_AILMENT_IDS: AilmentId[] = ['none', ...DIAGNOSIS_CARDS, 'respiratory_fluffed'];
 /** Wave 1 wild spawn pool stays free of Wave 2 entries (feather_mites, pmv_wobble, puncture_vet). */
 export function wave1SpawnPool(): AilmentId[] {
@@ -298,6 +379,12 @@ const GROUNDING_AILMENTS: AilmentId[] = [
   'puncture_vet',
   'internal_worms',
   'blow_dart',
+  'partial_blind',
+  'blind',
+  'crop_blockage',
+  'hit_by_car',
+  'hawk_attack',
+  'bullied_scalp',
 ];
 
 /** True when this ailment still lets a grown pigeon fly short hops (e.g. healthy, a lost band, a shallow scrape or mites). */
@@ -313,7 +400,8 @@ export function canFlyWithAilment(id: AilmentId): boolean {
 export function canBirdFly(bird: Pigeon): boolean {
   if (bird.lifeStage !== 'adult') return false;
   if (bird.wrapStyleId != null) return false;
-  if (bird.hasPermanentDisability && (bird.disabilityType === 'wing_droop' || bird.disabilityType === 'wobble')) return false;
+  // v1.38: blind and partially blind residents stay on the floor with low bowls for safety.
+  if (bird.hasPermanentDisability && (bird.disabilityType === 'wing_droop' || bird.disabilityType === 'wobble' || bird.disabilityType === 'blind' || bird.disabilityType === 'partial_blind')) return false;
   return canFlyWithAilment(bird.ailment);
 }
 
@@ -344,6 +432,12 @@ export function initialHealthFor(ailment: AilmentId): number {
     case 'internal_worms': return 74;
     case 'blow_dart': return 74;
     case 'event_painted': return 76;
+    case 'partial_blind': return 82;
+    case 'blind': return 84;
+    case 'crop_blockage': return 72;
+    case 'hit_by_car': return 70;
+    case 'hawk_attack': return 74;
+    case 'bullied_scalp': return 80;
     default: return 100;
   }
 }
@@ -402,6 +496,21 @@ export function rollOutcome(ailment: AilmentId, rng: () => number = Math.random)
       return { permanent: true, disabilityType: 'wing_droop', label: 'Lasting wing droop', message: 'The wing healed with a lasting droop. This gentle survivor stays as a Sanctuary Resident with low perches and soft beds.' };
     case 'event_painted':
       return { permanent: true, label: 'Permanent Sanctuary Resident', message: 'The paint is washed away and the real feathers shine through. Painted for an event release, this gentle bird settles into its quiet corner — a Sanctuary Resident for life!' };
+    case 'partial_blind':
+      return { permanent: true, disabilityType: 'partial_blind', label: 'Permanent Sanctuary Resident', message: 'One eye stays cloudy, so this gentle bird could not stay safe in the wild. It settles into the sanctuary with bowls on its seeing side — a Sanctuary Resident for life!' };
+    case 'blind':
+      return { permanent: true, disabilityType: 'blind', label: 'Permanent Sanctuary Resident', message: 'Blind pigeons cannot find food or avoid danger outdoors. This sweet bird settles into the sanctuary with bowls always in the same spot — a Sanctuary Resident for life!' };
+    case 'crop_blockage':
+      return { permanent: false, label: 'Cleared', message: 'The warm compress and tiny water sips softened the blockage. The crop empties well again — ready for a happy release!' };
+    case 'hit_by_car':
+      return { permanent: false, label: 'Vet treated', message: 'The avian vet van returned this bird healthy and bright-eyed, with a new Field Guide badge.' };
+    case 'hawk_attack':
+      if (rng() < BALANCE.OUTCOMES.hawkFullHeal) {
+        return { permanent: false, label: 'Full heal', message: 'The feathers settle, the trembling stops and the shallow scratches close cleanly. Ready for a happy release!' };
+      }
+      return { permanent: true, disabilityType: 'wing_droop', label: 'Lasting wing droop', message: 'The wing healed with a lasting droop. This gentle survivor stays as a Sanctuary Resident with low perches and soft beds.' };
+    case 'bullied_scalp':
+      return { permanent: false, label: 'Healed clean', message: 'The pecked patch closed cleanly and new feathers are already peeking through. Ready for a calm release!' };
     default:
       return { permanent: false, label: 'Healthy', message: 'Bright eyes, warm toes, steady stance.' };
   }
@@ -417,6 +526,7 @@ export function rollOutcomeFor(bird: Pigeon, rng: () => number = Math.random): O
     if (bird.ailment === 'wing_injury') return { permanent: false, label: 'Straight heal', message: 'The wing lifts evenly again. Ready for a happy release!' };
     if (bird.ailment === 'leg_injury') return { permanent: false, label: 'Full heal', message: 'Both legs take weight evenly. Time to stretch those wings!' };
     if (bird.ailment === 'stringfoot') return { permanent: false, label: 'Full heal', message: 'All threads are gone and the toes look bright and healthy!' };
+    if (bird.ailment === 'hawk_attack') return { permanent: false, label: 'Full heal', message: 'The feathers settle, the trembling stops and the shallow scratches close cleanly. Ready for a happy release!' };
   }
   return rollOutcome(bird.ailment, rng);
 }
@@ -425,6 +535,8 @@ export function tellForBird(bird: Pigeon): string[] {
   const def = AILMENTS[bird.ailment];
   if (bird.ailment === 'none') {
     if (bird.hasPermanentDisability) {
+      if (bird.disabilityType === 'blind') return ['Both eyes clouded, listens closely', 'Knows the room by sound and touch', 'A forever sanctuary friend'];
+      if (bird.disabilityType === 'partial_blind') return ['One eye cloudy, sees well on the other side', 'Turns the head to keep you in view', 'A forever sanctuary friend'];
       return ['Bright eyes and a curious tilt', 'Moves comfortably at their own pace', 'A forever sanctuary friend'];
     }
     return def.tells;

@@ -120,9 +120,9 @@ export const DROPPINGS: Record<DroppingTypeId, DroppingDef> = {
     shapeTag: 'seeded-disc',
     color: '#c9a35e',
     accent: '#fff1c9',
-    meaning: 'Digestion / grit / crop check — hints at sour crop.',
-    guideBlurb: 'Disc dotted with oval seed shapes. Digestion, grit or crop check: hints at sour crop. Offer a soft bowl and easy-to-digest seed.',
-    linkedAilments: ['sour_crop'],
+    meaning: 'Digestion / grit / crop check — hints at sour crop or crop blockage.',
+    guideBlurb: 'Disc dotted with oval seed shapes. Digestion, grit or crop check: hints at sour crop or crop blockage. Offer a soft bowl and easy-to-digest seed.',
+    linkedAilments: ['sour_crop', 'crop_blockage'],
     normal: false,
   },
 };

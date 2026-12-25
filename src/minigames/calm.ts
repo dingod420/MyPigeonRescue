@@ -87,7 +87,7 @@ export class CalmMeter {
   }
 }
 
-export type MistakeKind = 'aimPinchSlip' | 'traceTensionError' | 'spiralTightWrap' | 'pulseOverfill' | 'pulseRush' | 'wrongScan' | 'dartPush' | 'dartJerk' | 'paintScrub';
+export type MistakeKind = 'aimPinchSlip' | 'traceTensionError' | 'spiralTightWrap' | 'pulseOverfill' | 'pulseRush' | 'wrongScan' | 'dartPush' | 'dartJerk' | 'paintScrub' | 'eyeStartle' | 'soundStartle' | 'cropRush' | 'shockStartle' | 'dabRub';
 export type MiniGameTemplate = 'aimAndSnip' | 'alignAndTrace' | 'precisionPulse' | 'rotateAndInspect';
 
 /** True frame time in seconds (clamped) so games drain and fill at the same rate on 60, 90 and 120 Hz screens. */

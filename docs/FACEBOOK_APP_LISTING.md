@@ -1,13 +1,21 @@
 # Facebook App Store / Listing Copy — My Pigeon Rescue
 
-Ready-to-paste text for the Facebook (Meta) app listing and for a Facebook Page post.
-Copy the blocks as they are. Fill in the link placeholders marked `[ ]` before posting.
+Ready-to-paste text for the Meta Instant Games listing (App Dashboard → Instant Games → Details) and for a Facebook Page post.
+Copy the blocks as they are.
 
-> **Note:** The game is local save only right now. Do not promise Facebook Login, cloud save or cross-device sync in the listing until the login screen and cloud save go live.
+**Live pages**
+- Web game (browser and installable app): `https://this-game-fnkcme.freebuff.site`
+- Privacy Policy: `https://this-game-fnkcme.freebuff.site/privacy`
+- Data deletion instructions: `https://this-game-fnkcme.freebuff.site/privacy#data-deletion`
+- Support contact: `https://github.com/dingod420/MyPigeonRescue/issues`
+
+> **Notes:**
+> - Meta's Instant Games Details form must not include links, promotional codes or references to other platforms. The Instant Games description in section 1 is written for that form. Keep links for the Page post (section 4) and the web long description (section 2).
+> - The game has no accounts of its own and no cloud save. The web version saves in the browser on the device and plays offline. The Facebook Instant Games version saves through Facebook's player-data storage to the player's game profile. Do not promise Facebook Login, the game's own cloud save or cross-device sync in the listing until that work goes live.
 
 ---
 
-## 1. App listing fields
+## 1. Instant Games listing fields (Meta App Dashboard → Instant Games → Details)
 
 **App name (title)**
 ```
@@ -19,19 +27,19 @@ My Pigeon Rescue
 A cozy 3D pigeon rescue game.
 ```
 
-**Short description (134 characters)**
+**Short description (125 characters)**
 ```
-Scout the city, rescue pigeons in need, treat them at your Care Bench, and build a cozy sanctuary. Gentle, free, and playable offline.
+Scout the city, rescue pigeons in need, treat them at your Care Bench, and build a cozy sanctuary. Gentle, free, no tracking.
 ```
 
 **Category**
 ```
-Games → Casual / Simulation
+Games → Simulation
 ```
 
-**Tags / keywords**
+**Keywords**
 ```
-pigeon, rescue, cozy, relaxing, simulation, animal care, bird game, 3D, offline, casual, sanctuary, decoration, no ads
+pigeon, rescue, cozy, relaxing, simulation, animal care, bird game, 3D, casual, sanctuary, decoration, no ads
 ```
 
 **Age rating note**
@@ -39,9 +47,33 @@ pigeon, rescue, cozy, relaxing, simulation, animal care, bird game, 3D, offline,
 Suitable for all ages. Gentle cartoon care, no gore, no violence.
 ```
 
+**Instant Games description (969 characters, limit 995)**
+```
+My Pigeon Rescue is a cozy, cel-shaded 3D game about helping pigeons. Scout sunny plazas, rooftops, station steps and a frosty winter square. Throw seed, read each bird's tells, and gently catch the pigeons that need help.
+
+Bring them home to your sanctuary, weigh them at the Care Bench, spot what is wrong, and treat them with soft, hands-on mini-games: snip away tangled thread, wrap a broken wing, wash bright event paint off with warm water and a soft cloth. Then decorate 3 rooms and an outdoor aviary with pools, swings, ramps and screened windows.
+
+Explore 4 city zones, meet 35 pigeon colors and breeds, and care for nests, eggs and chicks. When a wild pigeon is healthy again, watch it fly free; lost domestics, fancy breeds and event-released birds stay as Sanctuary Residents until a matched adopter gives them a home. Free to play, with no ads, no real-money purchases, no sign-up and no tracking, and no bird can die. A gentle game, not veterinary advice.
+```
+
+**Privacy Policy URL (Settings → Basic → Privacy Policy URL)**
+```
+https://this-game-fnkcme.freebuff.site/privacy
+```
+
+**Data Deletion Instructions URL (Settings → Basic → Data Deletion)**
+```
+https://this-game-fnkcme.freebuff.site/privacy#data-deletion
+```
+
+**Support contact (for players)**
+```
+https://github.com/dingod420/MyPigeonRescue/issues
+```
+
 ---
 
-## 2. Long description (1,856 characters)
+## 2. Long description (web listing and Page About) (2,056 characters)
 
 ```
 My Pigeon Rescue is a cozy, cel-shaded 3D game about helping pigeons.
@@ -53,26 +85,28 @@ Then build a home they deserve. Decorate rescue rooms and an outdoor aviary, cut
 When a wild pigeon is healthy again, open the window and watch it fly free. Lost domestics, fancy breeds and event-released birds stay as Sanctuary Residents until a carefully matched adopter gives them a loving home.
 
 FEATURES
-• 16 rescue cases, from Stringfoot to human-harm cases like blow-dart injuries and painted event-release pigeons
+• 22 rescue cases, from Stringfoot to human-harm cases like blow-dart injuries and painted event-release pigeons
 • 4 city zones to explore and 3 rooms to decorate, including the Outdoor Aviary with weather
 • Gentle Care Bench mini-games with no fails and no timers that punish you
 • 35 pigeon colors and breeds, hidden sexes, DNA tests, nests, eggs and chicks
 • Daily goals, a free Mystery Feather Bag, Golden Feather hunts, Coo of the Day, achievements and a Flock Album
 • A Field Guide that teaches real pigeon care and why racing, free flying and event releases hurt birds
 • Free to play, no ads, no real-money purchases, and no way for a bird to die
+• No sign-up and no tracking. Progress saves in your browser on your device, or to your player profile on Facebook
 • Playable offline in your browser or installed on your phone
 
 My Pigeon Rescue is a gentle game, not veterinary advice. For real birds, contact a licensed wildlife rehabilitator or an avian veterinarian.
 
-Play now: [YOUR GAME LINK]
+Play now: https://this-game-fnkcme.freebuff.site
+Privacy policy: https://this-game-fnkcme.freebuff.site/privacy
 ```
 
 ---
 
-## 3. Short "About" blurb (141 characters)
+## 3. Short "About" blurb (136 characters)
 
 ```
-Rescue pigeons in need, treat them at your Care Bench, and build a cozy sanctuary in this gentle 3D game. Free, no ads, and playable offline.
+Rescue pigeons in need, treat them at your Care Bench, and build a cozy sanctuary in this gentle 3D game. Free, no ads, and no tracking.
 ```
 
 ---
@@ -92,14 +126,15 @@ My Pigeon Rescue is a cozy, cel-shaded 3D game where you scout the city for pige
 
 When a wild pigeon heals, you can open the window and watch it fly free. Lost domestics, fancy breeds and event-released birds stay safe as Sanctuary Residents until the right adopter comes along.
 
-✨ 16 rescue cases
+✨ 22 rescue cases
 🏠 3 rooms to decorate, including an outdoor aviary with weather
 🌧️ 4 city zones to explore
 🥚 Nests, eggs, chicks, DNA tests and 35 pigeon colors
 📖 A Field Guide that teaches real pigeon care
-💛 Free, no ads, playable offline, and no bird can die in this game
+💛 Free, no ads, no tracking, playable offline, and no bird can die in this game
 
-Play now: [YOUR GAME LINK]
+Play now: https://this-game-fnkcme.freebuff.site
+Privacy policy: https://this-game-fnkcme.freebuff.site/privacy
 
 #MyPigeonRescue #CozyGames #PigeonRescue #MobileGame #CasualGames #OfflineGames
 ```
@@ -110,23 +145,28 @@ Play now: [YOUR GAME LINK]
 
 Prepared assets are in `store-assets/`. Upload them as they are.
 
-- [ ] **Public game link** — the site the game is hosted on (the listing and post link).
+- [x] **Public game link** — `https://this-game-fnkcme.freebuff.site` (web version, for the Page post and web listing). The Instant Games version opens inside Facebook from the bundled ZIP.
 - [x] **App icon** — square PNG, 1024×1024. Ready: `store-assets/icon-1024.png` (the game icon art from `public/icons/icon-512.png`, exported at 1024; sRGB, no transparency, no rounded corners).
 - [x] **Banner / feature image** — wide Page cover. Ready: `store-assets/banner-1702x630.png` (1702×630 PNG, 2× the 851×315 upload size Meta recommends; PNG suits text and logos). It is built from the preloader hero art (`public/art/preloader-hero.jpg`) on the game's sky background, with the "My Pigeon RESCUE" logo, the tagline "A cozy 3D pigeon rescue game" and the badges "Free to play", "No ads" and "Plays offline". Keep the main text and logo out of the bottom-left corner, where the Page profile picture overlaps on phones.
-- [ ] **Phone screenshots** — take 4–6 on a phone in portrait: the Rescue Room with birds, the Care Bench during the paint wash, the city plaza with the flock, a decorated room, the Store or Flock Album, and the Field Guide.
-- [ ] **Short gameplay clip (optional)** — 20–30 seconds: city trip, towel capture, Care Bench mini-game, release flight.
-- [ ] **Privacy policy link** — required by Meta. The game currently saves locally on the device and has no accounts, so the policy should say that. Update it when login and cloud save go live.
-- [ ] **Support contact** — an email address or Page message link for players.
-- [ ] **Meta app settings** — switch the app to Live before sharing the listing publicly. See `docs/CLOUD_SAVE.md` for the Meta app setup steps.
+- [ ] **Phone screenshots** — take 4–6 on a phone in portrait: the Rescue Room with birds, the Care Bench during the paint wash, the city plaza with the flock, a decorated room, the Store or Flock Album, and the Field Guide. Meta recommends at least 3 gameplay screenshots, 800 px wide or more.
+- [ ] **Gameplay video** — 20–30 seconds: a city trip, towel capture, Care Bench mini-game and release flight. Meta requires a 15–30 second gameplay video (1280×720 or larger, MP4) showing real play, not a cinematic trailer.
+- [x] **Privacy policy link** — `https://this-game-fnkcme.freebuff.site/privacy`. The page is `public/privacy.html` in this repo. It is public, needs no login, and covers both versions: what the game collects and stores (and what it never collects); the web save in the browser on the device; the Facebook Instant Games save in Facebook's player-data storage; hosting logs; outside links; children's privacy; data deletion; changes; and contact. Paste the URL in **Settings → Basic → Privacy Policy URL**. Update the page and its date before login or cloud save go live.
+- [x] **Data deletion instructions** — `https://this-game-fnkcme.freebuff.site/privacy#data-deletion`. In **Settings → Basic → Data Deletion**, choose **Data Deletion Instructions URL** and paste this link. The game stores no data on its own servers, so no callback endpoint is needed.
+- [x] **Support contact (for players)** — `https://github.com/dingod420/MyPigeonRescue/issues`. The Privacy Policy page shows the same link. Replace it with an email address or Page message link if you prefer; Meta also asks for an app contact email in Settings → Basic.
+- [ ] **Meta artwork for Instant Games** — the App Dashboard asks for its own sizes: game icon 800×800 or larger, landscape cover 1200×630, square cover 1080×1080, and a gameplay video 1280×720 or larger. `store-assets/icon-1024.png` covers the icon; the other sizes are not made yet. See Meta's current Game Setup page (`https://developers.facebook.com/documentation/games/launch/game-setup`) for the exact list.
+- [ ] **Terms of Service page (recommended by Meta)** — not written yet. Meta strongly recommends a Terms of Service URL in Settings → Basic.
+- [ ] **Meta app settings** — in the App Dashboard: paste the Privacy Policy URL and the Data Deletion Instructions URL above in Settings → Basic; add the contact email and every other Basic field Meta requires; paste the section 1 fields and description in Instant Games → Details; upload the artwork and the game bundle (`fb-bundle/my-pigeon-rescue-instant-games.zip`, see `docs/PLAYTEST_CHECKLIST.md` item 48); then switch the app to Live before sharing the listing publicly. See `docs/CLOUD_SAVE.md` for the Meta app setup steps.
 
 ---
 
 ## 6. Tone and accuracy guardrails
 
 - Say "the game is free, has no ads and no real-money purchases". Keep that line only while it stays true.
-- Say "saves on your device" and "plays offline". Do not promise cloud save or cross-device sync yet.
-- Say "16 rescue cases" and "3 rooms" only while those numbers are current. Update the copy when new cases or rooms ship.
+- The game has no accounts of its own and no cloud save. For the web version, say "saves on your device" and "plays offline". For the Facebook Instant Games version, say "saves to your player profile". Do not promise Facebook Login, the game's own cloud save or cross-device sync yet.
+- Say "22 rescue cases" and "3 rooms" only while those numbers are current. Update the copy when new cases or rooms ship.
 - Always keep the line "My Pigeon Rescue is a gentle game, not veterinary advice."
 - Keep the safety stance: the game never presents racing, free flying or event releases as fun activities. Those birds only appear as rescues.
 - Support links stay on the web build only. The Facebook build (Instant Games target) shows an educational About page with no donation, sponsor or supporter links. Do not add outbound links to the Facebook build without checking Meta's current Instant Games rules.
 - Say support is optional and gives no in-game items or advantages. Never tie a donation, supporter credit or sponsor mention to RP, Golden Feather Tokens, crates, cosmetics or unlocks.
+- Keep the Instant Games Details copy free of links, promotional codes and references to other platforms (Meta's rule). The Page post and the web long description may use links.
+- Keep the live links in sync: the web game is `https://this-game-fnkcme.freebuff.site`, the Privacy Policy URL is `PRIVACY_POLICY_URL` in `src/data/about.ts` (`https://this-game-fnkcme.freebuff.site/privacy`), and the data deletion link is the same page plus `#data-deletion`. If the host address changes, update `PRIVACY_POLICY_URL`, `public/privacy.html`, this file and `tests/privacyPolicy.test.ts`.

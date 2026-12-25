@@ -129,6 +129,12 @@ export const BALANCE = {
     dartMs: 20 * 60 * 1000,
     // v1.30: painted event-release bird rests 15 min in a quiet corner after the gentle wash.
     paintWashMs: 15 * 60 * 1000,
+    // v1.38: new city rescue cases.
+    partialBlindMs: 15 * 60 * 1000,
+    blindMs: 15 * 60 * 1000,
+    cropBlockMs: 20 * 60 * 1000,
+    hawkMs: 20 * 60 * 1000,
+    bulliedMs: 15 * 60 * 1000,
   },
   // v1.12: event-released / captive-bred domestics (Park Plaza calm encounter after Trip 1).
   EVENT_RELEASE: {
@@ -168,6 +174,7 @@ export const BALANCE = {
     severeLimpRisk: 0.3,
     severeStubRisk: 0.15,
     dartFullHeal: 0.75, // v1.27: blow-dart injury, else lasting wing droop (25% risk)
+    hawkFullHeal: 0.85, // v1.38: hawk-attack, severe intakes only, else lasting wing droop (15% risk)
     wrongMedHappiness: -5,
     wrongMedHealth: 0,
     clinicSampleDose: 1, // v1.6: free Clinic Sample Doses per bottle per real day (only when the bottle is empty AND RP is below its price)
@@ -190,6 +197,11 @@ export const BALANCE = {
     dartPush: { happiness: -5 },
     dartJerk: { health: -4, happiness: -4 },
     paintScrub: { happiness: -5 }, // v1.30: scrubbing paint too hard (gentle calm-meter dip)
+    eyeStartle: { happiness: -3 }, // v1.38: wrong eye pick in the cloudy-eye check
+    soundStartle: { happiness: -3 }, // v1.38: wrong chime in the blind sound trail
+    cropRush: { happiness: -3 }, // v1.38: rushed circle in the crop massage
+    shockStartle: { happiness: -3 }, // v1.38: too-bright lamp in the hawk shock care
+    dabRub: { happiness: -2 }, // v1.38: rubbing a sore spot instead of one soft dab
   },
 
   // Trust / Happiness / Health
@@ -604,6 +616,18 @@ export function healDurationMs(ailment: string, stage = 1): number {
       return BALANCE.HEAL.dartMs;
     case 'event_painted':
       return BALANCE.HEAL.paintWashMs;
+    case 'partial_blind':
+      return BALANCE.HEAL.partialBlindMs;
+    case 'blind':
+      return BALANCE.HEAL.blindMs;
+    case 'crop_blockage':
+      return BALANCE.HEAL.cropBlockMs;
+    case 'hit_by_car':
+      return BALANCE.HEAL.vetTransportMs;
+    case 'hawk_attack':
+      return BALANCE.HEAL.hawkMs;
+    case 'bullied_scalp':
+      return BALANCE.HEAL.bulliedMs;
     default:
       return 0;
   }

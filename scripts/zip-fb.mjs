@@ -50,10 +50,16 @@ const outFile = arg('out', join(root, 'fb-bundle', 'my-pigeon-rescue-instant-gam
 
 if (!existsSync(srcDir)) fail(`build folder not found: ${srcDir}. Run "npm run build:fb" first.`);
 
-const files = walk(srcDir).map((full) => ({
-  full,
-  name: relative(srcDir, full).split(sep).join('/'),
-}));
+// v1.37: keep web-only files out of the Facebook ZIP. privacy.html is the public web policy page
+// (the Facebook build shows the policy address as plain text in About and has no outside links),
+// and manifest.webmanifest belongs to the web PWA (the Facebook build has no manifest link).
+const WEB_ONLY_FILES = new Set(['privacy.html', 'manifest.webmanifest']);
+const files = walk(srcDir)
+  .map((full) => ({
+    full,
+    name: relative(srcDir, full).split(sep).join('/'),
+  }))
+  .filter((file) => !WEB_ONLY_FILES.has(file.name));
 const indexFile = files.find((file) => file.name === FB_ENTRY_FILE);
 const configFile = files.find((file) => file.name === FB_CONFIG_FILE);
 const indexHtml = indexFile ? readFileSync(indexFile.full, 'utf8') : '';

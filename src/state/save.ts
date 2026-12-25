@@ -237,7 +237,8 @@ export function normalizeState(raw: Record<string, any>, nowMs: number = Date.no
   // Birds: preserve every bird and fill missing optional fields.
   const fixBird = (b: any): any => ({
     ...b,
-    ailment: b.ailment ?? 'none',
+    // v1.38: an unknown ailment id from a newer build falls back to healthy instead of crashing the room.
+    ailment: Object.prototype.hasOwnProperty.call(AILMENTS, b.ailment) ? b.ailment : 'none',
     treatmentStage: Number(b.treatmentStage) || 0,
     treatStagesDone: Math.max(0, Math.min(3, Math.floor(Number(b.treatStagesDone ?? b.treatmentStage ?? 0)) || 0)),
     activeMedId: isMedId(b.activeMedId) ? b.activeMedId : (isMedId(b.medId) ? b.medId : null),

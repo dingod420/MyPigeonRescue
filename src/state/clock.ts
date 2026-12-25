@@ -67,7 +67,7 @@ export function applyWallClock(save: SaveState, nowMs: number): WallClockReport 
 }
 
 export function isHealingReadyAt(bird: Pigeon, nowMs: number): boolean {
-  return bird.treatmentStage > 0 && bird.healCompleteAtMs != null && bird.healCompleteAtMs <= nowMs && !isWaterCourseAilment(bird.ailment) && (bird.ailment === 'stringfoot' || bird.ailment === 'wing_injury' || bird.ailment === 'leg_injury' || bird.ailment === 'open_wound' || bird.ailment === 'banded_lost' || bird.ailment === 'pmv_wobble' || bird.ailment === 'sour_crop' || bird.ailment === 'feather_mites' || bird.ailment === 'event_release_domestic' || bird.ailment === 'blow_dart' || bird.ailment === 'event_painted');
+  return bird.treatmentStage > 0 && bird.healCompleteAtMs != null && bird.healCompleteAtMs <= nowMs && !isWaterCourseAilment(bird.ailment) && (bird.ailment === 'stringfoot' || bird.ailment === 'wing_injury' || bird.ailment === 'leg_injury' || bird.ailment === 'open_wound' || bird.ailment === 'banded_lost' || bird.ailment === 'pmv_wobble' || bird.ailment === 'sour_crop' || bird.ailment === 'feather_mites' || bird.ailment === 'event_release_domestic' || bird.ailment === 'blow_dart' || bird.ailment === 'event_painted' || bird.ailment === 'partial_blind' || bird.ailment === 'blind' || bird.ailment === 'crop_blockage' || bird.ailment === 'hawk_attack' || bird.ailment === 'bullied_scalp');
 }
 
 export function healingReady(bird: Pigeon, nowMs: number): boolean {

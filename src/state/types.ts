@@ -91,7 +91,14 @@ export type AilmentId =
   | 'event_release_domestic'
   | 'internal_worms'
   | 'blow_dart'
-  | 'event_painted';
+  | 'event_painted'
+  // v1.38: new city rescue cases
+  | 'partial_blind'
+  | 'blind'
+  | 'crop_blockage'
+  | 'hit_by_car'
+  | 'hawk_attack'
+  | 'bullied_scalp';
 /** v1.12: stylized droppings clue cards (colorblind-safe: each pairs color with shape + icon + label). */
 export type DroppingTypeId =
   | 'healthy_firm'
@@ -116,7 +123,7 @@ export type RoomZoneId = 'room_1' | 'room_2' | 'aviary_1';
 export type BirdRoomId = RoomZoneId | `quarantine_${number}` | 'city';
 export type Origin = 'wild' | 'banded_domestic' | 'mystery_crate' | 'hatched_wild' | 'hatched_domestic' | 'event_release';
 export type BaitProfile = 'standard' | 'shy' | 'bold_rare' | 'fancy' | 'weak';
-export type DisabilityType = 'wing_droop' | 'mild_limp' | 'stub_toe' | 'wobble';
+export type DisabilityType = 'wing_droop' | 'mild_limp' | 'stub_toe' | 'wobble' | 'partial_blind' | 'blind';
 export type WallSide = 'back' | 'left';
 export type CityZoneId = 'park_plaza' | 'rooftop_terrace' | 'train_station' | 'winter_plaza';
 /** v1.16: hidden true sex of a pigeon. The player learns it from a DNA test or an egg. */

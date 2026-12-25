@@ -3,6 +3,7 @@ import {
   ABOUT_DISCLAIMER,
   ABOUT_MISSION,
   ABOUT_SUPPORT_LEAD,
+  PRIVACY_POLICY_URL,
   SUPPORT_GROUPS,
   aboutSectionHtml,
   privacyPolicyHref,
@@ -76,7 +77,7 @@ describe('About page and support data (v1.35)', () => {
     expect(withNames).toContain('Community Supporters');
     expect(withNames).toContain('Ada &amp; Co');
     expect(withNames).toContain('Seed fund');
-    expect(withNames.match(/<a /g)).toHaveLength(1); // only the Palomacy button; supporter credits are plain text
+    expect(withNames.match(/<a /g)).toHaveLength(2); // the Palomacy button and the Privacy Policy button; supporter credits are plain text
   });
 
   it('escapes supporter names', () => {
@@ -97,6 +98,19 @@ describe('About page and support data (v1.35)', () => {
     const fb = aboutSectionHtml('fb', { version: VERSION, privacyUrl: 'https://example.org/privacy' });
     expect(fb).toContain('Privacy Policy: https://example.org/privacy');
     expect(fb).not.toContain('<a ');
+  });
+
+  it('links the live privacy policy on the web build and shows its address as plain text on the fb build', () => {
+    expect(PRIVACY_POLICY_URL).toBe('https://this-game-fnkcme.freebuff.site/privacy');
+    const web = aboutSectionHtml('web', { version: VERSION });
+    expect(web).toContain(`href="${PRIVACY_POLICY_URL}"`);
+    expect(web).toContain('📄 Privacy Policy');
+    expect(web).toMatch(/target="_blank" rel="noopener noreferrer">📄 Privacy Policy<\/a>/);
+    expect(web.match(/<a /g)).toHaveLength(2);
+    const fb = aboutSectionHtml('fb', { version: VERSION });
+    expect(fb).toContain(`Privacy Policy: ${PRIVACY_POLICY_URL}`);
+    expect(fb).not.toContain('<a ');
+    expect(fb).not.toContain('href=');
   });
 });
 

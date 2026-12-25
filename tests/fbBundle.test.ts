@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutSectionHtml, visibleSupportGroups } from '../src/data/about';
+import { PRIVACY_POLICY_URL, aboutSectionHtml, visibleSupportGroups } from '../src/data/about';
 import {
   FB_CONFIG_FILE,
   FB_ENTRY_FILE,
@@ -64,6 +64,8 @@ describe('Facebook About page', () => {
     expect(visibleSupportGroups('fb')).toEqual([]);
     expect(html).not.toMatch(/<a\b/i);
     expect(html).not.toMatch(/pigeonrescue\.org|pigeonlife\.org|donate|palomacy|support real pigeons/i);
+    expect(html).toContain(`Privacy Policy: ${PRIVACY_POLICY_URL}`);
+    expect(html).not.toContain('href=');
     expect(html).toMatch(/About My Pigeon Rescue/);
     // Web build still shows the enabled support link.
     expect(aboutSectionHtml('web', { version: '1.0.0' })).toMatch(/pigeonrescue\.org\/donate\//);
@@ -144,6 +146,9 @@ describe('zip-fb script', () => {
       fs.writeFileSync(path.join(src, FB_ENTRY_FILE), validHtml);
       fs.writeFileSync(path.join(src, FB_CONFIG_FILE), fs.readFileSync(path.join(root, 'public', FB_CONFIG_FILE)));
       fs.writeFileSync(path.join(src, 'assets', 'index-abc.js'), 'export const ready = true;\n'.repeat(60));
+      // v1.37: the web-only files are copied into dist by Vite, and the ZIP script leaves them out.
+      fs.writeFileSync(path.join(src, 'privacy.html'), '<!doctype html><title>Privacy Policy</title>');
+      fs.writeFileSync(path.join(src, 'manifest.webmanifest'), '{"name":"My Pigeon Rescue"}');
       const out = path.join(tmp, 'bundle', 'game.zip');
       const script = path.join(root, 'scripts', 'zip-fb.mjs');
 
@@ -151,6 +156,8 @@ describe('zip-fb script', () => {
       const zip = new Uint8Array(fs.readFileSync(out));
       const names = readZipEntries(zip).map((entry: { name: string }) => entry.name);
       expect(names).toEqual(['assets/index-abc.js', 'fbapp-config.json', 'index.html']);
+      expect(names).not.toContain('privacy.html');
+      expect(names).not.toContain('manifest.webmanifest');
       // The real script compresses text files with deflate.
       expect(readZipEntries(zip)[0].method).toBe(8);
 

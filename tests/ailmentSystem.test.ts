@@ -18,7 +18,7 @@ describe('v1.2 Ailments, Injuries & Med Cabinet system', () => {
   it('keeps wing_injury / leg_injury ids with Broken Wing / Broken Foot labels and 15 diagnosis cards', () => {
     expect(AILMENTS.wing_injury.name).toBe('Broken Wing');
     expect(AILMENTS.leg_injury.name).toBe('Broken Foot / Leg');
-    expect(DIAGNOSIS_CARDS.length).toBe(16);
+    expect(DIAGNOSIS_CARDS.length).toBe(22);
     expect(DIAGNOSIS_CARDS).toContain('blow_dart');
     expect(DIAGNOSIS_CARDS).toContain('event_painted');
     expect(DIAGNOSIS_CARDS).toContain('event_release_domestic');

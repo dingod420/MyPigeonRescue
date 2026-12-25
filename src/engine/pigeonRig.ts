@@ -217,6 +217,11 @@ export class PigeonRig {
   private legBandGroup = new THREE.Group();
   private idClipGroup = new THREE.Group();
   private gauzeMesh!: THREE.Mesh;
+  // v1.38: new city rescue case overlays — cloudy eye lenses, pecked scalp patch, crop puff.
+  private eyeCloudL!: THREE.Mesh;
+  private eyeCloudR!: THREE.Mesh;
+  private scalpPatch!: THREE.Mesh;
+  private cropPuff!: THREE.Mesh;
   private dartGroup = new THREE.Group();
   // v1.30 painted event-release overlays: bright pink / blue paint blobs that fade as they wash
   private paintPinkGroup = new THREE.Group();
@@ -568,6 +573,27 @@ export class PigeonRig {
     this.lidR.visible = false;
     this.headGroup.add(this.lidL, this.lidR);
 
+    // v1.38: cloudy eye lenses. Partial blindness clouds only the bird's LEFT eye (-x); blindness clouds both.
+    // Non-graphic milky-white domes that sit just in front of the eye mesh.
+    const cloudMat = toonMat(0xe8eef6);
+    this.eyeCloudL = new THREE.Mesh(sph(1, 10, 8), cloudMat);
+    this.eyeCloudL.scale.set(0.064, 0.064, 0.03);
+    this.eyeCloudL.position.set(-0.147, 0.115, 0.224);
+    this.eyeCloudL.raycast = () => {};
+    this.eyeCloudL.visible = false;
+    this.eyeCloudR = this.eyeCloudL.clone();
+    this.eyeCloudR.position.x = 0.147;
+    this.eyeCloudR.visible = false;
+    this.headGroup.add(this.eyeCloudL, this.eyeCloudR);
+
+    // v1.38: pecked scalp patch for untreated bullied_scalp — a soft rosy bald patch on the crown.
+    this.scalpPatch = new THREE.Mesh(sph(1, 12, 8), toonMat(0xf0a69c));
+    this.scalpPatch.scale.set(0.115, 0.034, 0.135);
+    this.scalpPatch.position.set(0, 0.283, -0.055);
+    this.scalpPatch.raycast = () => {};
+    this.scalpPatch.visible = false;
+    this.headGroup.add(this.scalpPatch);
+
     // Beak group + articulated lower jaw
     this.beakPivot.position.set(0, 0.035, 0.2);
     this.headGroup.add(this.beakPivot);
@@ -756,6 +782,13 @@ export class PigeonRig {
       group.visible = false;
       this.bodyGroup.add(group);
     }
+    // v1.38: swollen crop puff for untreated crop_blockage — a soft pale puff on the upper breast.
+    this.cropPuff = new THREE.Mesh(sph(1, 12, 9), toonMat(0xffe9d6));
+    this.cropPuff.scale.set(0.115, 0.095, 0.08);
+    this.cropPuff.position.set(0, 0.56, 0.3);
+    this.cropPuff.raycast = () => {};
+    this.cropPuff.visible = false;
+    this.bodyGroup.add(this.cropPuff);
   }
 
   private buildAddons(): void {
@@ -805,8 +838,18 @@ export class PigeonRig {
     const canker = bird.ailment === 'canker';
     const respiratory = bird.ailment === 'respiratory_fluffed';
     const wobble = bird.ailment === 'pmv_wobble' || (bird.hasPermanentDisability && bird.disabilityType === 'wobble');
-    const gauze = bird.ailment === 'puncture_vet';
+    // v1.38: hawk-attack shallow scratches get the small gauze pad too.
+    const gauze = bird.ailment === 'puncture_vet' || (bird.ailment === 'hawk_attack' && bird.treatmentStage <= 0);
     const dart = bird.ailment === 'blow_dart' && bird.treatmentStage <= 0;
+    // v1.38: cloudy eye lenses — untreated cases, and forever when the vision loss is a permanent disability.
+    const eyeCloud: 'none' | 'left' | 'both' =
+      (bird.ailment === 'partial_blind' && bird.treatmentStage <= 0) || (bird.hasPermanentDisability && bird.disabilityType === 'partial_blind')
+        ? 'left'
+        : (bird.ailment === 'blind' && bird.treatmentStage <= 0) || (bird.hasPermanentDisability && bird.disabilityType === 'blind')
+          ? 'both'
+          : 'none';
+    const scalpPatch = bird.ailment === 'bullied_scalp' && bird.treatmentStage <= 0;
+    const cropPuff = bird.ailment === 'crop_blockage' && bird.treatmentStage <= 0;
     // v1.30: paint shows until the gentle wash is done (treatment starts after the wash).
     const paint: 'none' | 'pink' | 'blue' = bird.ailment === 'event_painted' && bird.treatmentStage <= 0 ? (bird.paintColor === 'blue' ? 'blue' : 'pink') : 'none';
     const hasBand = bird.hasRescueLegBand || bird.ailment === 'banded_lost';
@@ -850,6 +893,10 @@ export class PigeonRig {
     const spotsToShow = bird.treatmentStage >= 2 ? 1 : 3;
     this.plaqueMeshes.forEach((m, i) => (m.visible = i < spotsToShow));
     this.gauzeMesh.visible = gauze;
+    this.eyeCloudL.visible = eyeCloud !== 'none';
+    this.eyeCloudR.visible = eyeCloud === 'both';
+    this.scalpPatch.visible = scalpPatch;
+    this.cropPuff.visible = cropPuff;
     this.dartGroup.visible = dart;
     this.applyPaintFade();
     this.lidL.visible = this.flags.squint && this.animState !== 'perch_sleep';

@@ -106,7 +106,7 @@ Tap the Care Bench in a room, or tap **Care Bench intake** on a bird's card.
 
 **Step 5 — Final check or unwrap day.** When the recovery timer ends, tap the bird and finish its gentle check-in or unwrap. The bird then goes home to the room floor, 100% healthy or with a gentle lasting quirk. The Care Bench bird acts it out: a small flinch before treatment, a relaxed settle after, and a proud pose at the outcome.
 
-### All 16 rescue cases
+### All 22 rescue cases
 
 | Case | Contagious? | Care on the bench | Recovery | Outcome |
 |---|---|---|---|---|
@@ -126,8 +126,16 @@ Tap the Care Bench in a room, or tap **Care Bench intake** on a bird's card.
 | 🌀 Internal Worms | Yes | Anti-Worm Drops, gentle oral dropper, 2 treated-water refreshes + vinegar tray scrub | 2 × 25 min doses | Releasable once cleared |
 | 📌 Blow-Dart Injury (human harm) | No | Towel, steady, pull the dart straight out in one smooth pull, Care Ointment on the spot | 20 min | 75% full heal · 25% lasting wing droop (Sanctuary Resident) |
 | 🎨 Painted Event-Release (human harm) | No | Towel + warm soak (3 taps), slow soft circles over 6 dyed patches, rinse & pat dry | 15 min quiet corner rest | Permanent Sanctuary Resident, Release locked |
+| 👁️ Partially Blind (cloudy eye) | No | Soft towel cuddle, offer a treat on each side, pick the cloudy eye | 15 min settle | Permanent Sanctuary Resident, Release locked (cannot fly) |
+| 🌑 Blind Pigeon | No | Towel under the feet, tap 4 soft chimes in a line, place a shallow bowl by feel | 15 min settle | Permanent Sanctuary Resident, Release locked (cannot fly) |
+| 🍞 Crop Blockage (too much bread) | No | Warm compress, slow clockwise circles on the crop ring, tiny water drops one at a time | 20 min | Always clears fully, releasable |
+| 🚗 Hit by Car | No | Slide a soft towel under the bird, cover the eyes + padded carrier, call the urgent avian vet van | Overnight | The vet van returns a healthy bird + Field Guide badge |
+| 🦅 Hawk Attack (near miss) | No | Dim the lamp into the green band, soft towel + 4 slow breaths, dab Care Ointment on shallow scratches | 20 min | Mild: always full heal · severe: 85% full heal, else lasting wing droop (Sanctuary Resident) |
+| 🪶 Bullied & Pecked (scalped look) | No | 6 soft saline dabs, 6 Care Ointment dabs, quiet corner + bowl | 15 min | Always heals clean, releasable |
 
 **Painted Event-Release wash mini-game:** drag slowly in small circles over each dyed patch. Each clean patch gets a ✓, and the counter goes from "0 / 6 patches clean" to "All 6 patches clean!". The dye fades and the real feathers show on the 3D bird. Fast scrubbing dips the calm meter ("Slow down" / "Too fast!"), takes no paint off, and gives a small −5 Happiness dip (at most three times, never a fail). A gentle tap also cleans part of a patch.
+
+**v1.38 city rescue mini-games:** these six cases join the Park Plaza pool (Tourist Bread zones bring more crop-blockage birds), are not contagious, and each unlocks its own Field Guide card on the first rescue. Mistakes only give small Happiness dips (−2 or −3), never Health loss and never a fail. **Partially Blind:** towel cuddle ×3, offer a treat on the left and right (only the right side turns the head), then pick the cloudy grey eye among a clear orange eye and a cloudy grey eye. **Blind Pigeon:** towel under the feet ×3, tap 4 soft chimes from left to right to guide the bird to its bowl (a wrong chime resets the line), then place a shallow bowl by feel. **Crop Blockage:** warm compress ×3, tap 8 glowing dots slowly clockwise around the crop ring, then 4 tiny water drops with a quiet pause between each. **Hit by Car:** drag the soft towel under the bird (or tap it / press Enter), cover the eyes and settle it in a padded carrier ×4, then call the avian vet van. **Hawk Attack:** dim the lamp into the green band and lock it, 4 slow breath taps, then dab Care Ointment on 8 spots. **Bullied & Pecked:** one soft saline dab on each of 6 spots (re-tapping a spot counts as rubbing), 6 Care Ointment dabs, then tuck a bowl into a quiet corner ×3. On the 3D bird, partial blindness clouds the left eye and blindness clouds both eyes (for life), crop blockage shows a soft chest puff, bullied scalp shows a rosy crown patch, and hawk-attack scratches get a small gauze pad.
 
 ### Room care
 
