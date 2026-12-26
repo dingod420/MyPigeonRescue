@@ -224,7 +224,8 @@ export class Hud {
     const selectedFood = inCity ? st.city!.selectedFood : st.loadoutFood;
     const carrierNames = inCity ? st.city!.carrier.map((id) => st.birds.find((b) => b.id === id)?.name).filter(Boolean).join(', ') : '';
     // v1.10: the daily check-in gift box wiggles while today's reward is still waiting.
-    const giftReady = !inCity && st.lastDailyCareDay !== dayKey(now);
+    // v1.40: the 🎁 button claims claimDailyCheckIn(), so it reads lastCheckInDate (not lastDailyCareDay).
+    const giftReady = !inCity && st.lastCheckInDate !== dayKey(now);
     // v1.13: daily goals + feather bag (the Daily dock button flags a ready reward).
     const goals = this.store.getDailyGoals();
     const goalsReady = goals.allDone && !goals.claimed;

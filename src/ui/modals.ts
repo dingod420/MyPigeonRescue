@@ -1500,22 +1500,23 @@ export class Modals {
       if (!res.ok) showToast(res.error ?? 'Cannot enter that room.', 'warn', '⚠️');
       this.close();
     });
+    // v1.40: keep the panel scroll position on these in-place repaints (unlock and paint).
     this.bind('[data-unlock-room2b]', () => {
       const res = this.store.unlockRoom2();
       if (!res.ok) showToast(res.error ?? 'Cannot unlock yet.', 'warn', '⚠️');
       else this.actions.onSfx?.('unlock');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-unlock-aviary]', () => {
       const res = this.store.unlockAviary();
       if (!res.ok) showToast(res.error ?? 'Cannot unlock yet.', 'warn', '⚠️');
       else this.actions.onSfx?.('unlock');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-palette]', (el) => {
       const res = this.store.setPalette(el.dataset.palette!);
       if (!res.ok) showToast(res.error ?? 'Paint locked.', 'warn', '⚠️');
-      this.rerender();
+      this.repaintScroll();
     });
   }
 
@@ -1592,7 +1593,7 @@ export class Modals {
         // Fast re-triage: 1-tap Isolate -> water course, no Weigh/Diagnosis bench.
         const res = this.store.isolateInfectedBird(id);
         if (!res.ok) showToast(res.error ?? 'Cannot isolate that bird right now.', 'warn', '🧺');
-        this.rerender();
+        this.repaintScroll();
         return;
       }
       this.close();
@@ -1603,12 +1604,12 @@ export class Modals {
       const res = this.store.bowlAction(el.dataset.outbreakBowl!);
       if (!res.ok) showToast(res.error ?? 'Bowl step failed.', 'warn', '⚠️');
       else if (res.message) showToast(res.message, 'info', '🧴');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-outbreak-mess]', (el) => {
       const res = this.store.cleanMess(el.dataset.outbreakMess!);
       if (!res.ok) showToast(res.error ?? 'Could not clean that.', 'warn', '⚠️');
-      this.rerender();
+      this.repaintScroll();
     });
     this.container.querySelectorAll('[data-modal-close]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); this.close(); }));
   }
@@ -1991,8 +1992,9 @@ export class Modals {
       </div>`;
     this.paint(html, 'modal-mid');
     this.bind('[data-scout-zone]', (el) => {
+      // v1.40: picking a zone, unlocking a zone or picking bait repaints in place; keep the scroll.
       this.scoutZone = el.dataset.scoutZone as CityZoneId;
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-unlock-zone]', (el) => {
       const res = this.store.unlockCityZone(el.dataset.unlockZone as CityZoneId);
@@ -2001,11 +2003,11 @@ export class Modals {
         return;
       }
       this.scoutZone = el.dataset.unlockZone as CityZoneId;
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-scout-food]', (el) => {
       this.scoutFood = el.dataset.scoutFood as FoodId;
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-start-trip]', () => {
       const food = this.scoutFood ?? selected;
@@ -2068,7 +2070,8 @@ export class Modals {
     const nowMs = this.store.now();
     const cfg = BALANCE.DAILY_GOALS;
     const g = this.store.getDailyGoals();
-    const careReady = st.lastDailyCareDay !== dayKey(nowMs);
+    // v1.40: the panel reads the same check-in date the claim button writes (lastCheckInDate).
+    const careReady = st.lastCheckInDate !== dayKey(nowMs);
     const bagWait = Math.max(0, (st.featherBagReadyAtMs ?? 0) - nowMs);
     const goalRow = (icon: string, label: string, count: number, target: number): string => {
       const done = count >= target;
@@ -2132,21 +2135,24 @@ export class Modals {
       const res = this.store.claimDailyCheckIn();
       if (!res.ok && res.error) showToast(res.error, 'warn', '🎁');
       this.actions.onSfx?.(res.ok ? 'coin' : 'error');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-daily-claim]', () => {
       const res = this.store.claimDailyGoals();
       if (!res.ok) { this.toastResult(res); this.actions.onSfx?.('error'); return; }
       this.toastResult(res, '🎯');
       this.actions.onSfx?.('coin');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-bag-open]', () => {
+      // Keep the scroll from before the store tick: the bag's own change event repaints the panel
+      // once while the reward block is not set yet, which would clamp the scroll early.
+      const scroll = this.panel?.scrollTop ?? 0;
       const res = this.store.openFeatherBag();
       if (!res.ok || !res.reward) { this.toastResult(res); this.actions.onSfx?.('error'); return; }
       this.dailyBagReward = { icon: res.reward.icon, label: res.reward.label };
       this.actions.onSfx?.('sparkle');
-      this.rerender();
+      this.repaint(scroll);
     });
     this.bind('[data-bag-collect]', () => {
       this.dailyBagReward = null;
