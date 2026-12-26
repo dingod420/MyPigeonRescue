@@ -248,7 +248,7 @@ export const CATALOG: Record<string, CatalogItemDef> = {
     emoji: '🌻', kind: 'furniture', render: 'sunflower_pot', rarity: 'enrichment', w: 1, d: 1, category: 'decor', season: 'summer',
   },
   autumn_pumpkin_patch: {
-    id: 'autumn_pumpkin_patch', name: 'Autumn Pumpkin Patch', blurb: 'Three plump pumpkins nestled in fallen leaves, in warm autumn colours.',
+    id: 'autumn_pumpkin_patch', name: 'Autumn Pumpkin Patch', blurb: 'Three plump pumpkins nestled in fallen leaves, in warm autumn colors.',
     emoji: '🎃', kind: 'furniture', render: 'pumpkin_patch', rarity: 'enrichment', w: 1, d: 1, category: 'decor', season: 'autumn',
   },
   winter_snow_globe: {

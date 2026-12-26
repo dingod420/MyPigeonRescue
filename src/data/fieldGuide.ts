@@ -120,7 +120,7 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
     emoji: '🪽',
     summary: 'A drooping wing may be a bruise or a fracture. Fractures need a vet or rehabber.',
     paragraphs: [
-      'Game steps: align the wing to the gentle ghost outline, trace a figure-8 wrap, and keep the coloured vet wrap on until unwrap day.',
+      'Game steps: align the wing to the gentle ghost outline, trace a figure-8 wrap, and keep the colored vet wrap on until unwrap day.',
       'A figure-8 wrap supports the wing against the body without pinning it too tight. In the game, rocky tension means re-wrapping.',
       'Real fractures are emergencies. Do not try to set or tightly wrap a wild bird’s wing at home — contact a rehabilitator.',
     ],
@@ -348,12 +348,12 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
     emoji: '🎨',
     requiresUnlock: true,
     unlockHint: 'Wash paint off an event-release bird',
-    summary: 'Bright pink or blue paint on a pigeon comes from an event release. It is human harm, not a natural colour.',
+    summary: 'Bright pink or blue paint on a pigeon comes from an event release. It is human harm, not a natural color.',
     paragraphs: [
       'Some event releases use pigeons dyed bright pink or blue for a gender-reveal or celebration display. The paint is human harm: it stresses the bird, damages feather waterproofing and makes the bird easy for predators to see.',
       'Tells in the game: bright pink or blue blotches on the feathers, a tame bird that walks toward people instead of flying off, and scuffed feet or belly from searching for food.',
       'My Pigeon Rescue never supports event releases — even painted ones. These birds only appear here as rescues who need care.',
-      'In the game: soak a soft cloth in warm water and wash each dyed patch in slow, soft circles. Rushing or scrubbing hard dips the calm meter and gives a small gentle consequence, never a failure. The paint fades and the bird’s real colours appear. It is not contagious — no quarantine is needed.',
+      'In the game: soak a soft cloth in warm water and wash each dyed patch in slow, soft circles. Rushing or scrubbing hard dips the calm meter and gives a small gentle consequence, never a failure. The paint fades and the bird’s real colors appear. It is not contagious — no quarantine is needed.',
       'Painted birds come from captive-bred event stock, so they become permanent Sanctuary Residents with Release locked, just like other event-release birds.',
       'Real world: never scrub paint off a bird or use harsh cleaners, bleach or solvents on feathers. Keep the bird quiet and warm in a ventilated box away from pets, and contact a licensed avian vet or wildlife rehabilitator.',
     ],
@@ -386,7 +386,7 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
     unlockHint: 'Check a cloudy eye on a rescued pigeon',
     summary: 'One cloudy eye means a pigeon sees little on that side. It stays as a Sanctuary Resident for life.',
     paragraphs: [
-      'A cloudy, pale or grey eye can come from an old injury, an infection or a cataract. The eye may still see light and movement, or very little at all. This sight loss does not come back.',
+      'A cloudy, pale or gray eye can come from an old injury, an infection or a cataract. The eye may still see light and movement, or very little at all. This sight loss does not come back.',
       'Tells in the game: one eye looks cloudy, the bird turns its head to look at food with the other eye, and it startles when a hand comes from the blind side.',
       'In the game: a soft towel cuddle, then cover each eye and offer a treat on both sides. The bird turns toward the seeing side only. Pick the cloudy eye to finish the check. It is not contagious — no quarantine is needed.',
       'Partially blind pigeons cannot watch for cars, cats or hawks, so they cannot be released safely. They settle as permanent Sanctuary Residents. Place bowls on the side the bird can see, keep perches low, and talk softly as you approach.',

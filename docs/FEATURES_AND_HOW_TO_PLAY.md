@@ -128,8 +128,8 @@ For the full after-care options, rewards and completion events of every case, se
 | 🌀 Internal Worms | Yes | Anti-Worm Drops, gentle oral dropper, 2 treated-water refreshes + vinegar tray scrub | 2 × 25 min doses | Releasable once cleared |
 | 📌 Blow-Dart Injury (human harm) | No | Towel, steady, pull the dart straight out in one smooth pull, Care Ointment on the spot | 20 min | 75% full heal · 25% lasting wing droop (Sanctuary Resident) |
 | 🎨 Painted Event-Release (human harm) | No | Towel + warm soak (3 taps), slow soft circles over 6 dyed patches, rinse & pat dry | 15 min quiet corner rest | Permanent Sanctuary Resident, Release locked |
-| 👁️ Partially Blind (cloudy eye) | No | Soft towel cuddle, offer a treat on each side, pick the cloudy eye | 15 min settle | Permanent Sanctuary Resident, Release locked (cannot fly) |
-| 🌑 Blind Pigeon | No | Towel under the feet, tap 4 soft chimes in a line, place a shallow bowl by feel | 15 min settle | Permanent Sanctuary Resident, Release locked (cannot fly) |
+| 👁️ Partially Blind (cloudy eye) | No | Soft towel cuddle, offer a treat on each side, pick the cloudy eye | 15 min settle | Permanent Sanctuary Resident, Release locked (cannot be released safely) |
+| 🌑 Blind Pigeon | No | Towel under the feet, tap 4 soft chimes in a line, place a shallow bowl by feel | 15 min settle | Permanent Sanctuary Resident, Release locked (cannot be released safely) |
 | 🍞 Crop Blockage (too much bread) | No | Warm compress, slow clockwise circles on the crop ring, tiny water drops one at a time | 20 min | Always clears fully, releasable |
 | 🚗 Hit by Car | No | Slide a soft towel under the bird, cover the eyes + padded carrier, call the urgent avian vet van | Overnight | The vet van returns a healthy bird + Field Guide badge |
 | 🦅 Hawk Attack (near miss) | No | Dim the lamp into the green band, soft towel + 4 slow breaths, dab Care Ointment on shallow scratches | 20 min | Mild: always full heal · severe: 85% full heal, else lasting wing droop (Sanctuary Resident) |

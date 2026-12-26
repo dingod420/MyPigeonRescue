@@ -59,7 +59,7 @@ window.BREEDS = [
  {
   "id": "red_bar",
   "name": "Red Bar",
-  "blurb": "Warm cinnamon-red bars on a soft grey coat.",
+  "blurb": "Warm cinnamon-red bars on a soft gray coat.",
   "fancy": false,
   "addon": "",
   "feature": "",
@@ -330,7 +330,7 @@ window.BREEDS = [
   "addon": "",
   "feature": "",
   "origin": "wild",
-  "rarity": "uncommon",
+  "rarity": "rare",
   "base": "#3d4049",
   "wing": "#4c505c",
   "bar": "#25262c",

@@ -18,6 +18,9 @@ import { makeStore } from './helpers';
 
 const T = 1_700_000_000_000;
 
+const nodeImport = (specifier: string): Promise<Record<string, any>> => import(/* @vite-ignore */ specifier);
+const nodeProc = (globalThis as unknown as { process: { cwd(): string } }).process;
+
 function fakeBird(over: Partial<Pigeon> = {}): Pigeon {
   return { id: 'b1', name: 'Maple', attitude: 'chill', hasPermanentDisability: false, ...over } as Pigeon;
 }
@@ -275,5 +278,36 @@ describe('Sanctuary adoption — eligibility and store flow', () => {
     expect(fixed2.adoptedCount).toBe(0);
     expect(fixed2.adoptedAlumni).toHaveLength(1);
     expect(fixed2.adoptedAlumni[0]).toMatchObject({ name: 'Ok', adopterName: 'Nora' });
+  });
+
+  it('emits exactly one adoption toast from the store (the confirm flow must not toast again)', () => {
+    const { store } = makeStore(51, T);
+    const bird = store.qaAddBird({ ...DOMESTIC, name: 'Rosie', roomId: 'room_1', attitude: 'chill' });
+    const today = dayKey(store.now());
+    const right = adoptionApplicantsFor(bird, null, today).find((x) => adopterMeetsNeeds(x, adoptionNeeds(bird, null)).ok)!;
+    const toasts: string[] = [];
+    store.onEvent((ev) => { if (ev.type === 'toast') toasts.push(ev.text); });
+    const res = store.adoptSanctuaryBird(bird.id, right.id);
+    expect(res.ok).toBe(true);
+    const adoptToasts = toasts.filter((t) => t.includes('adopted') && t.includes('A warm forever home.'));
+    expect(adoptToasts).toHaveLength(1);
+    expect(adoptToasts[0]).toBe(res.message);
+  });
+
+  it('confirmAdopt in src/main.ts relays the store toast only once (no second showToast)', async () => {
+    const fs = await nodeImport('node:fs');
+    const path = await nodeImport('node:path');
+    const src: string = fs.readFileSync(path.join(nodeProc.cwd(), 'src', 'main.ts'), 'utf8');
+    const start = src.indexOf('function confirmAdopt(');
+    expect(start).toBeGreaterThan(-1);
+    const end = src.indexOf('// ---- City capture sheet', start);
+    expect(end).toBeGreaterThan(start);
+    const body = src.slice(start, end);
+    // The store already emits the "adopted ... A warm forever home." toast, which main.ts shows.
+    expect(body).not.toContain('showToast(res.message');
+    expect(body).not.toContain('found a new home!');
+    // Both paths (room goodbye and the quick path) still open the thank-you card.
+    expect(body).toContain('modals.openAdoptThanks(thanks)');
+    expect((body.match(/modals\.openAdoptThanks\(thanks\)/g) || []).length).toBe(2);
   });
 });

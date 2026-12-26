@@ -120,10 +120,10 @@ export class EyeFollowGame {
     const box = this.box();
     box.innerHTML = `
       <div class="outcome-emoji">🔍</div>
-      <p class="bench-copy">Look at both eyes. One is bright and clear; the other is <strong>cloudy grey</strong>. Tap the cloudy eye.</p>
+      <p class="bench-copy">Look at both eyes. One is bright and clear; the other is <strong>cloudy gray</strong>. Tap the cloudy eye.</p>
       <div class="case-choice-row">
         <button type="button" class="btn btn-ghost btn-big eye-pick" data-eye-pick="clear"><span class="eye-pick-icon eye-clear" aria-hidden="true"></span>Clear orange eye</button>
-        <button type="button" class="btn btn-ghost btn-big eye-pick" data-eye-pick="cloudy"><span class="eye-pick-icon eye-cloudy" aria-hidden="true"></span>Cloudy grey eye</button>
+        <button type="button" class="btn btn-ghost btn-big eye-pick" data-eye-pick="cloudy"><span class="eye-pick-icon eye-cloudy" aria-hidden="true"></span>Cloudy gray eye</button>
       </div>
       <div class="case-msg" data-eye-msg role="status" aria-live="polite">Which eye is cloudy?</div>`;
     const msg = box.querySelector<HTMLElement>('[data-eye-msg]')!;
@@ -132,7 +132,7 @@ export class EyeFollowGame {
     bindTapButton(clearBtn, () => {
       if (this.destroyed || this.stage !== 'pick') return;
       if (this.gate.allow()) this.opts.onMistake?.('eyeStartle');
-      msg.textContent = 'That eye is bright and clear. Look for the cloudy grey one — take your time.';
+      msg.textContent = 'That eye is bright and clear. Look for the cloudy gray one — take your time.';
     });
     bindTapButton(cloudyBtn, () => {
       if (this.destroyed || this.stage !== 'pick') return;

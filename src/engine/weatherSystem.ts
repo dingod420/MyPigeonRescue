@@ -64,7 +64,7 @@ export const WEATHER_LOOKS: Record<WeatherPreset, WeatherLook> = {
     treeLight: 0x5f8a86, treeMid: 0x557d7a, treeDark: 0x4b7070, particle: 'none',
   },
   rain: {
-    id: 'rain', label: 'Soft Rain', emoji: '🌧️', blurb: 'Light rain streaks over grey-green hills.',
+    id: 'rain', label: 'Soft Rain', emoji: '🌧️', blurb: 'Light rain streaks over gray-green hills.',
     skyColor: 0xb8ccd8, sunColor: 0xdfe8ee, sunIntensity: 1.0, ambientWarmth: 0.85,
     hemiSky: 0xe8eff4, hemiGround: 0xa8bab0, hemiIntensity: 1.12,
     sunHalo: 0xe8f0f4, sunDisc: 0xdfe8ee, sunGlow: 0xf2f6f8,

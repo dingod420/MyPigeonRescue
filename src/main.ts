@@ -1114,7 +1114,6 @@ function boot(ctx: BootContext): void {
       xp: res.xp ?? 0,
     };
     if (view !== 'room') {
-      showToast(res.message ?? `${birdSnap.name} found a new home!`, 'good', '🏡');
       audio.play('heart');
       modals.openAdoptThanks(thanks);
       return;
@@ -1140,7 +1139,6 @@ function boot(ctx: BootContext): void {
       refreshHud();
       updateLabels();
       audio.play('heart');
-      showToast(res.message ?? `${birdSnap.name} found a new home!`, 'good', '🏡');
       modals.openAdoptThanks(thanks);
     };
     const skip = (): void => {

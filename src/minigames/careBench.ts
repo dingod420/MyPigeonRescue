@@ -321,7 +321,7 @@ export class CareBenchFlow {
         : bird.ailment === 'blow_dart'
           ? `<div class="diag-mite-note" role="note">📌 A thin shaft with a bright flight sticks out of the feathers. Not contagious — no quarantine needed. Handle gently.</div>`
           : bird.ailment === 'partial_blind'
-            ? `<div class="diag-mite-note" role="note">👁️ One eye looks cloudy and pale grey. The bird turns its head only one way to follow food. Not contagious — no quarantine needed.</div>`
+            ? `<div class="diag-mite-note" role="note">👁️ One eye looks cloudy and pale gray. The bird turns its head only one way to follow food. Not contagious — no quarantine needed.</div>`
             : bird.ailment === 'blind'
               ? `<div class="diag-mite-note" role="note">🌑 Both eyes look clouded. The bird stays still and tilts its head toward sounds. Not contagious — no quarantine needed.</div>`
               : bird.ailment === 'crop_blockage'
@@ -856,7 +856,7 @@ export class CareBenchFlow {
       mount.innerHTML = `
         <div class="bench-outcome paint-wash">
           ${stepsLine('wash')}
-          <p class="bench-copy">Rub the soft cloth in <strong>slow, soft circles</strong> over each ${paint} patch. Never scrub hard — watch the calm meter and keep it green. The paint fades and ${name}’s real colours appear.</p>
+          <p class="bench-copy">Rub the soft cloth in <strong>slow, soft circles</strong> over each ${paint} patch. Never scrub hard — watch the calm meter and keep it green. The paint fades and ${name}’s real colors appear.</p>
           <div class="paint-stage" data-paint-stage>${cells}</div>
           <div class="paint-count" data-paint-count>0 / 6 patches clean</div>
           <div class="paint-calm"><span>Calm meter</span><span class="paint-calm-track" aria-hidden="true"><i data-paint-calm-fill></i></span><span data-paint-calm-label>Calm</span></div>
@@ -1436,7 +1436,7 @@ export class CareBenchFlow {
       bullied_scalp: { check: 'Pecked patch clean, new feathers peeking through', label: 'Finish scalp check', intro: 'Do the gentle final check: patch clean and dry, bird calm and eating.' },
     };
     const fc = finalCopy[bird.ailment];
-    const secondCheck = fc?.check ?? (isPainted ? 'Paint washed off, real colours soft and clean' : bird.ailment === 'banded_lost' ? 'Crop settled, calm and cozy' : isEventRelease ? 'Calm and cozy in the quiet corner' : isPmv ? 'Head steadier, soft box and towels cozy' : isDart ? 'Tiny spot clean, wing held evenly' : 'Toes clean, warm and free of threads');
+    const secondCheck = fc?.check ?? (isPainted ? 'Paint washed off, real colors soft and clean' : bird.ailment === 'banded_lost' ? 'Crop settled, calm and cozy' : isEventRelease ? 'Calm and cozy in the quiet corner' : isPmv ? 'Head steadier, soft box and towels cozy' : isDart ? 'Tiny spot clean, wing held evenly' : 'Toes clean, warm and free of threads');
     const finalLabel = fc?.label ?? (isPainted ? 'Finish paint-wash check' : bird.ailment === 'banded_lost' || isEventRelease ? 'Complete settle check' : isPmv ? 'Complete wobble check-up' : isDart ? 'Finish dart-site check' : 'Finish final toe check');
     const eyeCheck = bird.ailment === 'blind' ? 'Eyes clean and calm' : bird.ailment === 'partial_blind' ? 'Cloudy eye clean, no redness' : 'Eyes bright and round';
     const introLine = fc?.intro ?? 'Do the gentle final check: warm pink toes, clean beak, bright eyes, steady stance.';

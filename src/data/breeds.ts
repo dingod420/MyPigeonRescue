@@ -34,7 +34,7 @@ export const MORPHS: Record<MorphId, MorphDef> = {
     weight: [325, 400], rarity: 'common',
   },
   red_bar: {
-    id: 'red_bar', name: 'Red Bar', blurb: 'Warm cinnamon-red bars on a soft grey coat.',
+    id: 'red_bar', name: 'Red Bar', blurb: 'Warm cinnamon-red bars on a soft gray coat.',
     fancy: false, base: '#b3998f', wing: '#d0b3a5', bar: '#9a4d45', neck: '#71c4a7', accent: '#f7b79d',
     weight: [315, 390], rarity: 'uncommon',
   },
@@ -106,9 +106,9 @@ export const MORPHS: Record<MorphId, MorphDef> = {
   },
   // ---- v1.4 breed roster ----
   spread_black: {
-    id: 'spread_black', name: 'Spread Black', blurb: 'Sleek charcoal coat with vivid emerald-violet neck shimmer. Tier 1 city morph.',
+    id: 'spread_black', name: 'Spread Black', blurb: 'Sleek charcoal coat with vivid emerald-violet neck shimmer. Rare wild city morph.',
     fancy: false, base: '#3d4049', wing: '#4c505c', bar: '#25262c', neck: '#4fd19a', accent: '#f2b3a4',
-    weight: [320, 400], originClass: 'wild', rarity: 'uncommon',
+    weight: [320, 400], originClass: 'wild', rarity: 'rare',
   },
   brown_bar: {
     id: 'brown_bar', name: 'Brown Bar', blurb: 'Warm milk-chocolate coat with a soft bronze neck sheen. Rare recessive city morph.',

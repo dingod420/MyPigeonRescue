@@ -1,6 +1,7 @@
 {
   "name": "my-pigeon-rescue",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "type": "module",
   "description": "My Pigeon Rescue — a cozy cel-shaded pigeon rescue simulation PWA.",

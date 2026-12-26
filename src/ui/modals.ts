@@ -1970,7 +1970,7 @@ export class Modals {
       const fav = zone.spawn.favours.includes(id);
       return `<button type="button" class="bait-card ${selected === id ? 'selected' : ''}" data-scout-food="${id}" ${qty > 0 ? '' : 'disabled'}>
         <span class="bait-emoji">${f.emoji}</span>
-        <span class="bait-info"><strong>${esc(f.name)}${fav ? ' · ⭐ zone favourite' : ''}</strong><small>${esc(f.cityAttraction)}</small><span class="shop-meta">In pantry: ${qty} · ${esc(f.capturePerk)}</span></span>
+        <span class="bait-info"><strong>${esc(f.name)}${fav ? ' · ⭐ zone favorite' : ''}</strong><small>${esc(f.cityAttraction)}</small><span class="shop-meta">In pantry: ${qty} · ${esc(f.capturePerk)}</span></span>
         <span class="bait-radio">${selected === id ? '●' : '○'}</span>
       </button>`;
     }).join('');
