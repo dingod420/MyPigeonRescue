@@ -45,7 +45,7 @@
     sheet.innerHTML = '<div class="phsheet-h"><div><b>Chapters</b><span>18 pages · tap to jump</span></div>' +
       '<button type="button" class="phsheet-close" aria-label="Close chapters">✕</button></div>' +
       '<nav class="phsheet-list"></nav>' +
-      '<div class="phsheet-f"><a class="btn primary" href="https://this-game-fnkcme.freebuff.site">▶ Play</a>' +
+      '<div class="phsheet-f"><a class="btn primary" href="https://my-pigeon-rescue-bdy930.freebuff.site">▶ Play</a>' +
       '<a class="btn sun" href="My-Pigeon-Rescue-Overview.pdf">⬇ PDF</a>' +
       '<button type="button" class="btn" data-top="1">↑ Top</button></div>';
     listEl = sheet.querySelector('.phsheet-list');

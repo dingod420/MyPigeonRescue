@@ -4,9 +4,9 @@ Ready-to-paste text for the Meta Instant Games listing (App Dashboard → Instan
 Copy the blocks as they are.
 
 **Live pages**
-- Web game (browser and installable app): `https://this-game-fnkcme.freebuff.site`
-- Privacy Policy: `https://this-game-fnkcme.freebuff.site/privacy`
-- Data deletion instructions: `https://this-game-fnkcme.freebuff.site/privacy#data-deletion`
+- Web game (browser and installable app): `https://my-pigeon-rescue-bdy930.freebuff.site`
+- Privacy Policy: `https://my-pigeon-rescue-bdy930.freebuff.site/privacy`
+- Data deletion instructions: `https://my-pigeon-rescue-bdy930.freebuff.site/privacy#data-deletion`
 - Support contact: `https://github.com/dingod420/MyPigeonRescue/issues`
 
 > **Notes:**
@@ -58,12 +58,12 @@ Explore 4 city zones, meet 35 pigeon colors and breeds, and care for nests, eggs
 
 **Privacy Policy URL (Settings → Basic → Privacy Policy URL)**
 ```
-https://this-game-fnkcme.freebuff.site/privacy
+https://my-pigeon-rescue-bdy930.freebuff.site/privacy
 ```
 
 **Data Deletion Instructions URL (Settings → Basic → Data Deletion)**
 ```
-https://this-game-fnkcme.freebuff.site/privacy#data-deletion
+https://my-pigeon-rescue-bdy930.freebuff.site/privacy#data-deletion
 ```
 
 **Support contact (for players)**
@@ -73,7 +73,7 @@ https://github.com/dingod420/MyPigeonRescue/issues
 
 ---
 
-## 2. Long description (web listing and Page About) (2,056 characters)
+## 2. Long description (web listing and Page About) (2,070 characters)
 
 ```
 My Pigeon Rescue is a cozy, cel-shaded 3D game about helping pigeons.
@@ -97,8 +97,8 @@ FEATURES
 
 My Pigeon Rescue is a gentle game, not veterinary advice. For real birds, contact a licensed wildlife rehabilitator or an avian veterinarian.
 
-Play now: https://this-game-fnkcme.freebuff.site
-Privacy policy: https://this-game-fnkcme.freebuff.site/privacy
+Play now: https://my-pigeon-rescue-bdy930.freebuff.site
+Privacy policy: https://my-pigeon-rescue-bdy930.freebuff.site/privacy
 ```
 
 ---
@@ -133,8 +133,8 @@ When a wild pigeon heals, you can open the window and watch it fly free. Lost do
 📖 A Field Guide that teaches real pigeon care
 💛 Free, no ads, no tracking, playable offline, and no bird can die in this game
 
-Play now: https://this-game-fnkcme.freebuff.site
-Privacy policy: https://this-game-fnkcme.freebuff.site/privacy
+Play now: https://my-pigeon-rescue-bdy930.freebuff.site
+Privacy policy: https://my-pigeon-rescue-bdy930.freebuff.site/privacy
 
 #MyPigeonRescue #CozyGames #PigeonRescue #MobileGame #CasualGames #OfflineGames
 ```
@@ -145,13 +145,13 @@ Privacy policy: https://this-game-fnkcme.freebuff.site/privacy
 
 Prepared assets are in `store-assets/`. Upload them as they are.
 
-- [x] **Public game link** — `https://this-game-fnkcme.freebuff.site` (web version, for the Page post and web listing). The Instant Games version opens inside Facebook from the bundled ZIP.
+- [x] **Public game link** — `https://my-pigeon-rescue-bdy930.freebuff.site` (web version, for the Page post and web listing). The Instant Games version opens inside Facebook from the bundled ZIP.
 - [x] **App icon** — square PNG, 1024×1024. Ready: `store-assets/icon-1024.png` (the game icon art from `public/icons/icon-512.png`, exported at 1024; sRGB, no transparency, no rounded corners).
 - [x] **Banner / feature image** — wide Page cover. Ready: `store-assets/banner-1702x630.png` (1702×630 PNG, 2× the 851×315 upload size Meta recommends; PNG suits text and logos). It is built from the preloader hero art (`public/art/preloader-hero.jpg`) on the game's sky background, with the "My Pigeon RESCUE" logo, the tagline "A cozy 3D pigeon rescue game" and the badges "Free to play", "No ads" and "Plays offline". Keep the main text and logo out of the bottom-left corner, where the Page profile picture overlaps on phones.
 - [ ] **Phone screenshots** — take 4–6 on a phone in portrait: the Rescue Room with birds, the Care Bench during the paint wash, the city plaza with the flock, a decorated room, the Store or Flock Album, and the Field Guide. Meta recommends at least 3 gameplay screenshots, 800 px wide or more.
 - [ ] **Gameplay video** — 20–30 seconds: a city trip, towel capture, Care Bench mini-game and release flight. Meta requires a 15–30 second gameplay video (1280×720 or larger, MP4) showing real play, not a cinematic trailer.
-- [x] **Privacy policy link** — `https://this-game-fnkcme.freebuff.site/privacy`. The page is `public/privacy.html` in this repo. It is public, needs no login, and covers both versions: what the game collects and stores (and what it never collects); the web save in the browser on the device; the Facebook Instant Games save in Facebook's player-data storage; hosting logs; outside links; children's privacy; data deletion; changes; and contact. Paste the URL in **Settings → Basic → Privacy Policy URL**. Update the page and its date before login or cloud save go live.
-- [x] **Data deletion instructions** — `https://this-game-fnkcme.freebuff.site/privacy#data-deletion`. In **Settings → Basic → Data Deletion**, choose **Data Deletion Instructions URL** and paste this link. The game stores no data on its own servers, so no callback endpoint is needed.
+- [x] **Privacy policy link** — `https://my-pigeon-rescue-bdy930.freebuff.site/privacy`. The page is `public/privacy.html` in this repo. It is public, needs no login, and covers both versions: what the game collects and stores (and what it never collects); the web save in the browser on the device; the Facebook Instant Games save in Facebook's player-data storage; hosting logs; outside links; children's privacy; data deletion; changes; and contact. Paste the URL in **Settings → Basic → Privacy Policy URL**. Update the page and its date before login or cloud save go live.
+- [x] **Data deletion instructions** — `https://my-pigeon-rescue-bdy930.freebuff.site/privacy#data-deletion`. In **Settings → Basic → Data Deletion**, choose **Data Deletion Instructions URL** and paste this link. The game stores no data on its own servers, so no callback endpoint is needed.
 - [x] **Support contact (for players)** — `https://github.com/dingod420/MyPigeonRescue/issues`. The Privacy Policy page shows the same link. Replace it with an email address or Page message link if you prefer; Meta also asks for an app contact email in Settings → Basic.
 - [ ] **Meta artwork for Instant Games** — the App Dashboard asks for its own sizes: game icon 800×800 or larger, landscape cover 1200×630, square cover 1080×1080, and a gameplay video 1280×720 or larger. `store-assets/icon-1024.png` covers the icon; the other sizes are not made yet. See Meta's current Game Setup page (`https://developers.facebook.com/documentation/games/launch/game-setup`) for the exact list.
 - [ ] **Terms of Service page (recommended by Meta)** — not written yet. Meta strongly recommends a Terms of Service URL in Settings → Basic.
@@ -169,4 +169,4 @@ Prepared assets are in `store-assets/`. Upload them as they are.
 - Support links stay on the web build only. The Facebook build (Instant Games target) shows an educational About page with no donation, sponsor or supporter links. Do not add outbound links to the Facebook build without checking Meta's current Instant Games rules.
 - Say support is optional and gives no in-game items or advantages. Never tie a donation, supporter credit or sponsor mention to RP, Golden Feather Tokens, crates, cosmetics or unlocks.
 - Keep the Instant Games Details copy free of links, promotional codes and references to other platforms (Meta's rule). The Page post and the web long description may use links.
-- Keep the live links in sync: the web game is `https://this-game-fnkcme.freebuff.site`, the Privacy Policy URL is `PRIVACY_POLICY_URL` in `src/data/about.ts` (`https://this-game-fnkcme.freebuff.site/privacy`), and the data deletion link is the same page plus `#data-deletion`. If the host address changes, update `PRIVACY_POLICY_URL`, `public/privacy.html`, this file and `tests/privacyPolicy.test.ts`.
+- Keep the live links in sync: the web game is `https://my-pigeon-rescue-bdy930.freebuff.site`, the Privacy Policy URL is `PRIVACY_POLICY_URL` in `src/data/about.ts` (`https://my-pigeon-rescue-bdy930.freebuff.site/privacy`), and the data deletion link is the same page plus `#data-deletion`. If the host address changes, update `PRIVACY_POLICY_URL`, `public/privacy.html`, this file and `tests/privacyPolicy.test.ts`.

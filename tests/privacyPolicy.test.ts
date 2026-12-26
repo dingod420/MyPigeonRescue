@@ -4,7 +4,7 @@ import { PRIVACY_POLICY_URL, aboutSectionHtml } from '../src/data/about';
 const nodeImport = (specifier: string): Promise<Record<string, any>> => import(/* @vite-ignore */ specifier);
 const nodeProc = (globalThis as unknown as { process: { cwd(): string } }).process;
 
-const GAME_URL = 'https://this-game-fnkcme.freebuff.site';
+const GAME_URL = 'https://my-pigeon-rescue-bdy930.freebuff.site';
 
 async function readProjectFile(...parts: string[]): Promise<string> {
   const fs = await nodeImport('node:fs');
@@ -57,7 +57,7 @@ describe('public privacy policy page (v1.37)', () => {
 
   it('uses the live URL, links it on the web build and shows it as plain text on the fb build', async () => {
     const html = await readProjectFile('public', 'privacy.html');
-    expect(PRIVACY_POLICY_URL).toBe('https://this-game-fnkcme.freebuff.site/privacy');
+    expect(PRIVACY_POLICY_URL).toBe('https://my-pigeon-rescue-bdy930.freebuff.site/privacy');
     expect(html).toContain(GAME_URL);
     const web = aboutSectionHtml('web', { version: '1.0.0' });
     expect(web).toContain(`href="${PRIVACY_POLICY_URL}"`);
@@ -114,7 +114,7 @@ describe('Facebook listing copy (v1.37)', () => {
       '**Tagline (29 characters)**',
       '**Short description (125 characters)**',
       '**Instant Games description (969 characters, limit 995)**',
-      '## 2. Long description (web listing and Page About) (2,056 characters)',
+      '## 2. Long description (web listing and Page About) (2,070 characters)',
       '## 3. Short "About" blurb (136 characters)',
     ]);
     for (const c of checked) {

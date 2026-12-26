@@ -101,7 +101,7 @@ describe('About page and support data (v1.35)', () => {
   });
 
   it('links the live privacy policy on the web build and shows its address as plain text on the fb build', () => {
-    expect(PRIVACY_POLICY_URL).toBe('https://this-game-fnkcme.freebuff.site/privacy');
+    expect(PRIVACY_POLICY_URL).toBe('https://my-pigeon-rescue-bdy930.freebuff.site/privacy');
     const web = aboutSectionHtml('web', { version: VERSION });
     expect(web).toContain(`href="${PRIVACY_POLICY_URL}"`);
     expect(web).toContain('📄 Privacy Policy');
