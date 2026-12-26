@@ -21,6 +21,9 @@ function facts(over: Partial<GuideFacts> = {}): GuideFacts {
     benchDiagId: null,
     benchDiagLabel: null,
     benchSnip: false,
+    benchNeedsMite: false,
+    benchMiteBuyLabel: null,
+    benchMiteCard: false,
     capturePhase: null,
     inspectOpen: false,
     releaseAnimating: false,
@@ -147,11 +150,27 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     expect(snip?.action).toContain('green gap');
     expect(snip?.action).toContain('toes');
     expect(target(planGuide(facts({ step: 6, benchPhase: 'treat', benchSnip: false })))).toBe('benchSheet');
-    // Placement support: the whole sheet stays open so the shelf, sip, destination and Start work.
-    const support = planGuide(facts({ step: 6, benchPhase: 'support' }));
+    // Placement support: a wild rescue must buy Mite Mist, then tap the bottle to apply it.
+    const buy = planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteBuyLabel: 'Buy · 35 RP', benchMiteCard: false }));
+    expect(buy?.target).toEqual({ kind: 'benchMedBuy', medId: 'mite_mist', label: 'Buy · 35 RP' });
+    expect(buy?.action).toBe('Tap Buy · 35 RP under Mite Mist to treat feather mites.');
+    // Bought (or a free Clinic Sample Dose): the bottle card is now the target.
+    const apply = planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteBuyLabel: null, benchMiteCard: true }));
+    expect(apply?.target).toEqual({ kind: 'benchMed', medId: 'mite_mist' });
+    expect(apply?.action).toBe('Tap the Mite Mist bottle to apply it.');
+    // Mite Mist applied: the whole sheet stays open so the sip, destination and Start work.
+    const support = planGuide(facts({ step: 6, benchPhase: 'support', benchMiteCard: true }));
     expect(target(support)).toBe('benchSheet');
     expect(support?.action).toContain('Start recovery');
+    // Empty bottle, no enabled Buy button (for example too few RP): fail open to the whole sheet.
+    const noBuy = planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteBuyLabel: null, benchMiteCard: false }));
+    expect(target(noBuy)).toBe('benchSheet');
+    expect(noBuy?.action).toContain('Start recovery');
     expect(planGuide(facts({ step: 6, benchPhase: 'other' }))?.action).toContain('Start recovery');
+    // Mite Mist guidance belongs to step 6 only.
+    const later = planGuide(facts({ step: 7, benchPhase: 'support', benchNeedsMite: true, benchMiteBuyLabel: 'Buy · 35 RP' }));
+    expect(target(later)).toBe('benchSheet');
+    expect(later?.action).toContain('check-up');
   });
 
   it('steps 7 and 8 keep the Care Bench sheet focused while it is open', () => {
@@ -240,6 +259,8 @@ describe('guidePlanner: strict First Play Guide targets', () => {
       planGuide(facts({ step: 5, benchPhase: 'weigh', benchWeighLabel: 'TARE → 0 g' })),
       planGuide(facts({ step: 6, benchPhase: 'inspect', benchDiagId: 'stringfoot', benchDiagLabel: '🧵 Stringfoot' })),
       planGuide(facts({ step: 6, benchPhase: 'treat', benchSnip: true })),
+      planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteBuyLabel: 'Buy · 35 RP' })),
+      planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteCard: true })),
       planGuide(facts({ step: 6, benchPhase: 'support' })),
       planGuide(facts({ step: 7, recovery: { remainingMs: 5000, totalMs: 45000 }, guideBird: { id: 'b1', name: 'Crumb', visible: true } })),
       planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true })),

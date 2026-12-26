@@ -2656,6 +2656,9 @@ function boot(ctx: BootContext): void {
     let benchDiagId: string | null = null;
     let benchDiagLabel: string | null = null;
     let benchSnip = false;
+    let benchNeedsMite = false;
+    let benchMiteBuyLabel: string | null = null;
+    let benchMiteCard = false;
     if (benchFlow) {
       // The scale box is on every weigh screen, including the brief disabled "Weighing…" state
       // where the button carries no data-weigh-action attribute.
@@ -2675,6 +2678,14 @@ function boot(ctx: BootContext): void {
           const a = AILMENTS[benchBird.ailment];
           benchDiagId = diagId;
           benchDiagLabel = `${a.emoji} ${a.name}`;
+        }
+        // Support screen: a wild rescue still needs its Mite Mist. Read the shelf controls so the
+        // guide can point at the Buy button while the bottle is empty, then at the bottle itself.
+        benchNeedsMite = benchBird.needsMiteTreatment === true && !benchBird.miteMedGiven;
+        if (benchPhase === 'support' && benchNeedsMite) {
+          const buyBtn = benchRoot.querySelector<HTMLButtonElement>('[data-buy-med="mite_mist"]:not([disabled])');
+          benchMiteBuyLabel = buyBtn ? (buyBtn.textContent ?? '').replace(/\s+/g, ' ').trim() || null : null;
+          benchMiteCard = !!benchRoot.querySelector('[data-med="mite_mist"]:not(.empty)');
         }
       }
       benchSnip = !!benchRoot.querySelector('[data-bench-game] .mg-snip [data-gap-hit]');
@@ -2742,6 +2753,9 @@ function boot(ctx: BootContext): void {
       benchDiagId,
       benchDiagLabel,
       benchSnip,
+      benchNeedsMite,
+      benchMiteBuyLabel,
+      benchMiteCard,
       capturePhase: captureState ? (captureState.phase === 'intro' ? 'intro' : captureState.phase === 'game' ? 'game' : 'other') : null,
       inspectOpen: !!inspectBirdId,
       releaseAnimating,
@@ -2859,6 +2873,15 @@ function boot(ctx: BootContext): void {
       case 'benchSnip': {
         // Ring the toes stage itself so the player sees where the green gaps are.
         const frame = fromBench('[data-bench-game] .mg-svg');
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
+      case 'benchMedBuy': {
+        // Ring the Buy button under the Mite Mist card: it is the only tappable control on this screen.
+        const frame = fromBench(`[data-buy-med="${t.medId}"]:not([disabled])`);
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
+      case 'benchMed': {
+        const frame = fromBench(`[data-med="${t.medId}"]`);
         return frame ? { ...frame, preferAbove: true } : null;
       }
       case 'benchSheet': return fromEl(benchRoot.querySelector('.bench-sheet'), 0, false);

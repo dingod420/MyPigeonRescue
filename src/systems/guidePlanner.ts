@@ -40,6 +40,8 @@ export type GuideTarget =
   | { kind: 'benchWeigh'; label: string }
   | { kind: 'benchDiag'; ailmentId: string; label: string }
   | { kind: 'benchSnip' }
+  | { kind: 'benchMedBuy'; medId: string; label: string }
+  | { kind: 'benchMed'; medId: string }
   | { kind: 'benchSheet' }
   | { kind: 'restRecovery'; birdName: string; remainingMs: number; totalMs: number }
   | { kind: 'checkinLabel'; labelId: string }
@@ -79,6 +81,12 @@ export interface GuideFacts {
   benchDiagLabel: string | null;
   /** The treatment mini-game uses green snip gaps (Stringfoot). */
   benchSnip: boolean;
+  /** The bench bird is a wild rescue whose feather mites are not treated yet. */
+  benchNeedsMite: boolean;
+  /** Enabled "Buy · 35 RP" button text under the empty Mite Mist card, or null when there is no buy button. */
+  benchMiteBuyLabel: string | null;
+  /** The Mite Mist bottle card is on the shelf and can be applied (has charges or a free sample). */
+  benchMiteCard: boolean;
   capturePhase: GuideCapturePhase;
   inspectOpen: boolean;
   releaseAnimating: boolean;
@@ -113,6 +121,8 @@ function targetKey(t: GuideTarget): string {
     case 'scoutBait': return `scoutBait:${t.foodId}`;
     case 'benchWeigh': return `benchWeigh:${t.label}`;
     case 'benchDiag': return `benchDiag:${t.ailmentId}`;
+    case 'benchMedBuy': return `benchMedBuy:${t.medId}`;
+    case 'benchMed': return `benchMed:${t.medId}`;
     case 'cityBirdLabel': return `cityBirdLabel:${t.birdId}`;
     case 'captureSheet': return `captureSheet:${t.phase}`;
     case 'checkinLabel': return `checkinLabel:${t.labelId}`;
@@ -199,6 +209,19 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
       if (f.benchPhase === 'treat') {
         if (f.benchSnip) return plan({ kind: 'benchSnip' }, 'Tap each bright green gap to snip the thread. Never tap the toes.');
         return plan({ kind: 'benchSheet' }, 'Finish the gentle mini-game.');
+      }
+      if (f.benchPhase === 'support') {
+        // Wild rescues carry feather mites: buy the empty Mite Mist bottle, then tap it to apply it.
+        if (step === 6 && f.benchNeedsMite) {
+          if (f.benchMiteBuyLabel) {
+            return plan(
+              { kind: 'benchMedBuy', medId: 'mite_mist', label: f.benchMiteBuyLabel },
+              `Tap ${f.benchMiteBuyLabel} under Mite Mist to treat feather mites.`,
+            );
+          }
+          if (f.benchMiteCard) return plan({ kind: 'benchMed', medId: 'mite_mist' }, 'Tap the Mite Mist bottle to apply it.');
+        }
+        return plan({ kind: 'benchSheet' }, step === 5 ? 'Follow the Care Bench steps for your bird.' : 'Pick where your bird rests, then tap Start recovery.');
       }
       return plan({ kind: 'benchSheet' }, step === 5 ? 'Follow the Care Bench steps for your bird.' : 'Pick where your bird rests, then tap Start recovery.');
     }
