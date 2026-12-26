@@ -7,7 +7,7 @@ import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { BALANCE, healDurationMs } from './data/balance';
 import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep, recoveryDurationMs } from './data/firstPlayGuide';
-import { STARTER_KIT_ORDER, planGuide, type GuideFacts, type GuideModal } from './systems/guidePlanner';
+import { STARTER_KIT_ORDER, planGuide, type GuideBenchPhase, type GuideFacts, type GuideModal } from './systems/guidePlanner';
 import { TutorialCoach, type CoachRect, type TutorialFrame } from './ui/tutorialCoach';
 import { computeTimeLighting } from './engine/lightingSystem';
 import { AILMENTS } from './data/ailments';
@@ -2645,9 +2645,40 @@ function boot(ctx: BootContext): void {
       return el;
     };
 
-    // Scout panel: bait selected? can we start the trip?
+    // Scout panel: can we start the trip, and which cards did the player tap in this open panel?
     const startBtn = modalRoot.querySelector<HTMLButtonElement>('[data-start-trip]');
     const basicBtn = modalRoot.querySelector<HTMLButtonElement>('[data-scout-food="basic_seed"]');
+    const scoutPicks = modals.guideScoutPicks;
+
+    // Care Bench sheet: which screen is open, and what does the guide bird's case need?
+    let benchPhase: GuideBenchPhase | null = null;
+    let benchWeighLabel: string | null = null;
+    let benchDiagId: string | null = null;
+    let benchDiagLabel: string | null = null;
+    let benchSnip = false;
+    if (benchFlow) {
+      // The scale box is on every weigh screen, including the brief disabled "Weighing…" state
+      // where the button carries no data-weigh-action attribute.
+      if (benchRoot.querySelector('.bench-scale-box')) benchPhase = 'weigh';
+      else if (benchRoot.querySelector('.diagnosis-grid')) benchPhase = 'inspect';
+      else if (benchRoot.querySelector('[data-bench-game]')) benchPhase = 'treat';
+      else if (benchRoot.querySelector('[data-support-start]')) benchPhase = 'support';
+      else if (benchRoot.querySelector('[data-final-check], [data-canker-checkin], [data-bench-done]')) benchPhase = 'checkin';
+      else benchPhase = 'other';
+      const weighBtn = benchRoot.querySelector<HTMLButtonElement>('[data-weigh-action]:not([disabled])');
+      benchWeighLabel = weighBtn ? (weighBtn.textContent ?? '').replace(/\s+/g, ' ').trim() || null : null;
+      const benchBird = st.birds.find((b) => b.id === benchFlow?.patientId);
+      if (benchBird) {
+        // Legacy saves can carry the respiratory_fluffed alias; its diagnosis card is respiratory_infection.
+        const diagId = benchBird.ailment === 'respiratory_fluffed' ? 'respiratory_infection' : benchBird.ailment;
+        if (benchRoot.querySelector(`[data-diag="${diagId}"]`)) {
+          const a = AILMENTS[benchBird.ailment];
+          benchDiagId = diagId;
+          benchDiagLabel = `${a.emoji} ${a.name}`;
+        }
+      }
+      benchSnip = !!benchRoot.querySelector('[data-bench-game] .mg-snip [data-gap-hit]');
+    }
 
     // Release panel: which of its two screens is open?
     const releaseConfirm = modalRoot.querySelector('[data-release-confirm]');
@@ -2700,12 +2731,17 @@ function boot(ctx: BootContext): void {
       modal,
       starterBin: STARTER_KIT_ORDER.filter((id) => st.toyBin.some((tb) => tb.itemId === id && tb.qty > 0)),
       scoutHasStart: !!startBtn && !startBtn.disabled,
-      scoutBasicSeedSelected: !!basicBtn?.classList.contains('selected'),
-      scoutBasicSeedAvailable: !!basicBtn && !basicBtn.disabled,
+      scoutZoneChosen: scoutPicks.zone === 'park_plaza',
+      scoutBaitChosen: scoutPicks.bait === 'basic_seed',
+      scoutBaitAvailable: !!basicBtn && !basicBtn.disabled,
       releaseStep: modal === 'release' ? (releaseConfirm ? 2 : releaseNext ? 1 : null) : null,
       drawHasAction: !!drawBtn,
       drawWheel: modal === 'draw' && !!modalRoot.querySelector('[data-wheel-spin]:not([disabled])'),
-      benchOpen: !!benchFlow,
+      benchPhase,
+      benchWeighLabel,
+      benchDiagId,
+      benchDiagLabel,
+      benchSnip,
       capturePhase: captureState ? (captureState.phase === 'intro' ? 'intro' : captureState.phase === 'game' ? 'game' : 'other') : null,
       inspectOpen: !!inspectBirdId,
       releaseAnimating,
@@ -2740,7 +2776,7 @@ function boot(ctx: BootContext): void {
     const padRect = (r: DOMRect, pad: number): CoachRect => ({ x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 });
     // A scrollable sheet cannot be scrolled by the player while the coach blocks it, so bring the
     // target into view ourselves (e.g. the Visit button at the bottom of a tall scout panel).
-    const ensureVisible = (el: Element): void => {
+    const ensureVisible = (el: Element, block: ScrollLogicalPosition = 'center'): void => {
       const r = el.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -2756,7 +2792,7 @@ function boot(ctx: BootContext): void {
           p = p.parentElement;
         }
       }
-      if (clipped) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      if (clipped) el.scrollIntoView({ block, inline: 'nearest', behavior: 'instant' });
     };
     const fromEl = (el: Element | null | undefined, pad = 6, ring = true): TutorialFrame | null => {
       if (!el) return null;
@@ -2767,15 +2803,18 @@ function boot(ctx: BootContext): void {
       return { ...base, mode: 'focus', rects: [padRect(r, pad)], ring };
     };
     // Targets that can sit inside a scrollable panel use this instead (scrolls them into view first).
-    const fromModal = (sel: string): TutorialFrame | null => {
-      const el = modalRoot.querySelector(sel);
+    const fromTarget = (root: Element, sel: string, block: ScrollLogicalPosition = 'center'): TutorialFrame | null => {
+      const el = root.querySelector(sel);
       if (!el) return null;
-      ensureVisible(el);
+      ensureVisible(el, block);
       const frame = fromEl(el);
       if (!frame) return null;
-      const panel = el.closest('.modal-panel') ?? el.closest('.draw-card');
+      const panel = el.closest('.modal-panel') ?? el.closest('.draw-card') ?? el.closest('.bench-sheet');
       return panel ? { ...frame, panelTop: panel.getBoundingClientRect().top } : frame;
     };
+    const fromModal = (sel: string): TutorialFrame | null => fromTarget(modalRoot, sel);
+    // Bench targets scroll as little as needed, so the Care Bench title (e.g. "Stringfoot") stays in view.
+    const fromBench = (sel: string): TutorialFrame | null => fromTarget(benchRoot, sel, 'nearest');
 
     const t = plan.target;
     switch (t.kind) {
@@ -2784,12 +2823,17 @@ function boot(ctx: BootContext): void {
       case 'binPlace': return fromModal(`[data-bin-place="${t.itemId}"]`);
       case 'doneButton': return fromEl(hudEl?.querySelector('[data-act="exitDecor"]'));
       case 'scoutButton': return fromEl(hudEl?.querySelector('[data-act="scout"]'));
+      case 'scoutZone': return fromModal(`[data-scout-zone="${t.zoneId}"]`);
       case 'scoutBait': return fromModal(`[data-scout-food="${t.foodId}"]`);
       case 'scoutVisit': return fromModal('[data-start-trip]');
       case 'headHomeButton': return fromEl(hudEl?.querySelector('[data-act="home"]'));
       case 'benchHotspot': return fromEl(labelEl?.querySelector('[data-label-id="hs_bench"]') ?? null, 8);
       case 'seedBowlLabel': return fromEl(labelEl?.querySelector(`[data-label-id="${t.labelId}"]`) ?? null, 8);
-      case 'cityBirdLabel': return fromEl(labelEl?.querySelector(`[data-bird-id="${t.birdId}"]`) ?? null, 8);
+      case 'cityBirdLabel': {
+        // Put the step card above the label: below it would cover the pigeon the player must see.
+        const frame = fromEl(labelEl?.querySelector(`[data-bird-id="${t.birdId}"]`) ?? null, 8);
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
       case 'checkinLabel': return fromEl(labelEl?.querySelector(`[data-label-id="${t.labelId}"]`) ?? null, 8);
       case 'inspectCardButton': return fromEl(inspectBarEl?.querySelector('[data-inspect-card]') ?? null);
       case 'birdReleaseButton': return fromModal('[data-release-start]');
@@ -2804,6 +2848,19 @@ function boot(ctx: BootContext): void {
         return sel ? fromModal(sel) : null;
       }
       case 'captureSheet': return fromEl(captureRoot.querySelector('.capture-sheet'), 0, false);
+      case 'benchWeigh': {
+        const frame = fromBench('[data-weigh-action]:not([disabled])');
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
+      case 'benchDiag': {
+        const frame = fromBench(`[data-diag="${t.ailmentId}"]`);
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
+      case 'benchSnip': {
+        // Ring the toes stage itself so the player sees where the green gaps are.
+        const frame = fromBench('[data-bench-game] .mg-svg');
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
       case 'benchSheet': return fromEl(benchRoot.querySelector('.bench-sheet'), 0, false);
       case 'decorCanvas': {
         // The playfield band between the HUD bars stays tappable; the coach locks the HUD and labels.
@@ -2836,12 +2893,13 @@ function boot(ctx: BootContext): void {
         const h = Math.round(w * 1.12);
         return { ...base, mode: 'focus', rects: [{ x: p.x - w / 2, y: p.y - h / 2, w, h }], ring: true };
       }
-      case 'waitRecovery': {
+      case 'restRecovery': {
+        // Passive card only: no blockers, so the player can keep playing until the check-up is ready.
         const remainingMs = Math.max(0, t.remainingMs);
         const info2 = `Check-up ready in ${formatClock(remainingMs)}`;
         return {
           ...base,
-          mode: 'wait',
+          mode: 'rest',
           rects: [],
           ring: false,
           countdown: info2,

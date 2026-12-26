@@ -916,7 +916,8 @@ export class CityScene {
       } else if (city.retryLedgeByBird[bird.id] != null && bird.ailment !== 'none') {
         labels.push({ id: `retry_${bird.id}`, text: `Try again: ${bird.name}`, sub: 'Tap for another gentle try', world, tone: 'warn', birdId: bird.id });
       } else if (!state.firstTripDone && bird.ailment === 'stringfoot') {
-        labels.push({ id: `first_${bird.id}`, text: 'Stringfoot spotted!', sub: 'Tap to rescue gently', world, tone: 'warn', birdId: bird.id });
+        // v1.41: float the tutorial label higher so it never covers the little pigeon or its halo.
+        labels.push({ id: `first_${bird.id}`, text: 'Stringfoot spotted!', sub: 'Tap to rescue gently', world: { x: bird.pos[0], y: bird.pos[1] + 1.35, z: bird.pos[2] }, tone: 'warn', birdId: bird.id });
       } else if (bird.ailment === 'event_painted') {
         // v1.30: painted event-release bird — tame, puzzled and easy to spot by its bright paint.
         labels.push({ id: `event_${bird.id}`, text: '🎨', sub: `Painted ${bird.paintColor === 'blue' ? 'blue' : 'pink'} · tame event bird`, world, tone: 'good', birdId: bird.id });

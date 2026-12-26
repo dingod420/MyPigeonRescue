@@ -93,6 +93,11 @@ export class CareBenchFlow {
     }
   }
 
+  /** v1.41: the bird this bench session is about (the First Play Guide reads its case). */
+  get patientId(): string {
+    return this.birdId;
+  }
+
   private get bird(): Pigeon | undefined {
     return this.deps.store.state.birds.find((b) => b.id === this.birdId);
   }

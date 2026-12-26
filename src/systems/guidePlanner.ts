@@ -20,6 +20,8 @@ export type GuideModal = 'none' | 'store' | 'scout' | 'bird' | 'release' | 'draw
 
 export type GuideCapturePhase = 'intro' | 'game' | 'other' | null;
 
+export type GuideBenchPhase = 'weigh' | 'inspect' | 'treat' | 'support' | 'checkin' | 'other';
+
 export type GuideTarget =
   | { kind: 'decorateButton' }
   | { kind: 'binButton' }
@@ -28,14 +30,18 @@ export type GuideTarget =
   | { kind: 'doneButton' }
   | { kind: 'seedBowlLabel'; labelId: string }
   | { kind: 'scoutButton' }
+  | { kind: 'scoutZone'; zoneId: string }
   | { kind: 'scoutBait'; foodId: string }
   | { kind: 'scoutVisit' }
   | { kind: 'cityBirdLabel'; birdId: string; labelId: string }
   | { kind: 'captureSheet'; phase: 'intro' | 'game' }
   | { kind: 'headHomeButton' }
   | { kind: 'benchHotspot' }
+  | { kind: 'benchWeigh'; label: string }
+  | { kind: 'benchDiag'; ailmentId: string; label: string }
+  | { kind: 'benchSnip' }
   | { kind: 'benchSheet' }
-  | { kind: 'waitRecovery'; birdName: string; remainingMs: number; totalMs: number }
+  | { kind: 'restRecovery'; birdName: string; remainingMs: number; totalMs: number }
   | { kind: 'checkinLabel'; labelId: string }
   | { kind: 'guideBirdCanvas'; birdId: string }
   | { kind: 'inspectCardButton' }
@@ -54,13 +60,25 @@ export interface GuideFacts {
   /** Starter Kit items still waiting in the Toy Bin, in guide order. */
   starterBin: string[];
   scoutHasStart: boolean;
-  scoutBasicSeedSelected: boolean;
-  scoutBasicSeedAvailable: boolean;
+  /** In the open Scout panel, the player tapped the Park Plaza zone card. */
+  scoutZoneChosen: boolean;
+  /** In the open Scout panel, the player tapped the Basic Seed Mix bait card. */
+  scoutBaitChosen: boolean;
+  /** Basic Seed Mix is in the pantry, so its bait card can be picked. */
+  scoutBaitAvailable: boolean;
   releaseStep: 1 | 2 | null;
   drawHasAction: boolean;
   /** The reward draw is still on its wheel: the first tap spins it. */
   drawWheel: boolean;
-  benchOpen: boolean;
+  /** Which Care Bench screen is open, or null when the bench is closed. */
+  benchPhase: GuideBenchPhase | null;
+  /** Enabled weigh button text (for example "TARE → 0 g"), or null while the scale settles. */
+  benchWeighLabel: string | null;
+  /** Diagnosis card that matches the bench bird's case, when the inspect screen is open. */
+  benchDiagId: string | null;
+  benchDiagLabel: string | null;
+  /** The treatment mini-game uses green snip gaps (Stringfoot). */
+  benchSnip: boolean;
   capturePhase: GuideCapturePhase;
   inspectOpen: boolean;
   releaseAnimating: boolean;
@@ -91,7 +109,10 @@ function targetKey(t: GuideTarget): string {
   switch (t.kind) {
     case 'binPlace': return `binPlace:${t.itemId}`;
     case 'seedBowlLabel': return `seedBowlLabel:${t.labelId}`;
+    case 'scoutZone': return `scoutZone:${t.zoneId}`;
     case 'scoutBait': return `scoutBait:${t.foodId}`;
+    case 'benchWeigh': return `benchWeigh:${t.label}`;
+    case 'benchDiag': return `benchDiag:${t.ailmentId}`;
     case 'cityBirdLabel': return `cityBirdLabel:${t.birdId}`;
     case 'captureSheet': return `captureSheet:${t.phase}`;
     case 'checkinLabel': return `checkinLabel:${t.labelId}`;
@@ -127,10 +148,12 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
   }
   if (f.modal === 'scout') {
     if (step !== 3) return null;
-    if (f.scoutHasStart && f.scoutBasicSeedSelected) return plan({ kind: 'scoutVisit' }, 'Tap Visit Park Plaza.');
-    if (f.scoutBasicSeedAvailable && !f.scoutBasicSeedSelected) return plan({ kind: 'scoutBait', foodId: 'basic_seed' }, 'Tap Basic Seed Mix.');
-    if (f.scoutHasStart) return plan({ kind: 'scoutVisit' }, 'Tap Visit Park Plaza.');
-    return null;
+    // The guide walks the player through the real choice: pick the place, then the bait, then go.
+    // A default selection is not enough; each card must be tapped once in this open panel.
+    if (!f.scoutHasStart) return null;
+    if (!f.scoutZoneChosen) return plan({ kind: 'scoutZone', zoneId: 'park_plaza' }, 'Tap 🗺️ Park Plaza to pick the place.');
+    if (f.scoutBaitAvailable && !f.scoutBaitChosen) return plan({ kind: 'scoutBait', foodId: 'basic_seed' }, 'Tap 🌾 Basic Seed Mix to pick the bait.');
+    return plan({ kind: 'scoutVisit' }, 'Tap Visit Park Plaza.');
   }
   if (f.modal === 'bird') {
     if (step === 8) return plan({ kind: 'birdReleaseButton' }, 'Tap the 🕊️ Release button on the bird card.');
@@ -158,12 +181,28 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
   }
 
   // ---- Care Bench sheet (steps 5 to 8) --------------------------------------------------
-  if (f.benchOpen) {
+  if (f.benchPhase) {
     if (step < 5 || step > 8) return null;
-    const action = step === 5 ? 'Follow the Care Bench steps for your bird.'
-      : step === 6 ? 'Follow the Care Bench steps, then tap Start recovery.'
-      : step === 7 ? 'Finish the check-up, then tap Back to the room.'
-      : 'Tap Back to the room.';
+    if (step === 5 || step === 6) {
+      // Spotlight the current Care Bench control so the guide shows the case (Stringfoot), the
+      // matching diagnosis card and the mini-game move, not just the whole sheet.
+      if (f.benchPhase === 'weigh') {
+        if (f.benchWeighLabel) return plan({ kind: 'benchWeigh', label: f.benchWeighLabel }, `Tap ${f.benchWeighLabel}.`);
+        return plan({ kind: 'benchSheet' }, 'Weighing your bird… one moment.');
+      }
+      if (f.benchPhase === 'inspect') {
+        if (f.benchDiagId && f.benchDiagLabel) {
+          return plan({ kind: 'benchDiag', ailmentId: f.benchDiagId, label: f.benchDiagLabel }, `Tap the ${f.benchDiagLabel} card — it matches the tell.`);
+        }
+        return plan({ kind: 'benchSheet' }, 'Pick the diagnosis card that matches the signs.');
+      }
+      if (f.benchPhase === 'treat') {
+        if (f.benchSnip) return plan({ kind: 'benchSnip' }, 'Tap each bright green gap to snip the thread. Never tap the toes.');
+        return plan({ kind: 'benchSheet' }, 'Finish the gentle mini-game.');
+      }
+      return plan({ kind: 'benchSheet' }, step === 5 ? 'Follow the Care Bench steps for your bird.' : 'Pick where your bird rests, then tap Start recovery.');
+    }
+    const action = step === 7 ? 'Finish the check-up, then tap Back to the room.' : 'Tap Back to the room.';
     return plan({ kind: 'benchSheet' }, action);
   }
 
@@ -210,9 +249,11 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
     case 7: {
       if (f.view !== 'room') return null;
       if (f.recovery && f.recovery.remainingMs > 0) {
+        // The recovery timer never locks the screen: the coach shows a passive countdown card and
+        // the player can keep caring for the flock until the Check-up label appears.
         return plan(
-          { kind: 'waitRecovery', birdName: f.guideBird?.name ?? 'Your bird', remainingMs: f.recovery.remainingMs, totalMs: f.recovery.totalMs },
-          'Resting… your bird is recovering.',
+          { kind: 'restRecovery', birdName: f.guideBird?.name ?? 'Your bird', remainingMs: f.recovery.remainingMs, totalMs: f.recovery.totalMs },
+          'Explore while your bird rests. Check-up opens when the timer ends.',
         );
       }
       if (f.checkinLabelId) return plan({ kind: 'checkinLabel', labelId: f.checkinLabelId }, 'Tap the glowing Check-up label on your bird.');

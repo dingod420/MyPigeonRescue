@@ -94,6 +94,10 @@ export class Modals {
   private movePrompt: { birdId: string; target: RoomZoneId; mateId?: string; mateName?: string } | null = null;
   private scoutFood: FoodId | null = null;
   private scoutZone: CityZoneId | null = null;
+  // v1.41: cards the player actually tapped in this open Scout panel (the First Play Guide
+  // requires a real pick of the place and the bait instead of accepting the defaults).
+  private scoutZonePicked: CityZoneId | null = null;
+  private scoutBaitPicked: FoodId | null = null;
   private releaseBirdId: string | null = null;
   private releaseStep: 1 | 2 = 1;
   private adoptBirdId: string | null = null;
@@ -123,6 +127,11 @@ export class Modals {
 
   get currentKind(): ModalKind {
     return this.kind;
+  }
+
+  /** v1.41: zone and bait tapped in the open Scout panel (null until tapped). */
+  get guideScoutPicks(): { zone: CityZoneId | null; bait: FoodId | null } {
+    return { zone: this.scoutZonePicked, bait: this.scoutBaitPicked };
   }
 
   isOpen(): boolean {
@@ -1939,6 +1948,8 @@ export class Modals {
       return;
     }
     this.kind = 'scout';
+    this.scoutZonePicked = null;
+    this.scoutBaitPicked = null;
     if (!this.scoutFood || (st.pantry[this.scoutFood] ?? 0) <= 0) {
       this.scoutFood = PLAYABLE_FOOD_IDS.find((id) => (st.pantry[id] ?? 0) > 0) ?? st.loadoutFood;
     }
@@ -1956,10 +1967,15 @@ export class Modals {
     const zoneId: CityZoneId = this.scoutZone && st.unlockedCityZones.includes(this.scoutZone) ? this.scoutZone : 'park_plaza';
     const zone = cityZoneDef(zoneId);
     const anyFood = PLAYABLE_FOOD_IDS.some((id) => (st.pantry[id] ?? 0) > 0);
+    // v1.41: in First Play Guide step 3 the player must pick the place and the bait themselves,
+    // so the default zone and bait show no selected mark until the player taps them.
+    const guidePick = clampGuideStep(st.onboardingStep ?? FIRST_PLAY_GUIDE.length) === 3;
+    const shownZone: CityZoneId | null = guidePick && !this.scoutZonePicked ? null : zoneId;
+    const shownFood: FoodId | null = guidePick && !this.scoutBaitPicked ? null : selected;
     const zoneCards = CITY_ZONE_IDS.map((zid) => {
       const z = CITY_ZONES[zid];
       const unlocked = st.unlockedCityZones.includes(zid);
-      const active = zoneId === zid;
+      const active = shownZone === zid;
       const affordable = st.rescuePoints >= z.unlockRp;
       return `<div class="zone-card ${active ? 'selected' : ''} ${unlocked ? '' : 'locked'}">
         <button type="button" class="zone-pick" data-scout-zone="${zid}" ${unlocked ? '' : 'disabled'}>
@@ -1974,10 +1990,10 @@ export class Modals {
       const f = FOODS[id];
       const qty = st.pantry[id] ?? 0;
       const fav = zone.spawn.favours.includes(id);
-      return `<button type="button" class="bait-card ${selected === id ? 'selected' : ''}" data-scout-food="${id}" ${qty > 0 ? '' : 'disabled'}>
+      return `<button type="button" class="bait-card ${shownFood === id ? 'selected' : ''}" data-scout-food="${id}" ${qty > 0 ? '' : 'disabled'}>
         <span class="bait-emoji">${f.emoji}</span>
         <span class="bait-info"><strong>${esc(f.name)}${fav ? ' · ⭐ zone favorite' : ''}</strong><small>${esc(f.cityAttraction)}</small><span class="shop-meta">In pantry: ${qty} · ${esc(f.capturePerk)}</span></span>
-        <span class="bait-radio">${selected === id ? '●' : '○'}</span>
+        <span class="bait-radio">${shownFood === id ? '●' : '○'}</span>
       </button>`;
     }).join('');
     const html = `
@@ -1994,6 +2010,7 @@ export class Modals {
     this.bind('[data-scout-zone]', (el) => {
       // v1.40: picking a zone, unlocking a zone or picking bait repaints in place; keep the scroll.
       this.scoutZone = el.dataset.scoutZone as CityZoneId;
+      this.scoutZonePicked = this.scoutZone;
       this.repaintScroll();
     });
     this.bind('[data-unlock-zone]', (el) => {
@@ -2003,10 +2020,12 @@ export class Modals {
         return;
       }
       this.scoutZone = el.dataset.unlockZone as CityZoneId;
+      this.scoutZonePicked = this.scoutZone;
       this.repaintScroll();
     });
     this.bind('[data-scout-food]', (el) => {
       this.scoutFood = el.dataset.scoutFood as FoodId;
+      this.scoutBaitPicked = this.scoutFood;
       this.repaintScroll();
     });
     this.bind('[data-start-trip]', () => {

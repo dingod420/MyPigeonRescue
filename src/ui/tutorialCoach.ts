@@ -8,7 +8,8 @@
  * - focus: four dim blockers around the target rectangle, a pulsing gold ring, and a bubble.
  * - canvas: the playfield band between the HUD bars stays tappable; the HUD and room labels are
  *   locked with the body class `tut-lock-ui` (CSS).
- * - wait: everything is blocked with a softer dim while a short timer runs.
+ * - rest: a passive countdown card with NO blockers and NO dim, shown while the first patient's
+ *   recovery timer runs, so the player can keep playing until the check-up is ready.
  *
  * When the resolver returns null the coach hides and nothing is blocked (fail-open).
  */
@@ -27,14 +28,16 @@ export interface TutorialFrame {
   title: string;
   body: string;
   action: string;
-  mode: 'focus' | 'canvas' | 'wait';
-  /** Clickable rectangles in viewport pixels. Empty in wait mode. */
+  mode: 'focus' | 'canvas' | 'rest';
+  /** Clickable rectangles in viewport pixels. Empty in rest mode. */
   rects: CoachRect[];
   /** Show the pulsing gold ring around the target. */
   ring?: boolean;
-  /** Live countdown line for wait mode. */
+  /** Put the bubble above the target even when there is room below (so it never covers the bird). */
+  preferAbove?: boolean;
+  /** Live countdown line for rest mode. */
   countdown?: string | null;
-  /** Progress 0..1 for the wait bar. */
+  /** Progress 0..1 for the rest bar. */
   waitPct?: number;
   /** Top of the target's modal panel, when it has one. Lets the bubble sit above the panel so its content stays readable. */
   panelTop?: number | null;
@@ -55,6 +58,7 @@ export class TutorialCoach {
   private barFillEl: HTMLElement;
   private resolve: () => TutorialFrame | null;
   private active = false;
+  private mode: TutorialFrame['mode'] = 'focus';
   private key = '';
   private rects: CoachRect[] = [];
   private bubbleW = 0;
@@ -107,6 +111,8 @@ export class TutorialCoach {
     // Keyboard guard: Enter / Space on a control outside the allowed target does nothing.
     document.addEventListener('keydown', (e) => {
       if (!this.active) return;
+      // Rest mode blocks nothing, so keyboard play stays free.
+      if (this.mode === 'rest') return;
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
       const el = document.activeElement as HTMLElement | null;
       if (el && el !== document.body) {
@@ -130,7 +136,9 @@ export class TutorialCoach {
     const root = this.root;
     if (root.hidden) root.hidden = false;
     this.active = true;
+    this.mode = frame.mode;
     this.rects = frame.rects;
+    root.classList.toggle('tut-rest', frame.mode === 'rest');
     document.body.classList.add('tut-guide-on');
     document.body.classList.toggle('tut-lock-ui', frame.mode === 'canvas');
 
@@ -138,7 +146,7 @@ export class TutorialCoach {
       this.key = frame.key;
       this.renderContent(frame);
     }
-    this.updateWait(frame);
+    this.updateRest(frame);
     this.layout(frame);
   }
 
@@ -152,6 +160,7 @@ export class TutorialCoach {
     if (this.nudgeTimer) { window.clearTimeout(this.nudgeTimer); this.nudgeTimer = 0; }
     this.bubble.classList.remove('nudge');
     this.root.hidden = true;
+    this.root.classList.remove('tut-rest');
     document.body.classList.remove('tut-guide-on', 'tut-lock-ui');
   }
 
@@ -171,8 +180,8 @@ export class TutorialCoach {
     this.bubbleH = r.height;
   }
 
-  private updateWait(frame: TutorialFrame): void {
-    if (frame.mode !== 'wait') {
+  private updateRest(frame: TutorialFrame): void {
+    if (frame.mode !== 'rest') {
       if (!this.restEl.hidden) this.restEl.hidden = true;
       return;
     }
@@ -204,19 +213,28 @@ export class TutorialCoach {
       el.style.height = `${Math.max(0, Math.round(h))}px`;
     };
 
-    // Wait mode (or an empty target list): one dim sheet over the whole game.
-    if (frame.mode === 'wait' || frame.rects.length === 0) {
-      top.classList.add('soft');
-      place(top, 0, 0, vw, vh);
+    // Rest mode (or an empty target list): no dim and no blockers, so the player can keep
+    // playing while the timer runs. The card sits under the HUD stack, clear of the bottom dock.
+    if (frame.mode === 'rest' || frame.rects.length === 0) {
+      top.classList.remove('soft');
+      place(top, 0, 0, 0, 0);
       place(bottom, 0, 0, 0, 0);
       place(left, 0, 0, 0, 0);
       place(right, 0, 0, 0, 0);
       this.ringEl.hidden = true;
       const bw = this.bubbleW || Math.min(360, vw - 24);
       const bh = this.bubbleH || 150;
+      let topY = 0;
+      const hudTop = document.querySelector<HTMLElement>('.hud-top');
+      if (hudTop) topY = Math.max(topY, hudTop.getBoundingClientRect().bottom);
+      document.querySelectorAll<HTMLElement>('.hud-substack > *').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) topY = Math.max(topY, r.bottom);
+      });
+      const by = Math.max(8, Math.min(vh - bh - 8, topY + 8));
       this.bubble.style.left = `${Math.round((vw - bw) / 2)}px`;
-      this.bubble.style.top = `${Math.round(Math.max(10, (vh - bh) / 2))}px`;
-      this.bubble.dataset.place = 'center';
+      this.bubble.style.top = `${Math.round(by)}px`;
+      this.bubble.dataset.place = 'rest';
       return;
     }
     top.classList.remove('soft');
@@ -261,21 +279,39 @@ export class TutorialCoach {
     } else {
       const below = y2 + 12;
       let above = y - 12 - bh;
-      // A target low in a tall panel (reward draw, release card): put the bubble just above the
-      // panel instead of over its content, when there is room.
+      // A target low in a tall panel (reward draw, release card, Care Bench card): put the bubble
+      // just above the panel instead of over its content, when there is room.
       const panelTop = frame.panelTop;
       if (typeof panelTop === 'number' && panelTop <= y && panelTop - 12 - bh >= 8) above = panelTop - 12 - bh;
-      if (below + bh <= vh - 8) {
+      const fitsAbove = above >= 8;
+      const fitsBelow = below + bh <= vh - 8;
+      const sideBy = Math.max(8, Math.min(vh - bh - 8, (y + y2) / 2 - bh / 2));
+      const fitsLeft = x - 12 - bw >= 10;
+      const fitsRight = x2 + 12 + bw <= vw - 10;
+      bx = (x + x2) / 2 - bw / 2;
+      if (frame.preferAbove && fitsAbove) {
+        // Never cover the bird below the target (city Stringfoot label) or the bench card below.
+        by = above;
+        placeMode = 'above';
+      } else if (frame.preferAbove && fitsLeft) {
+        // A short landscape window leaves no room above: sit beside the target, so the bird stays clear.
+        bx = x - 12 - bw;
+        by = sideBy;
+        placeMode = 'left';
+      } else if (frame.preferAbove && fitsRight) {
+        bx = x2 + 12;
+        by = sideBy;
+        placeMode = 'right';
+      } else if (fitsBelow) {
         by = below;
         placeMode = 'below';
-      } else if (above >= 8) {
+      } else if (fitsAbove) {
         by = above;
         placeMode = 'above';
       } else {
         by = Math.max(8, Math.min(vh - bh - 8, y - bh - 12));
         placeMode = 'over';
       }
-      bx = (x + x2) / 2 - bw / 2;
     }
     bx = Math.max(10, Math.min(Math.max(10, vw - bw - 10), bx));
     this.bubble.style.left = `${Math.round(bx)}px`;

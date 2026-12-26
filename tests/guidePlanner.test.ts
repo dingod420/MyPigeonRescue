@@ -10,12 +10,17 @@ function facts(over: Partial<GuideFacts> = {}): GuideFacts {
     modal: 'none',
     starterBin: [],
     scoutHasStart: false,
-    scoutBasicSeedSelected: false,
-    scoutBasicSeedAvailable: false,
+    scoutZoneChosen: false,
+    scoutBaitChosen: false,
+    scoutBaitAvailable: false,
     releaseStep: null,
     drawHasAction: false,
     drawWheel: false,
-    benchOpen: false,
+    benchPhase: null,
+    benchWeighLabel: null,
+    benchDiagId: null,
+    benchDiagLabel: null,
+    benchSnip: false,
     capturePhase: null,
     inspectOpen: false,
     releaseAnimating: false,
@@ -75,17 +80,26 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     expect(planGuide(facts({ step: 2, roomTool: 'decorate', binItemId: 'water_bowl' }))).toBeNull();
   });
 
-  it('step 3 scouts: Done in Decorate mode, else Go Scouting; the scout panel picks Basic Seed then Visit', () => {
+  it('step 3 scouts: Done in Decorate mode, else Go Scouting; the scout panel picks the place, the bait, then Visit', () => {
     expect(target(planGuide(facts({ step: 3 })))).toBe('scoutButton');
     expect(target(planGuide(facts({ step: 3, roomTool: 'decorate' })))).toBe('doneButton');
-    const pickBait = planGuide(facts({ step: 3, view: 'city', modal: 'scout', scoutHasStart: true, scoutBasicSeedAvailable: true }));
+    // Defaults do not count: the player must tap Park Plaza first, even though it is preselected.
+    const base = { step: 3, modal: 'scout' as const, scoutHasStart: true, scoutBaitAvailable: true };
+    const pickZone = planGuide(facts({ ...base, view: 'city' }));
+    expect(pickZone?.target).toEqual({ kind: 'scoutZone', zoneId: 'park_plaza' });
+    expect(pickZone?.action).toContain('Park Plaza');
+    // After the zone tap the coach moves to the bait card, even when Basic Seed is preselected.
+    const pickBait = planGuide(facts({ ...base, scoutZoneChosen: true }));
     expect(pickBait?.target).toEqual({ kind: 'scoutBait', foodId: 'basic_seed' });
-    const pickBait2 = planGuide(facts({ step: 3, modal: 'scout', scoutHasStart: true, scoutBasicSeedAvailable: true }));
-    expect(pickBait2?.target).toEqual({ kind: 'scoutBait', foodId: 'basic_seed' });
-    const visit = planGuide(facts({ step: 3, modal: 'scout', scoutHasStart: true, scoutBasicSeedAvailable: true, scoutBasicSeedSelected: true }));
+    expect(pickBait?.action).toContain('Basic Seed Mix');
+    // After both taps the coach moves to Visit Park Plaza.
+    const visit = planGuide(facts({ ...base, scoutZoneChosen: true, scoutBaitChosen: true }));
     expect(target(visit)).toBe('scoutVisit');
-    // Selected bait but no seed left to travel: fail open rather than point at a dead button.
-    expect(planGuide(facts({ step: 3, modal: 'scout', scoutBasicSeedSelected: true }))).toBeNull();
+    // Basic Seed is out of stock: after the zone tap, go straight to Visit.
+    const noBait = planGuide(facts({ ...base, scoutZoneChosen: true, scoutBaitAvailable: false, scoutBaitChosen: false }));
+    expect(target(noBait)).toBe('scoutVisit');
+    // No enabled Start button (empty pantry): fail open rather than point at a dead button.
+    expect(planGuide(facts({ step: 3, modal: 'scout', scoutZoneChosen: true, scoutBaitChosen: true }))).toBeNull();
     // The scout panel is not a guide target in other steps.
     expect(planGuide(facts({ step: 2, modal: 'scout', scoutHasStart: true }))).toBeNull();
   });
@@ -108,30 +122,62 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     expect(planGuide(facts({ step: 5, view: 'room' }))).toBeNull();
     expect(target(planGuide(facts({ step: 5, benchLabelPresent: true })))).toBe('benchHotspot');
     expect(planGuide(facts({ step: 5, benchLabelPresent: true, inspectOpen: true }))).toBeNull();
-    expect(target(planGuide(facts({ step: 5, benchOpen: true })))).toBe('benchSheet');
+    // Bench open on the scale screen: the TARE button itself is the target.
+    const tare = planGuide(facts({ step: 5, benchPhase: 'weigh', benchWeighLabel: 'TARE → 0 g' }));
+    expect(tare?.target).toEqual({ kind: 'benchWeigh', label: 'TARE → 0 g' });
+    expect(tare?.action).toBe('Tap TARE → 0 g.');
   });
 
-  it('steps 6 to 8 keep the Care Bench sheet focused while it is open', () => {
-    for (const step of [5, 6, 7, 8]) {
-      const p = planGuide(facts({ step, benchOpen: true, benchLabelPresent: true }));
+  it('step 6 spots the Care Bench treatment card: the Stringfoot diagnosis card, then the green-gap mini-game', () => {
+    // The scale settles: keep the sheet open and the card visible, with no dead-button target.
+    const settling = planGuide(facts({ step: 6, benchPhase: 'weigh', benchWeighLabel: null }));
+    expect(target(settling)).toBe('benchSheet');
+    expect(settling?.action).toContain('Weighing');
+    // Placing the bird in the bowl is a real button with its own label.
+    const place = planGuide(facts({ step: 6, benchPhase: 'weigh', benchWeighLabel: 'Place Crumb in the bowl' }));
+    expect(place?.target).toEqual({ kind: 'benchWeigh', label: 'Place Crumb in the bowl' });
+    // Diagnosis: ring the matching Stringfoot card and say so in the step card.
+    const diag = planGuide(facts({ step: 6, benchPhase: 'inspect', benchDiagId: 'stringfoot', benchDiagLabel: '🧵 Stringfoot' }));
+    expect(diag?.target).toEqual({ kind: 'benchDiag', ailmentId: 'stringfoot', label: '🧵 Stringfoot' });
+    expect(diag?.action).toContain('Stringfoot');
+    expect(target(planGuide(facts({ step: 6, benchPhase: 'inspect' })))).toBe('benchSheet');
+    // Mini-game: focus the toes stage and explain how to solve it (tap the green gaps, not the toes).
+    const snip = planGuide(facts({ step: 6, benchPhase: 'treat', benchSnip: true }));
+    expect(target(snip)).toBe('benchSnip');
+    expect(snip?.action).toContain('green gap');
+    expect(snip?.action).toContain('toes');
+    expect(target(planGuide(facts({ step: 6, benchPhase: 'treat', benchSnip: false })))).toBe('benchSheet');
+    // Placement support: the whole sheet stays open so the shelf, sip, destination and Start work.
+    const support = planGuide(facts({ step: 6, benchPhase: 'support' }));
+    expect(target(support)).toBe('benchSheet');
+    expect(support?.action).toContain('Start recovery');
+    expect(planGuide(facts({ step: 6, benchPhase: 'other' }))?.action).toContain('Start recovery');
+  });
+
+  it('steps 7 and 8 keep the Care Bench sheet focused while it is open', () => {
+    for (const step of [7, 8]) {
+      const p = planGuide(facts({ step, benchPhase: 'checkin' }));
       expect(target(p)).toBe('benchSheet');
       expect(p?.key).toBe(`${step}:benchSheet`);
     }
+    expect(planGuide(facts({ step: 7, benchPhase: 'checkin' }))?.action).toContain('check-up');
+    expect(planGuide(facts({ step: 8, benchPhase: 'checkin' }))?.action).toContain('Back to the room');
     expect(target(planGuide(facts({ step: 6, benchLabelPresent: true })))).toBe('benchHotspot');
     expect(planGuide(facts({ step: 6 }))).toBeNull();
     // Outside steps 5..8 an open bench is not guided.
-    expect(planGuide(facts({ step: 4, view: 'city', benchOpen: true }))).toBeNull();
-    expect(planGuide(facts({ step: 9, benchOpen: true }))).toBeNull();
+    expect(planGuide(facts({ step: 4, view: 'city', benchPhase: 'weigh', benchWeighLabel: 'TARE → 0 g' }))).toBeNull();
+    expect(planGuide(facts({ step: 9, benchPhase: 'checkin' }))).toBeNull();
   });
 
-  it('step 7 waits out the short recovery timer with a countdown, then points at the Check-up label', () => {
-    const wait = planGuide(facts({
+  it('step 7 rests without blocking, then points at the Check-up label when the timer ends', () => {
+    const rest = planGuide(facts({
       step: 7,
       guideBird: { id: 'b1', name: 'Crumb', visible: true },
       recovery: { remainingMs: 30_000, totalMs: 45_000 },
     }));
-    expect(wait?.target).toEqual({ kind: 'waitRecovery', birdName: 'Crumb', remainingMs: 30_000, totalMs: 45_000 });
-    expect(wait?.action).toContain('Resting');
+    expect(rest?.target).toEqual({ kind: 'restRecovery', birdName: 'Crumb', remainingMs: 30_000, totalMs: 45_000 });
+    expect(rest?.action).toContain('Explore');
+    expect(rest?.action).toContain('Check-up');
     // Timer finished: the Check-up label is the target.
     const check = planGuide(facts({
       step: 7,
@@ -168,7 +214,7 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     // Unknown open panel: never block.
     expect(planGuide(facts({ step: 0, modal: 'other' }))).toBeNull();
     // A panel that belongs to a later step never blocks an earlier step.
-    expect(planGuide(facts({ step: 0, benchOpen: true }))).toBeNull();
+    expect(planGuide(facts({ step: 0, benchPhase: 'weigh', benchWeighLabel: 'TARE → 0 g' }))).toBeNull();
     expect(planGuide(facts({ step: 8, modal: 'draw', drawHasAction: true }))).toBeNull();
   });
 
@@ -188,7 +234,13 @@ describe('guidePlanner: strict First Play Guide targets', () => {
   it('every planned target carries a short action line', () => {
     const plans = [
       planGuide(facts({ step: 0 })),
-      planGuide(facts({ step: 3, modal: 'scout', scoutBasicSeedAvailable: true })),
+      planGuide(facts({ step: 3, modal: 'scout', scoutHasStart: true, scoutBaitAvailable: true })),
+      planGuide(facts({ step: 3, modal: 'scout', scoutHasStart: true, scoutBaitAvailable: true, scoutZoneChosen: true })),
+      planGuide(facts({ step: 3, modal: 'scout', scoutHasStart: true, scoutZoneChosen: true, scoutBaitChosen: true })),
+      planGuide(facts({ step: 5, benchPhase: 'weigh', benchWeighLabel: 'TARE → 0 g' })),
+      planGuide(facts({ step: 6, benchPhase: 'inspect', benchDiagId: 'stringfoot', benchDiagLabel: '🧵 Stringfoot' })),
+      planGuide(facts({ step: 6, benchPhase: 'treat', benchSnip: true })),
+      planGuide(facts({ step: 6, benchPhase: 'support' })),
       planGuide(facts({ step: 7, recovery: { remainingMs: 5000, totalMs: 45000 }, guideBird: { id: 'b1', name: 'Crumb', visible: true } })),
       planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true })),
     ];

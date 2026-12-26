@@ -39,7 +39,7 @@ export const FIRST_PLAY_GUIDE: FirstPlayGuideStep[] = [
     id: 'go_scouting',
     icon: '🚪',
     title: 'Go Scouting',
-    body: 'Tap Done, then Go Scouting. Pick Basic Seed Mix and tap Visit Park Plaza.',
+    body: 'Tap Done, then Go Scouting. Pick Park Plaza and Basic Seed Mix, then tap Visit Park Plaza.',
   },
   {
     id: 'first_rescue',
@@ -63,7 +63,7 @@ export const FIRST_PLAY_GUIDE: FirstPlayGuideStep[] = [
     id: 'check_up',
     icon: '⏳',
     title: 'Check-Up',
-    body: 'Rest while the recovery timer counts down. Then tap the Check-up label on your bird and finish the final toe check.',
+    body: 'Your bird rests on its own timer. Explore the room while you wait, then tap the Check-up label on your bird and finish the final toe check.',
   },
   {
     id: 'release_draw',

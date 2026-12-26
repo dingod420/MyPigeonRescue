@@ -3021,6 +3021,8 @@ body.reduced-motion .sound-bird.startled { animation: none !important; }
   touch-action: none;
 }
 .tut-blocker.soft { background: rgba(30, 22, 18, 0.34); }
+/* Rest mode: a passive progress card, no blockers and no dim, so the player stays free to play. */
+#tutorial-coach.tut-rest .tut-blocker { display: none; }
 .tut-ring {
   position: absolute;
   border-radius: 18px;
