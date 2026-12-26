@@ -1,6 +1,6 @@
 # My Pigeon Rescue — interactive infographic overview (PDF source)
 
-The deliverable is `My-Pigeon-Rescue-Overview.pdf` in the project root: an 18-page, A4, infographic-style overview of My Pigeon Rescue (v1.38, December 2026).
+The deliverable is `My-Pigeon-Rescue-Overview.pdf` in the project root: an 18-page, A4, infographic-style overview of My Pigeon Rescue (v1.55, December 2026).
 
 ## What is interactive
 - **100 internal jumps**: contents tiles, cover chapter links, footer Contents / Prev / Next buttons, page-number links, "Jump back in" list.

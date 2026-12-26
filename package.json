@@ -16,7 +16,8 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:interaction": "node scripts/interaction-test.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.2.5",

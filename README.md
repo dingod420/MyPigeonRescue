@@ -26,7 +26,7 @@ has no ads and no real-money purchases. Your sanctuary saves on your own device.
 - Offline play and home-screen install as a PWA (web build)
 - A Facebook Instant Games build that saves through Facebook player data
 
-Version 1.0.0 (build v1.38) · December 2026 · MIT License
+Version 1.0.0 (build v1.55) · December 2026 · MIT License
 
 ## A gentle game, not veterinary advice
 
@@ -45,6 +45,7 @@ npm install
 npm run dev                 # local dev server on port 3000
 npm test                    # Vitest
 npm run typecheck           # tsc --noEmit
+npm run test:interaction    # real-browser UI checks on dist/ (needs playwright-core and its Chromium headless shell, see scripts/interaction-test.mjs)
 npm run build               # default web PWA build -> dist/ (Freebuff web copy)
 npm run package:fb          # Facebook Instant Games ZIP -> fb-bundle/
 npm run package:hostgator   # HostGator ZIP -> hostgator/
@@ -59,7 +60,7 @@ npm run package:hostgator   # HostGator ZIP -> hostgator/
 | `tests/` | Vitest tests for game logic, copy, safety stance and builds |
 | `infographic/` | Source of the 18-page overview site and PDF |
 | `hostgator/` | `.htaccess`, upload steps and the HostGator ZIP output |
-| `scripts/` | Packaging scripts for the Facebook and HostGator ZIPs |
+| `scripts/` | Packaging scripts for the Facebook and HostGator ZIPs, and the browser interaction test |
 | `docs/` | Feature list, how to play, todo list, playtest checklist and more |
 
 ### Docs

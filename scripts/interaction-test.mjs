@@ -1,0 +1,267 @@
+#!/usr/bin/env node
+// Browser interaction test for the built web game (dist/). Added in v1.55.
+//   npm run build:web && npm run test:interaction
+// Needs playwright-core and its Chromium headless shell (the same driver as infographic/build.mjs):
+//   npm i --no-save playwright-core && npx playwright-core install chromium-headless-shell
+// Plays the real UI at phone size (390x844, touch taps, software WebGL) with the QA hook (?qa=1):
+// fresh-launch welcome card and sound chip, First Play Guide start and skip, Store sheet and scrim,
+// and world labels beside the zoom column in the city. Prints PASS/FAIL per check; exits 1 on a failure.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.join(root, 'dist');
+const distIndex = path.join(dist, 'index.html');
+if (!fs.existsSync(distIndex)) {
+  console.error('dist/index.html is missing. Run "npm run build:web" first.');
+  process.exit(2);
+}
+
+let chromium;
+try {
+  ({ chromium } = await import('playwright-core'));
+} catch {
+  console.error('playwright-core is not installed. Install it without saving: npm i --no-save playwright-core && npx playwright-core install chromium-headless-shell');
+  process.exit(2);
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8',
+};
+
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://127.0.0.1').pathname);
+  let file = path.join(dist, path.normalize(pathname));
+  if (!file.startsWith(dist)) { res.writeHead(403); res.end(); return; }
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+  if (!fs.existsSync(file)) {
+    if (path.extname(pathname)) { res.writeHead(404); res.end('Not found'); return; }
+    file = distIndex; // single-page fallback
+  }
+  res.writeHead(200, { 'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const port = server.address().port;
+
+const results = [];
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  [${detail}]` : ''}`);
+}
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const context = await browser.newContext({
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+});
+const page = await context.newPage();
+const pageErrors = [];
+page.on('pageerror', (err) => pageErrors.push(String(err?.message ?? err)));
+
+/** Real touch tap on the centre of the first visible element that matches the selector. Waits until the box is on-screen and still (sheets and cards slide in). */
+async function tap(selector) {
+  const loc = page.locator(selector).first();
+  await loc.waitFor({ state: 'visible', timeout: 15000 });
+  // Bring the control into view inside its own scroll panel (a sheet button can sit below the fold).
+  await loc.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' })).catch(() => {});
+  await sleep(120);
+  const vh = page.viewportSize()?.height ?? 844;
+  let last = null;
+  for (let i = 0; i < 40; i++) {
+    const b = await loc.boundingBox();
+    const still = !!b && !!last && Math.abs(b.x - last.x) < 0.6 && Math.abs(b.y - last.y) < 0.6;
+    if (b && b.width >= 2 && b.height >= 2 && b.y >= 0 && b.y + b.height <= vh && still) {
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+      return;
+    }
+    last = b;
+    await sleep(90);
+  }
+  throw new Error(`no stable tap box for ${selector}`);
+}
+
+/** Real touch tap on the modal backdrop strip above the sheet, at a point no toast covers. */
+async function tapScrim() {
+  const pt = await page.evaluate(() => {
+    const bd = document.querySelector('#modal-root .modal-backdrop');
+    if (!bd) return null;
+    // Bottom sheets are at most 88dvh tall (84dvh on wide screens), so the top band is always backdrop.
+    // Pick a spot there that no toast or chip covers, checked against the live hit test.
+    const maxY = Math.max(8, Math.floor(window.innerHeight * 0.12) - 6);
+    for (let y = maxY; y >= 6; y -= 8) {
+      for (const x of [6, 195, 384]) {
+        if (document.elementFromPoint(x, y) === bd) return { x, y };
+      }
+    }
+    return null;
+  });
+  if (!pt) return false;
+  await page.touchscreen.tap(pt.x, pt.y);
+  return true;
+}
+
+try {
+  await page.goto(`http://127.0.0.1:${port}/?qa=1`, { waitUntil: 'load', timeout: 45000 });
+  await page.waitForSelector('.welcome-card [data-welcome-play]', { state: 'visible', timeout: 45000 });
+  // The preloader fades out above the app and takes every tap until it is gone.
+  await page.waitForFunction(() => !document.getElementById('preloader'), null, { timeout: 45000 });
+  await page.waitForFunction(() => {
+    const b = document.querySelector('[data-welcome-play]');
+    const r = b?.getBoundingClientRect();
+    return !!r && r.top > 0 && r.bottom <= window.innerHeight && r.width > 10;
+  }, null, { timeout: 10000 });
+  await sleep(450); // let the welcome sheet finish sliding up
+  check('fresh launch shows the welcome card', true);
+
+  // v1.54: the sound chip must not cover the welcome card's main button. Force the chip visible,
+  // as it is while browser audio is still locked (hidden=false), then hit-test the button centre.
+  await page.evaluate(() => { const chip = document.querySelector('.sound-hint'); if (chip) chip.hidden = false; });
+  const welcome = await page.evaluate(() => {
+    const chip = document.querySelector('.sound-hint');
+    const btn = document.querySelector('[data-welcome-play]');
+    const r = btn.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      chipDisplay: chip ? getComputedStyle(chip).display : 'missing',
+      hit: !!top?.closest('[data-welcome-play]'),
+      top: String(top?.className ?? ''),
+    };
+  });
+  check('sound chip is hidden while the welcome card is open', welcome.chipDisplay === 'none', `display=${welcome.chipDisplay}`);
+  check('"Play the tutorial" is the top element at its centre', welcome.hit, `top=${welcome.top}`);
+
+  // Real touch tap starts the First Play Guide.
+  await tap('[data-welcome-play]');
+  await page.waitForFunction(() => {
+    const coach = document.getElementById('tutorial-coach');
+    return !!coach && !coach.hidden && !!coach.querySelector('.tut-action-text')?.textContent?.trim();
+  }, null, { timeout: 15000 });
+  const coach = await page.evaluate(() => ({
+    step: document.querySelector('#tutorial-coach .tut-step')?.textContent?.trim() ?? '',
+    action: document.querySelector('#tutorial-coach .tut-action-text')?.textContent?.trim() ?? '',
+    skip: !!document.querySelector('#tutorial-coach [data-tut-skip]'),
+  }));
+  check('tap on "Play the tutorial" starts step 1 of the guide', /Step 1 of 10/.test(coach.step) && coach.skip, `${coach.step} / ${coach.action}`);
+
+  // Skip the guide with two real taps (Skip tutorial -> Yes, skip).
+  await tap('[data-tut-skip]');
+  await page.waitForSelector('[data-tut-skip-confirm]:not([hidden]) [data-tut-skip-yes]', { state: 'visible', timeout: 8000 });
+  await tap('[data-tut-skip-yes]');
+  await page.waitForFunction(() => {
+    const coach = document.getElementById('tutorial-coach');
+    return !!document.querySelector('.dock-btn[data-act="scout"]') && (!coach || coach.hidden);
+  }, null, { timeout: 15000 });
+  check('Skip tutorial (Skip tutorial -> Yes, skip) closes the coach and shows the dock', await page.locator('.dock-btn[data-act="scout"]').isVisible());
+
+  // Store sheet: the sound chip hides behind the modal, and a scrim tap closes the sheet.
+  await page.evaluate(() => { const chip = document.querySelector('.sound-hint'); if (chip) chip.hidden = false; });
+  await tap('.dock-btn[data-act="store"]');
+  await page.waitForSelector('#modal-root .modal-backdrop .modal-panel', { state: 'visible', timeout: 10000 });
+  await sleep(400);
+  const storeChip = await page.evaluate(() => {
+    const chip = document.querySelector('.sound-hint');
+    return { display: chip ? getComputedStyle(chip).display : 'missing', panel: (document.querySelector('#modal-root .modal-panel')?.innerText ?? '').trim().slice(0, 40) };
+  });
+  check('sound chip is hidden while the Store sheet is open', storeChip.display === 'none', `display=${storeChip.display} / ${storeChip.panel}`);
+  const scrimOk = await tapScrim();
+  await page.waitForFunction(() => !document.querySelector('#modal-root .modal-backdrop'), null, { timeout: 10000 }).catch(() => {});
+  const closed = await page.evaluate(() => {
+    const chip = document.querySelector('.sound-hint');
+    return { open: !!document.querySelector('#modal-root .modal-backdrop'), display: chip ? getComputedStyle(chip).display : 'missing' };
+  });
+  check('scrim tap closes the Store sheet and the chip shows again', scrimOk && !closed.open && closed.display !== 'none', `scrimTap=${scrimOk} open=${closed.open} chipDisplay=${closed.display}`);
+
+  // v1.55: the bird inspect bar lies over the chip's centre. Toggle the bar's hidden flag (as inspecting
+  // a bird does) and check the chip hides; the bar is empty here, so no real bird is needed for the rule.
+  const inspectChip = await page.evaluate(() => {
+    const chip = document.querySelector('.sound-hint');
+    const bar = document.getElementById('inspect-bar');
+    if (!chip || !bar) return null;
+    chip.hidden = false;
+    bar.hidden = false;
+    const display = getComputedStyle(chip).display;
+    bar.hidden = true;
+    return { display, back: getComputedStyle(chip).display };
+  });
+  check('sound chip is hidden while the bird inspect bar shows', inspectChip?.display === 'none' && inspectChip?.back !== 'none', `display=${inspectChip?.display} after=${inspectChip?.back}`);
+
+  // Go Scouting sheet, then the city view. The fresh save opens scouting at guide step 3, so the QA hook
+  // unlocks the step and starts the trip; the sheet itself is opened with a real tap on the dock.
+  await page.locator('#modal-root .modal-backdrop').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => { window.__mpr.store.state.onboardingStep = 3; });
+  await tap('.dock-btn[data-act="scout"]');
+  await page.waitForSelector('#modal-root .modal-panel [data-start-trip]', { state: 'visible', timeout: 10000 });
+  const scout = await page.evaluate(() => {
+    const btn = document.querySelector('[data-start-trip]');
+    const heading = document.querySelector('#modal-root .modal-panel h2')?.textContent?.trim() ?? '';
+    const res = window.__mpr.store.startCityTrip('basic_seed', 'park_plaza');
+    window.__mpr.store.state.onboardingStep = 10; // guide off: the label check below needs no coach blockers
+    window.__mpr.modals.close();
+    window.__mpr.actions.enterCityView();
+    return { heading, enabled: !!btn && !btn.disabled, started: !!res?.ok };
+  });
+  check('tap on "Go Scouting" opens the scouting sheet with an enabled Visit button', /Go Scouting/.test(scout.heading) && scout.enabled && scout.started, `${scout.heading} enabled=${scout.enabled} trip=${scout.started}`);
+  await page.waitForFunction(() => window.__mpr?.getStats().view === 'city', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelectorAll('#world-labels .world-label').length > 0, null, { timeout: 10000 }).catch(() => {});
+  await sleep(500);
+  const labelFit = await page.evaluate(() => {
+    const zf = document.querySelector('.zoom-fabs');
+    const labels = [...document.querySelectorAll('#world-labels .world-label')];
+    if (!zf) return { error: 'no .zoom-fabs' };
+    if (!labels.length) return { error: 'no .world-label' };
+    const zr = zf.getBoundingClientRect();
+    // Put every label at the centre of the "+" button; the HUD must slide each one left of the zoom column.
+    window.__mpr.hud.positionLabels(() => ({ x: zr.left + zr.width / 2, y: zr.top + zr.height / 2, visible: true }));
+    const overlap = [];
+    let hitOk = false;
+    let minLeft = Infinity;
+    let maxRight = -Infinity;
+    let checked = 0;
+    let hitInfo = '';
+    for (const el of labels) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || el.style.opacity === '0') continue;
+      checked += 1;
+      minLeft = Math.min(minLeft, r.left);
+      maxRight = Math.max(maxRight, r.right);
+      if (r.right > zr.left - 6 + 0.5 && r.bottom > zr.top - 6 && r.top < zr.bottom + 6) overlap.push((el.textContent ?? '').trim().slice(0, 24));
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (top && el.contains(top)) hitOk = true;
+      hitInfo = `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} -> ${top ? top.tagName + '.' + String(top.className).slice(0, 30) : 'null'}`;
+    }
+    return {
+      count: labels.length, checked, zoomLeft: Math.round(zr.left), zoomTop: Math.round(zr.top),
+      minLeft: Math.round(minLeft), maxRight: Math.round(maxRight), overlap, hitOk, hitInfo,
+    };
+  });
+  check(
+    'city labels slide left of the zoom column (no overlap with "+")',
+    !labelFit.error && labelFit.checked > 0 && labelFit.overlap.length === 0 && labelFit.maxRight <= labelFit.zoomLeft - 5.5,
+    labelFit.error ? labelFit.error : `labels=${labelFit.checked} maxRight=${labelFit.maxRight} zoomLeft=${labelFit.zoomLeft} overlap=${labelFit.overlap.length}`,
+  );
+  check('a slid label is still the top element at its own centre', !!labelFit.hitOk, `hit=${labelFit.hitOk} ${labelFit.hitInfo ?? ''}`);
+} catch (err) {
+  check('run completed without an exception', false, String(err?.message ?? err).split('\n')[0].slice(0, 200));
+}
+
+check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | ').slice(0, 240));
+
+await context.close();
+await browser.close();
+await new Promise((resolve) => server.close(resolve));
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} checks pass`);
+if (failed.length) {
+  console.log('Failed: ' + failed.map((f) => f.name).join('; '));
+  process.exit(1);
+}
