@@ -1,5 +1,21 @@
 import { CalmMeter, clientToSvg, frameDt, touchRadiusUnits, type MistakeKind } from './calm';
 
+/** Minimal gap shape for the done-gap tap check. */
+export interface GapTapTarget {
+  x: number;
+  y: number;
+  r: number;
+  done: boolean;
+}
+
+/**
+ * v1.53: true when a tap lands on a gap that was already snipped (its green marker is now invisible).
+ * Such a tap is ignored, so a stray second tap on a just-snipped spot is never a pinch slip.
+ */
+export function isDoneGapTap(p: { x: number; y: number }, gaps: ReadonlyArray<GapTapTarget>, allowRadius: (gap: GapTapTarget) => number): boolean {
+  return gaps.some((g) => g.done && Math.hypot(g.x - p.x, g.y - p.y) <= allowRadius(g));
+}
+
 export interface AimAndSnipOptions {
   variant: 'stringfoot' | 'unwrap';
   /** 0..1 snip gap multiplier (wider with Curved-Tip Precision Scissors). */
@@ -182,7 +198,7 @@ export class AimAndSnipGame {
     this.updateProgress();
   }
 
-  private gapRadius(gap: Gap): number {
+  private gapRadius(gap: { r: number }): number {
     const bonus = 1 + Math.max(0, Math.min(0.6, this.opts.gapBonus ?? 0));
     return gap.r * bonus * 0.62;
   }
@@ -206,7 +222,7 @@ export class AimAndSnipGame {
     this.pointerDown = true;
     try { this.svg.setPointerCapture(e.pointerId); } catch { /* noop */ }
     const p = this.toSvg(e);
-    const hitRadius = touchRadiusUnits(this.svg, 320, 260, this.gapRadius({ x: 0, y: 0, r: 23, done: false, el: null, coilEl: null }) * 1.7);
+    const hitRadius = touchRadiusUnits(this.svg, 320, 260, this.gapRadius({ r: 23 }) * 1.7);
     // Find the nearest unfinished gap within a generous touch target
     let best: Gap | null = null;
     let bestD = Infinity;
@@ -222,6 +238,8 @@ export class AimAndSnipGame {
       this.snip(best);
       return;
     }
+    // v1.53: a tap where a gap was already snipped (its marker is now invisible) is ignored, never a pinch slip.
+    if (isDoneGapTap(p, this.gaps, (gap) => Math.max(hitRadius, this.gapRadius(gap) * 1.6))) return;
     // Tapped the wrong spot (skin/toes/wrap): pinch slip with short cooldown
     const now = performance.now();
     if (now - this.lastPenaltyAt > 1200) {

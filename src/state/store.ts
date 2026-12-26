@@ -4059,10 +4059,12 @@ export class Store {
     const cfg = BALANCE.DAILY_GOALS;
     this.state.dailyGoalsClaimed = true;
     this.state.rescuePoints += cfg.rewardRp;
-    const reward = this.grantTaskReward(cfg.rewardXp, 0);
-    this.toast(`Daily goals complete! +${cfg.rewardRp} RP${reward.xp ? `, +${reward.xp} XP` : ''}.`, 'good', '🎯');
+    // v1.53: the goal gift pays its full XP. It is not a routine care task, so the daily task XP cap never trims it.
+    const xpGain = Math.max(0, Math.round(cfg.rewardXp));
+    if (xpGain > 0) this.grantXp(xpGain);
+    this.toast(`Daily goals complete! +${cfg.rewardRp} RP${xpGain ? `, +${xpGain} XP` : ''}.`, 'good', '🎯');
     this.emitChange('dailyGoals');
-    return { ok: true, message: `+${cfg.rewardRp} RP${reward.xp ? `, +${reward.xp} XP` : ''}`, rp: cfg.rewardRp, xp: reward.xp };
+    return { ok: true, message: `+${cfg.rewardRp} RP${xpGain ? `, +${xpGain} XP` : ''}`, rp: cfg.rewardRp, xp: xpGain };
   }
 
   // ---- v1.13 Mystery Feather Bag ---------------------------------------------------------
