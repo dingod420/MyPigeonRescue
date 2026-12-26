@@ -57,7 +57,7 @@ export const FIRST_PLAY_GUIDE: FirstPlayGuideStep[] = [
     id: 'treat_place',
     icon: '🩹',
     title: 'Treat and Place',
-    body: 'Pick the right diagnosis and treatment. Finish the gentle mini-game. Buy Mite Mist, then tap the bottle to apply it. Pick where your bird rests, then tap Start recovery.',
+    body: 'Match the tray sample with 🔍 Tray Magnifier, then tap the matching card. Pick the diagnosis, finish the mini-game. Buy and apply Mite Mist. Pick its rest spot, then tap Start recovery.',
   },
   {
     id: 'check_up',

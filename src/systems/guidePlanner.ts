@@ -38,6 +38,8 @@ export type GuideTarget =
   | { kind: 'headHomeButton' }
   | { kind: 'benchHotspot' }
   | { kind: 'benchWeigh'; label: string }
+  | { kind: 'benchTrayOpen' }
+  | { kind: 'benchTrayPick'; dropTypeId: string }
   | { kind: 'benchDiag'; ailmentId: string; label: string }
   | { kind: 'benchSnip' }
   | { kind: 'benchMedBuy'; medId: string; label: string }
@@ -76,6 +78,10 @@ export interface GuideFacts {
   benchPhase: GuideBenchPhase | null;
   /** Enabled weigh button text (for example "TARE → 0 g"), or null while the scale settles. */
   benchWeighLabel: string | null;
+  /** The inspect screen still shows the closed "Tray Magnifier" button (poop sample not matched or skipped yet). */
+  benchTrayOpen: boolean;
+  /** The Tray Magnifier compare strip is open and holds the dropping card that matches the tray sample. */
+  benchTrayPickId: string | null;
   /** Diagnosis card that matches the bench bird's case, when the inspect screen is open. */
   benchDiagId: string | null;
   benchDiagLabel: string | null;
@@ -121,6 +127,7 @@ function targetKey(t: GuideTarget): string {
     case 'scoutZone': return `scoutZone:${t.zoneId}`;
     case 'scoutBait': return `scoutBait:${t.foodId}`;
     case 'benchWeigh': return `benchWeigh:${t.label}`;
+    case 'benchTrayPick': return `benchTrayPick:${t.dropTypeId}`;
     case 'benchDiag': return `benchDiag:${t.ailmentId}`;
     case 'benchMedBuy': return `benchMedBuy:${t.medId}`;
     case 'benchMed': return `benchMed:${t.medId}`;
@@ -202,6 +209,12 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
         return plan({ kind: 'benchSheet' }, 'Weighing your bird… one moment.');
       }
       if (f.benchPhase === 'inspect') {
+        // Tray Magnifier first (v1.45), step 6 only: open it, then match the dropping card to the
+        // tray sample. Once matched (or skipped), the diagnosis card is next.
+        if (step === 6) {
+          if (f.benchTrayOpen) return plan({ kind: 'benchTrayOpen' }, 'Tap 🔍 Tray Magnifier to identify the poop sample.');
+          if (f.benchTrayPickId) return plan({ kind: 'benchTrayPick', dropTypeId: f.benchTrayPickId }, 'Tap the dropping card that matches the tray sample.');
+        }
         if (f.benchDiagId && f.benchDiagLabel) {
           return plan({ kind: 'benchDiag', ailmentId: f.benchDiagId, label: f.benchDiagLabel }, `Tap the ${f.benchDiagLabel} card — it matches the tell.`);
         }

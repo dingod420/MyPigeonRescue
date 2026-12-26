@@ -18,6 +18,8 @@ function facts(over: Partial<GuideFacts> = {}): GuideFacts {
     drawWheel: false,
     benchPhase: null,
     benchWeighLabel: null,
+    benchTrayOpen: false,
+    benchTrayPickId: null,
     benchDiagId: null,
     benchDiagLabel: null,
     benchSnip: false,
@@ -139,7 +141,17 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     // Placing the bird in the bowl is a real button with its own label.
     const place = planGuide(facts({ step: 6, benchPhase: 'weigh', benchWeighLabel: 'Place Crumb in the bowl' }));
     expect(place?.target).toEqual({ kind: 'benchWeigh', label: 'Place Crumb in the bowl' });
-    // Diagnosis: ring the matching Stringfoot card and say so in the step card.
+    // Tray Magnifier first: open it, then tap the dropping card that matches the tray sample.
+    const trayOpen = planGuide(facts({ step: 6, benchPhase: 'inspect', benchTrayOpen: true, benchDiagId: 'stringfoot', benchDiagLabel: '🧵 Stringfoot' }));
+    expect(trayOpen?.target).toEqual({ kind: 'benchTrayOpen' });
+    expect(trayOpen?.action).toContain('Tray Magnifier');
+    const trayPick = planGuide(facts({ step: 6, benchPhase: 'inspect', benchTrayPickId: 'healthy_firm', benchDiagId: 'stringfoot', benchDiagLabel: '🧵 Stringfoot' }));
+    expect(trayPick?.target).toEqual({ kind: 'benchTrayPick', dropTypeId: 'healthy_firm' });
+    expect(trayPick?.action).toContain('matches the tray sample');
+    // Tray guidance belongs to step 6 only: other steps fall through to the diagnosis card or sheet.
+    const trayLater = planGuide(facts({ step: 5, benchPhase: 'inspect', benchTrayOpen: true }));
+    expect(target(trayLater)).toBe('benchSheet');
+    // Matched (or skipped): the matching Stringfoot card is next.
     const diag = planGuide(facts({ step: 6, benchPhase: 'inspect', benchDiagId: 'stringfoot', benchDiagLabel: '🧵 Stringfoot' }));
     expect(diag?.target).toEqual({ kind: 'benchDiag', ailmentId: 'stringfoot', label: '🧵 Stringfoot' });
     expect(diag?.action).toContain('Stringfoot');
@@ -265,6 +277,8 @@ describe('guidePlanner: strict First Play Guide targets', () => {
       planGuide(facts({ step: 3, modal: 'scout', scoutHasStart: true, scoutBaitAvailable: true, scoutZoneChosen: true })),
       planGuide(facts({ step: 3, modal: 'scout', scoutHasStart: true, scoutZoneChosen: true, scoutBaitChosen: true })),
       planGuide(facts({ step: 5, benchPhase: 'weigh', benchWeighLabel: 'TARE → 0 g' })),
+      planGuide(facts({ step: 6, benchPhase: 'inspect', benchTrayOpen: true })),
+      planGuide(facts({ step: 6, benchPhase: 'inspect', benchTrayPickId: 'healthy_firm' })),
       planGuide(facts({ step: 6, benchPhase: 'inspect', benchDiagId: 'stringfoot', benchDiagLabel: '🧵 Stringfoot' })),
       planGuide(facts({ step: 6, benchPhase: 'treat', benchSnip: true })),
       planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteBuyLabel: 'Buy · 35 RP' })),

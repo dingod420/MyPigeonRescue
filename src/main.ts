@@ -2664,6 +2664,8 @@ function boot(ctx: BootContext): void {
     // Care Bench sheet: which screen is open, and what does the guide bird's case need?
     let benchPhase: GuideBenchPhase | null = null;
     let benchWeighLabel: string | null = null;
+    let benchTrayOpen = false;
+    let benchTrayPickId: string | null = null;
     let benchDiagId: string | null = null;
     let benchDiagLabel: string | null = null;
     let benchSnip = false;
@@ -2689,6 +2691,15 @@ function boot(ctx: BootContext): void {
           const a = AILMENTS[benchBird.ailment];
           benchDiagId = diagId;
           benchDiagLabel = `${a.emoji} ${a.name}`;
+        }
+        // Tray Magnifier on the inspect screen (v1.45): the guide opens it, then picks the card
+        // that matches the tray sample, before the diagnosis card.
+        if (benchPhase === 'inspect') {
+          benchTrayOpen = !!benchRoot.querySelector('[data-tray-open]:not([disabled])');
+          if (!benchTrayOpen) {
+            const trayType = store.traySampleTypeForBird(benchBird.id);
+            if (benchRoot.querySelector(`[data-tray-pick="${trayType}"]:not([disabled])`)) benchTrayPickId = trayType;
+          }
         }
         // Support screen: a wild rescue still needs its Mite Mist. Read the shelf controls so the
         // guide can point at the Buy button while the bottle is empty, then at the bottle itself.
@@ -2761,6 +2772,8 @@ function boot(ctx: BootContext): void {
       drawWheel: modal === 'draw' && !!modalRoot.querySelector('[data-wheel-spin]:not([disabled])'),
       benchPhase,
       benchWeighLabel,
+      benchTrayOpen,
+      benchTrayPickId,
       benchDiagId,
       benchDiagLabel,
       benchSnip,
@@ -2879,6 +2892,16 @@ function boot(ctx: BootContext): void {
       }
       case 'benchDiag': {
         const frame = fromBench(`[data-diag="${t.ailmentId}"]`);
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
+      case 'benchTrayOpen': {
+        // Ring the Tray Magnifier button under the tray sample; the bubble sits above the sheet.
+        const frame = fromBench('[data-tray-open]:not([disabled])');
+        return frame ? { ...frame, preferAbove: true } : null;
+      }
+      case 'benchTrayPick': {
+        // Ring the dropping card that matches the tray sample inside the compare strip.
+        const frame = fromBench(`[data-tray-pick="${t.dropTypeId}"]:not([disabled])`);
         return frame ? { ...frame, preferAbove: true } : null;
       }
       case 'benchSnip': {
