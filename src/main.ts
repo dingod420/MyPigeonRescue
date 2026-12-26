@@ -1641,8 +1641,19 @@ function boot(ctx: BootContext): void {
     modals.showLevelUpGift(store.state.level, store.state.levelGiftsDue);
   }
 
-  /** Show the next queued reward once the screen is free: draws first, then level-up gifts, then tips. */
+  // ---- v1.46: first-launch tutorial choice ----------------------------------------------
+  /** New player: ask "play or skip the tutorial" once, before any other popup or guide step. */
+  function maybeShowWelcome(): boolean {
+    if (store.state.tutorialChoice !== 'unset') return false;
+    if (modals.isOpen() || drawShowing || levelGiftShowing || releaseAnimating || benchFlow || feggGame || captureState) return false;
+    audio.play('page');
+    modals.openWelcome();
+    return true;
+  }
+
+  /** Show the next queued reward once the screen is free: welcome choice first, then draws, gifts and tips. */
   function pumpModalQueues(): void {
+    if (maybeShowWelcome()) return;
     maybeShowDraw();
     maybeShowLevelGift();
     maybeShowBreadTip();

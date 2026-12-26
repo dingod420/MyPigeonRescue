@@ -190,6 +190,7 @@ export function createInitialState(nowMs: number): SaveState {
     freeWindowCutVouchers: 1,
     speedUps: BALANCE.SPEED_UP.starter,
     onboardingStep: 0,
+    tutorialChoice: 'unset',
     carrierTier: 1,
     room2Unlocked: false,
     aviaryUnlocked: false,

@@ -412,6 +412,8 @@ export function normalizeState(raw: Record<string, any>, nowMs: number = Date.no
   };
   out.freeWindowCutVouchers = Math.max(0, Math.floor(Number(out.freeWindowCutVouchers ?? 0)));
   out.onboardingStep = Math.max(0, Math.min(10, Math.floor(Number(out.onboardingStep ?? 10))));
+  // v1.46: first-launch tutorial choice. Older saves (no field) already know the guide, so no welcome prompt.
+  out.tutorialChoice = out.tutorialChoice === 'unset' || out.tutorialChoice === 'play' || out.tutorialChoice === 'skip' ? out.tutorialChoice : 'play';
 
   // Avoid ID collisions when loading older saves that lack nextId.
   const maxId = out.birds.reduce((m: number, b: any) => {

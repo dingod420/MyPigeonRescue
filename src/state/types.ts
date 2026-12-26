@@ -3,6 +3,9 @@ import type { MedId } from '../data/meds';
 /** v1.32: real-world calendar season used by Seasonal loft decor (from the device's local date). */
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
+/** v1.46: first-launch tutorial choice. 'unset' = the welcome card still has to ask. */
+export type TutorialChoice = 'unset' | 'play' | 'skip';
+
 // Shared data contracts for My Pigeon Rescue.
 // Wave 1 fields are live. Wave 2/3 enum members and rooms exist so saves migrate forward safely.
 
@@ -454,6 +457,7 @@ export interface SaveState {
   freeWindowCutVouchers: number; // Starts at 1
   speedUps: number; // v1.43: ⏩ Speed Ups owned; one takes 1 min off a recovery or DNA test wait (ends it if under 1 min is left)
   onboardingStep: number; // First Play Guide step 0..9 (see src/data/firstPlayGuide.ts); 10=Done
+  tutorialChoice: TutorialChoice; // v1.46: welcome choice on first launch ('unset' = ask; 'play' / 'skip' saved at once)
   carrierTier: 1 | 2 | 3;
   room2Unlocked: boolean;
   aviaryUnlocked: boolean; // Wave 3 flag (default false)

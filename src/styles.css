@@ -3151,3 +3151,14 @@ body.reduced-motion .tut-ring,
 body.reduced-motion .tut-point,
 body.reduced-motion .tut-bubble.nudge { animation: none !important; }
 body.reduced-motion .tut-bar i { transition: none !important; }
+
+/* =====================================================================================
+   v1.46 Welcome card: first-launch tutorial choice (Play or Skip)
+   ===================================================================================== */
+.modal-panel.modal-welcome { max-width: 460px; padding: 16px 16px calc(var(--safe-bottom) + 18px); }
+.welcome-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.welcome-art { font-size: 52px; line-height: 1; filter: drop-shadow(0 3px 0 rgba(43, 33, 41, 0.18)); }
+.welcome-card h2 { font-size: 22px; font-weight: 700; line-height: 1.15; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.55); }
+.welcome-copy { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.45; }
+.welcome-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 4px; }
+.welcome-note { font-size: 11.5px; font-weight: 700; color: var(--ink-faint); line-height: 1.4; }

@@ -29,7 +29,7 @@ import { barHtml, birdPortrait, esc, foodEmoji, foodShort, itemBlurb, itemEmoji,
 import { epicWheel, landingAngle, legendaryWheel, spinProgress, wheelFaceSvg, WHEEL_POINTER_SVG } from './spinWheel';
 
 export type ModalKind =
-  | 'none' | 'store' | 'roster' | 'album' | 'trophies' | 'bird' | 'roomPicker' | 'weather' | 'outbreak' | 'guide' | 'firstGuide' | 'settings' | 'scout' | 'bait' | 'release' | 'adopt' | 'adoptThanks' | 'draw' | 'levelGift' | 'daily' | 'breadTip';
+  | 'none' | 'welcome' | 'store' | 'roster' | 'album' | 'trophies' | 'bird' | 'roomPicker' | 'weather' | 'outbreak' | 'guide' | 'firstGuide' | 'settings' | 'scout' | 'bait' | 'release' | 'adopt' | 'adoptThanks' | 'draw' | 'levelGift' | 'daily' | 'breadTip';
 
 /** v1.21: data shown on the adoption thank-you card (the bird in its new home). */
 export interface AdoptThanks {
@@ -121,7 +121,7 @@ export class Modals {
     this.actions = actions;
     this.container.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
-      if (t.classList.contains('modal-backdrop') && this.kind !== 'draw' && this.kind !== 'levelGift' && this.kind !== 'breadTip' && this.kind !== 'bait') this.close();
+      if (t.classList.contains('modal-backdrop') && this.kind !== 'draw' && this.kind !== 'levelGift' && this.kind !== 'breadTip' && this.kind !== 'bait' && this.kind !== 'welcome') this.close();
     });
   }
 
@@ -182,6 +182,7 @@ export class Modals {
 
   private rerender(): void {
     switch (this.kind) {
+      case 'welcome': this.renderWelcome(); break;
       case 'store': this.renderStore(); break;
       case 'roster': this.renderRoster(); break;
       case 'album': this.renderAlbum(); break;
@@ -1669,12 +1670,49 @@ export class Modals {
     this.rerender();
   }
 
+  /** v1.46: first-launch card — play the First Play Guide or skip it. No close button and no backdrop close. */
+  openWelcome(): void {
+    this.kind = 'welcome';
+    this.rerender();
+  }
+
+  private renderWelcome(): void {
+    const html = `
+      <div class="welcome-card">
+        <div class="welcome-art" aria-hidden="true">🐦</div>
+        <div class="modal-kicker">Your first rescue</div>
+        <h2>Welcome to My Pigeon Rescue!</h2>
+        <p class="welcome-copy">A wild pigeon needs your help. The <strong>First Play Guide</strong> walks you through your first rescue in 10 short steps, one glowing tap at a time.</p>
+        <p class="welcome-copy">Want to explore on your own first? Skip the guide. Your free Starter Kit still waits in the Toy Bin.</p>
+        <div class="welcome-actions">
+          <button type="button" class="btn btn-primary btn-big btn-full" data-welcome-play>🧭 Play the tutorial</button>
+          <button type="button" class="btn btn-secondary btn-big btn-full" data-welcome-skip>Skip the tutorial</button>
+        </div>
+        <p class="welcome-note">You can reopen the guide from 📖 Guide any time. Your progress saves by itself.</p>
+      </div>`;
+    this.paint(html, 'modal-welcome', false);
+    this.bind('[data-welcome-play]', () => {
+      const res = this.store.chooseTutorialPlay();
+      this.close();
+      this.actions.onSfx?.('click');
+      showToast(res.message ?? 'Tutorial on — follow the glowing steps.', 'good', '🧭');
+    });
+    this.bind('[data-welcome-skip]', () => {
+      const res = this.store.skipFirstPlayGuide();
+      this.close();
+      this.actions.onSfx?.('sparkle');
+      showToast(res.message ?? 'Tutorial skipped.', 'good', '🧭');
+    });
+  }
+
   private renderFirstGuide(): void {
     const cur = clampGuideStep(this.store.state.onboardingStep ?? FIRST_PLAY_GUIDE.length);
     const allDone = cur >= FIRST_PLAY_GUIDE.length;
+    // v1.46: a player who skipped from the welcome card never ran the steps — keep this page as a plain checklist.
+    const skipped = allDone && this.store.state.tutorialChoice === 'skip';
     const rows = FIRST_PLAY_GUIDE.map((g, i) => {
-      const done = i < cur;
-      const current = i === cur;
+      const done = !skipped && i < cur;
+      const current = !skipped && i === cur;
       return `<li class="fpg-step ${done ? 'done' : ''} ${current ? 'current' : ''}">
         <span class="fpg-dot">${done ? '✓' : g.icon}</span>
         <span class="fpg-text"><strong>${i + 1}. ${esc(g.title)}</strong><small>${esc(g.body)}</small></span>
@@ -1685,10 +1723,14 @@ export class Modals {
       <div class="modal-head"><div><div class="modal-kicker">Your first rescue, step by step</div><h2>🧭 First Play Guide</h2></div></div>
       <div class="modal-body">
         ${allDone
-          ? '<div class="status-box good"><strong>🎉 Guide complete!</strong><span>You built a room, rescued a bird and sent one home. Keep caring for your flock and grow the sanctuary at your own pace.</span></div>'
+          ? skipped
+            ? '<div class="status-box info"><strong>🧭 Tutorial skipped</strong><span>You chose to explore on your own. Open 🎨 Decorate → 🧸 Toy Bin to place your free Starter Kit, then tap 🚪 Go Scouting for your first rescue.</span></div>'
+            : '<div class="status-box good"><strong>🎉 Guide complete!</strong><span>You built a room, rescued a bird and sent one home. Keep caring for your flock and grow the sanctuary at your own pace.</span></div>'
           : `<div class="guide-intro">Step ${cur + 1} of ${FIRST_PLAY_GUIDE.length}. Follow the glowing guide on screen. Each step opens the next tap.</div>`}
         <ol class="fpg-list">${rows}</ol>
-        <div class="outbreak-hint">🧭 During the First Play Guide, only the highlighted control is active. After step 10, the whole sanctuary is yours. Your progress saves by itself.</div>
+        <div class="outbreak-hint">${skipped
+          ? '🧭 You skipped the guided tour. Use these steps as a checklist any time. Your progress saves by itself.'
+          : '🧭 During the First Play Guide, only the highlighted control is active. After step 10, the whole sanctuary is yours. Your progress saves by itself.'}</div>
         <button type="button" class="btn btn-primary btn-big btn-full" data-modal-close>Got it</button>
       </div>`;
     this.paint(html, 'modal-tall');

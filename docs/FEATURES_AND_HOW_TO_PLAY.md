@@ -21,7 +21,7 @@ It runs in a phone or computer browser, installs to the home screen as an app, a
 
 ### Your first rescue: the First Play Guide
 
-A guided tutorial walks you through your first loop, one step at a time. During each step the tutorial coach spotlights the control to use and blocks other taps, so you can follow along without guessing. While your first bird rests for its check-up, the timer never locks the screen: the coach shows a countdown card with a **⏩ Speed Up** button, so you can end the wait at once (you start with 5 Speed Ups; one Speed Up takes 1 minute off, and the guided wait is 45 seconds) or keep playing while the timer runs. After step 10 the whole sanctuary is yours. The first guide case also rests for just 45 seconds if you do not use a Speed Up, and popups such as the Bird of the Day banner and level-up gifts wait until the guide is done.
+On the first launch, a welcome card asks you to **Play the tutorial** or **Skip the tutorial**. Your choice saves at once, so the game never asks again on later launches. If you skip, the First Play Guide counts as done, the free Starter Kit still waits in Decorate → 🧸 Toy Bin, and the whole sanctuary is open right away. The First Play Guide page in 📖 Guide lists the steps as a checklist. If you play, a guided tutorial walks you through your first loop, one step at a time. During each step the tutorial coach spotlights the control to use and blocks other taps, so you can follow along without guessing. While your first bird rests for its check-up, the timer never locks the screen: the coach shows a countdown card with a **⏩ Speed Up** button, so you can end the wait at once (you start with 5 Speed Ups; one Speed Up takes 1 minute off, and the guided wait is 45 seconds) or keep playing while the timer runs. After step 10 the whole sanctuary is yours. The first guide case also rests for just 45 seconds if you do not use a Speed Up, and popups such as the Bird of the Day banner and level-up gifts wait until the guide is done.
 
 | Step | What to do |
 |---|---|
@@ -207,7 +207,7 @@ Open 📖 Guide from the dock. Cards unlock as you meet new birds and cases. It 
 
 ### Settings, saving and accessibility
 
-- **Save:** your sanctuary saves on this device automatically, with a backup copy. Settings → 💾 Save code & backup shows a save code you can copy, import or restore from a backup. The game talks to your local calendar day for daily resets.
+- **Save:** your tutorial choice saves the moment you tap it, and your sanctuary saves on this device automatically, with a backup copy. Settings → 💾 Save code & backup shows a save code you can copy, import or restore from a backup. The game talks to your local calendar day for daily resets.
 - **Offline app:** after the first load you can add My Pigeon Rescue to your home screen and play offline.
 - **Accounts:** the game is local save only for now. Facebook login and cloud save are planned for later and stay off until then.
 - **Sound:** mute and volume sliders in Settings. Coos, chirps and jingles are short and soft, never loud loops. Sound starts on your first tap.

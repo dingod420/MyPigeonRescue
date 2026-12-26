@@ -1267,6 +1267,31 @@ export class Store {
     }
   }
 
+  /**
+   * v1.46: first-launch welcome choice — play the First Play Guide (step 0). Saves at once so a
+   * reload or relaunch goes straight back into the guide and never asks the question again.
+   */
+  chooseTutorialPlay(): ActionResult {
+    this.state.tutorialChoice = 'play';
+    this.saveNow();
+    this.emitChange('tutorialChoice');
+    return { ok: true, message: 'Tutorial on — follow the glowing steps.' };
+  }
+
+  /**
+   * v1.46: first-launch welcome choice — skip the First Play Guide. The guide is marked done
+   * (step 10) so the whole sanctuary opens at once; the free Starter Kit stays in the Toy Bin.
+   * Saves at once so a reload keeps the choice and every bit of progress.
+   */
+  skipFirstPlayGuide(): ActionResult {
+    this.state.tutorialChoice = 'skip';
+    this.state.onboardingStep = FIRST_PLAY_GUIDE_DONE;
+    this.state.tutorialStep = Math.max(this.state.tutorialStep ?? 0, FIRST_PLAY_GUIDE_DONE);
+    this.saveNow();
+    this.emitChange('onboarding');
+    return { ok: true, message: 'Tutorial skipped. Your free Starter Kit waits in Decorate → 🧸 Toy Bin.' };
+  }
+
   moveFurniture(uid: string, x: number, y: number, rotation: 0 | 90 | 180 | 270): ActionResult {
     const check = canMoveFurniture(this.state, this.state.activeRoomId, uid, x, y, rotation);
     if (!check.ok) return { ok: false, error: check.reason };
