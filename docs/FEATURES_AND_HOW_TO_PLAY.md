@@ -204,7 +204,7 @@ Open 📖 Guide from the dock. Cards unlock as you meet new birds and cases. It 
 - 🛡️ **Safety stance:** why the game never supports pigeon racing, free flying or event releases, and why those birds only appear as rescues.
 - ☎️ **When to call a rehabber:** what real birds need from a licensed wildlife rehabilitator or avian vet.
 - Pigeon anatomy, scouting and scatter tips, why not to feed bread, and the stylized droppings quick chart.
-- A card for each case, including the human-harm cards: **Blow-Dart Injuries** and **Painted Event-Release Pigeons**.
+- A card for each of the 22 cases: **open wounds and scrapes**, **coccidiosis**, **sour crop**, **internal worms** and **feather mites** each have their own card. Respiratory infection uses the **fluffed & tail-bobbing birds** card, and the cat-bite puncture emergency uses the **emergency** card. The human-harm cards (**Blow-Dart Injuries** and **Painted Event-Release Pigeons**) unlock on the first rescue of that kind.
 - Breed notes and safety notes. The stance line also shows on the Go Scouting screen before every trip.
 
 ### Settings, saving and accessibility
