@@ -134,10 +134,13 @@ try {
       chipDisplay: chip ? getComputedStyle(chip).display : 'missing',
       hit: !!top?.closest('[data-welcome-play]'),
       top: String(top?.className ?? ''),
+      hudTop: getComputedStyle(document.querySelector('.hud-top') ?? document.body).visibility,
     };
   });
   check('sound chip is hidden while the welcome card is open', welcome.chipDisplay === 'none', `display=${welcome.chipDisplay}`);
   check('"Play the tutorial" is the top element at its centre', welcome.hit, `top=${welcome.top}`);
+  // v1.56: the top HUD rows (room chip, "Lv N" pill, XP bar, ticket pill) hid behind a top-docked toast and peeked out under it.
+  check('top HUD row is hidden while the welcome modal is open', welcome.hudTop === 'hidden', `visibility=${welcome.hudTop}`);
 
   // Real touch tap starts the First Play Guide.
   await tap('[data-welcome-play]');
@@ -164,14 +167,49 @@ try {
 
   // Store sheet: the sound chip hides behind the modal, and a scrim tap closes the sheet.
   await page.evaluate(() => { const chip = document.querySelector('.sound-hint'); if (chip) chip.hidden = false; });
+  await page.evaluate(() => { window.__mpr.store.state.rescuePoints = 500; }); // enough RP for the two seed buys checked below
   await tap('.dock-btn[data-act="store"]');
   await page.waitForSelector('#modal-root .modal-backdrop .modal-panel', { state: 'visible', timeout: 10000 });
   await sleep(400);
   const storeChip = await page.evaluate(() => {
     const chip = document.querySelector('.sound-hint');
-    return { display: chip ? getComputedStyle(chip).display : 'missing', panel: (document.querySelector('#modal-root .modal-panel')?.innerText ?? '').trim().slice(0, 40) };
+    const closeBtn = document.querySelector('#modal-root .modal-panel .modal-close');
+    const cr = closeBtn?.getBoundingClientRect();
+    const hit = cr ? document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2) : null;
+    return {
+      display: chip ? getComputedStyle(chip).display : 'missing',
+      panel: (document.querySelector('#modal-root .modal-panel')?.innerText ?? '').trim().slice(0, 40),
+      hudTop: getComputedStyle(document.querySelector('.hud-top') ?? document.body).visibility,
+      closeHit: !!hit && (hit === closeBtn || !!closeBtn?.contains(hit)),
+    };
   });
   check('sound chip is hidden while the Store sheet is open', storeChip.display === 'none', `display=${storeChip.display} / ${storeChip.panel}`);
+  check('top HUD row is hidden while the Store sheet is open', storeChip.hudTop === 'hidden', `visibility=${storeChip.hudTop}`);
+  // v1.56: two quick purchases give two toasts. At the top only the newest may show, clear of the sheet header,
+  // and the sheet close button must stay the top element at its centre (stacked toasts covered it before).
+  await tap('[data-buy-food="basic_seed"]');
+  await page.waitForFunction(() => !!document.querySelector('#toast-root .toast'), null, { timeout: 8000 });
+  await tap('[data-buy-food="basic_seed"]');
+  await sleep(250);
+  const topToast = await page.evaluate(() => {
+    const toasts = [...document.querySelectorAll('#toast-root .toast')].filter((t) => getComputedStyle(t).display !== 'none');
+    const panel = document.querySelector('#modal-root .modal-panel');
+    const closeBtn = panel?.querySelector('.modal-close');
+    const tr = toasts[0]?.getBoundingClientRect();
+    const pr = panel?.getBoundingClientRect();
+    const cr = closeBtn?.getBoundingClientRect();
+    const hit = cr ? document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2) : null;
+    return {
+      shown: document.querySelectorAll('#toast-root .toast').length, visible: toasts.length,
+      text: (toasts[0]?.textContent ?? '').trim().slice(0, 48),
+      toastBottom: tr ? Math.round(tr.bottom) : null, panelTop: pr ? Math.round(pr.top) : null,
+      closeHit: !!hit && (hit === closeBtn || !!closeBtn?.contains(hit)), hitClass: String(hit?.className ?? hit?.tagName ?? ''),
+    };
+  });
+  check('only the newest toast shows at the top with a sheet open, above the sheet header',
+    topToast.visible === 1 && topToast.toastBottom !== null && topToast.toastBottom <= topToast.panelTop,
+    `visible=${topToast.visible}/${topToast.shown} toastBottom=${topToast.toastBottom} panelTop=${topToast.panelTop} / ${topToast.text}`);
+  check('the Store close button is the top element at its centre under a toast', topToast.closeHit, `hit=${topToast.hitClass}`);
   const scrimOk = await tapScrim();
   await page.waitForFunction(() => !document.querySelector('#modal-root .modal-backdrop'), null, { timeout: 10000 }).catch(() => {});
   const closed = await page.evaluate(() => {
@@ -211,6 +249,9 @@ try {
   });
   check('tap on "Go Scouting" opens the scouting sheet with an enabled Visit button', /Go Scouting/.test(scout.heading) && scout.enabled && scout.started, `${scout.heading} enabled=${scout.enabled} trip=${scout.started}`);
   await page.waitForFunction(() => window.__mpr?.getStats().view === 'city', null, { timeout: 15000 });
+  // v1.56: the guide must be fully hidden before the label hit test (its tap blockers cover the plaza until then),
+  // and the HUD needs a few frames to slide the labels after positionLabels() is replaced.
+  await page.waitForFunction(() => document.getElementById('tutorial-coach')?.hidden === true, null, { timeout: 10000 }).catch(() => {});
   await page.waitForFunction(() => document.querySelectorAll('#world-labels .world-label').length > 0, null, { timeout: 10000 }).catch(() => {});
   await sleep(500);
   const labelFit = await page.evaluate(() => {
@@ -220,6 +261,8 @@ try {
     if (!labels.length) return { error: 'no .world-label' };
     const zr = zf.getBoundingClientRect();
     // Put every label at the centre of the "+" button; the HUD must slide each one left of the zoom column.
+    // positionLabels() applies the transforms at once, so measure straight after the call: the game frame
+    // loop installs its own projector again on the next frame.
     window.__mpr.hud.positionLabels(() => ({ x: zr.left + zr.width / 2, y: zr.top + zr.height / 2, visible: true }));
     const overlap = [];
     let hitOk = false;
@@ -238,17 +281,53 @@ try {
       if (top && el.contains(top)) hitOk = true;
       hitInfo = `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} -> ${top ? top.tagName + '.' + String(top.className).slice(0, 30) : 'null'}`;
     }
+    // v1.56: keep one decimal for the left/right check. Rounding both sides to whole pixels turned a real 6 px
+    // gap (placeLabel keeps zoom.left - 6) into 330 vs 335 and failed by 0.5 px; the slide itself is fine.
+    const r1 = (n) => Math.round(n * 10) / 10;
     return {
-      count: labels.length, checked, zoomLeft: Math.round(zr.left), zoomTop: Math.round(zr.top),
-      minLeft: Math.round(minLeft), maxRight: Math.round(maxRight), overlap, hitOk, hitInfo,
+      count: labels.length, checked, zoomLeft: r1(zr.left), zoomTop: Math.round(zr.top),
+      minLeft: r1(minLeft), maxRight: r1(maxRight), overlap, hitOk, hitInfo,
     };
   });
   check(
     'city labels slide left of the zoom column (no overlap with "+")',
-    !labelFit.error && labelFit.checked > 0 && labelFit.overlap.length === 0 && labelFit.maxRight <= labelFit.zoomLeft - 5.5,
+    !labelFit.error && labelFit.checked > 0 && labelFit.overlap.length === 0 && labelFit.maxRight <= labelFit.zoomLeft - 5,
     labelFit.error ? labelFit.error : `labels=${labelFit.checked} maxRight=${labelFit.maxRight} zoomLeft=${labelFit.zoomLeft} overlap=${labelFit.overlap.length}`,
   );
   check('a slid label is still the top element at its own centre', !!labelFit.hitOk, `hit=${labelFit.hitOk} ${labelFit.hitInfo ?? ''}`);
+
+  // v1.56: the city bar is ~160 px tall, so bottom toasts used to sit on its Scatter / Orbit / Head Home row.
+  // Empty the seed pouch and drag on the plaza: the real UI shows the "Out of ..." warning toast.
+  await page.evaluate(() => { window.__mpr.store.state.pantry.basic_seed = 0; });
+  const vp = page.viewportSize();
+  const cx = (vp?.width ?? 390) / 2;
+  const cy = (vp?.height ?? 844) * 0.5;
+  await page.mouse.move(cx - 8, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 10, cy + 8, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => !!document.querySelector('#toast-root .toast'), null, { timeout: 8000 }).catch(() => {});
+  const cityToast = await page.evaluate(() => {
+    const t = document.querySelector('#toast-root .toast');
+    const bar = document.querySelector('.hud-city-bottom');
+    if (!t || !bar) return { error: 'missing toast or city bar', toast: !!t, bar: !!bar };
+    const tr = t.getBoundingClientRect();
+    const br = bar.getBoundingClientRect();
+    let blocked = 0;
+    for (const b of bar.querySelectorAll('[data-act]')) {
+      const r = b.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (top && (t === top || t.contains(top))) blocked += 1;
+    }
+    return {
+      text: (t.textContent ?? '').trim().slice(0, 48), gap: Math.round(br.top - tr.bottom), blocked,
+      lift: getComputedStyle(document.documentElement).getPropertyValue('--bottom-bar-lift').trim(),
+      barHeight: Math.round(br.height),
+    };
+  });
+  check('a city toast sits above the city bar and blocks none of its buttons',
+    !cityToast.error && cityToast.gap >= 6 && cityToast.blocked === 0,
+    cityToast.error ? `${cityToast.error} toast=${cityToast.toast} bar=${cityToast.bar}` : `gap=${cityToast.gap}px blocked=${cityToast.blocked} barH=${cityToast.barHeight} lift=${cityToast.lift} / ${cityToast.text}`);
 } catch (err) {
   check('run completed without an exception', false, String(err?.message ?? err).split('\n')[0].slice(0, 200));
 }

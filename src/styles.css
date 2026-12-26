@@ -92,7 +92,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .sound-hint {
   position: fixed;
   left: 50%;
-  bottom: calc(96px + var(--safe-bottom));
+  /* v1.56: keep the chip 10px above the bottom bar (same as toasts), so it clears the taller city bar too. */
+  bottom: calc(var(--safe-bottom) + var(--bottom-bar-lift, 86px) + 10px);
   transform: translateX(-50%);
   z-index: 40;
   min-height: 44px;
@@ -2538,15 +2539,17 @@ button, summary, [role="button"] { touch-action: manipulation; }
    ===================================================================================== */
 #toast-root {
   top: auto;
-  bottom: calc(var(--safe-bottom) + 106px);
+  /* v1.56: sit 10px above whatever bottom bar is showing (room dock, city bar or decor bar).
+     Hud.render() publishes the bar's reach as --bottom-bar-lift; 86px is the room dock fallback. */
+  bottom: calc(var(--safe-bottom) + var(--bottom-bar-lift, 86px) + 10px);
   flex-direction: column-reverse;
   justify-content: flex-end;
 }
 #toast-root .toast { animation: toast-in-up 0.22s ease-out; }
 #toast-root .toast-out { transform: translateY(6px); }
 @keyframes toast-in-up { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
-/* Keep the sound button and the bird inspect bar clear of notifications. */
-body:has(.sound-hint:not([hidden])) #toast-root { bottom: calc(var(--safe-bottom) + 150px); }
+/* Keep the sound button and the bird inspect bar clear of notifications. The chip is 44px tall and sits 10px above the bar. */
+body:has(.sound-hint:not([hidden])) #toast-root { bottom: calc(var(--safe-bottom) + var(--bottom-bar-lift, 86px) + 64px); }
 body:has(#inspect-bar:not([hidden])) #toast-root { bottom: calc(var(--safe-bottom) + 236px); }
 /* When a sheet is open, dock toasts at the very top so they never cover the sheet header or close button. */
 body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) #toast-root {
@@ -2557,6 +2560,12 @@ body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open)
 }
 body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) #toast-root .toast { animation: toast-in 0.22s ease-out; }
 body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) #toast-root .toast-out { transform: translateY(-6px); }
+/* v1.56: at the top only the newest toast shows, so a second toast never stacks down over the sheet header or close button.
+   Older toasts were shown first and time out first, so none can pop back in later. */
+body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) #toast-root .toast:not(:last-child) { display: none; }
+/* v1.56 (phone play test): with a sheet open, the top-docked toast sat on the "Lv N" pill, XP bar and ticket pill
+   and they peeked out under it. Hide the top HUD rows while a modal or sheet is open so no HUD text sticks out. */
+body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) .hud-top { visibility: hidden; }
 
 /* ===== v1.10 interaction batch: juicy taps, sound + motion, golden feather, carrier peek ===== */
 .juicy-pop:not(.world-label):not(.hud-room-chip):not(.pill) { animation: juicy-pop 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }

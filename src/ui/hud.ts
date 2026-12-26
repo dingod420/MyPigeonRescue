@@ -117,6 +117,9 @@ export class Hud {
     this.actions = actions;
     this.hudEl.addEventListener('click', (e) => this.onClick(e));
     this.labelEl.addEventListener('click', (e) => this.onLabelClick(e));
+    // v1.56: keep bottom toasts and the sound chip above the bottom bar when the window or viewport changes size.
+    window.addEventListener('resize', () => this.syncBottomBarLift());
+    window.addEventListener('orientationchange', () => this.syncBottomBarLift());
   }
 
   setContext(patch: Partial<HudContext>): void {
@@ -405,6 +408,7 @@ export class Hud {
       ? ''
       : `<div class="zoom-fabs" role="group" aria-label="Camera zoom"><button type="button" class="zoom-fab" data-act="zoomIn" aria-label="Zoom in" title="Zoom in">＋</button><button type="button" class="zoom-fab" data-act="zoomOut" aria-label="Zoom out" title="Zoom out">－</button></div>`;
     this.hudEl.innerHTML = `${topHtml}<div class="hud-substack">${eggBadgeHtml}${cooHtml}${eventsHtml}${comboHtml}${hintHtml}</div>${zoomHtml}${bottomHtml}`;
+    this.syncBottomBarLift();
     this.animateCounts(rpFrom, st.rescuePoints, tokFrom, st.goldenTokens);
   }
 
@@ -434,6 +438,17 @@ export class Hud {
       else { this.countRaf = 0; setText(toRp, toTok); }
     };
     this.countRaf = requestAnimationFrame(step);
+  }
+
+  /** v1.56: publish how far the bottom bar (dock, city bar or decor bar) reaches up from the viewport bottom.
+   *  CSS uses --bottom-bar-lift so bottom toasts and the sound chip sit above the bar, never over its buttons.
+   *  The city bar is about 160 px tall (more with a carrier strip), so a fixed offset covered its Scatter / Orbit / Head Home row. */
+  private syncBottomBarLift(): void {
+    const bar = this.hudEl.querySelector<HTMLElement>('.hud-dock, .hud-city-bottom, .hud-decor-bottom');
+    if (!bar) return;
+    const r = bar.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return; // bar hidden right now (bench, city close-up): keep the last value
+    document.documentElement.style.setProperty('--bottom-bar-lift', `${Math.max(0, Math.round(window.innerHeight - r.top))}px`);
   }
 
   setLabels(labels: HudLabel[]): void {

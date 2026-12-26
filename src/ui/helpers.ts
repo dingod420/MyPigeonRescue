@@ -57,7 +57,10 @@ export function itemBlurb(id: string): string {
 export function showToast(text: string, tone: 'info' | 'good' | 'warn' | 'bad' = 'info', icon = '💬', onClick?: () => void): void {
   const root = document.getElementById('toast-root');
   if (!root) return;
-  while (root.children.length >= 3) root.removeChild(root.firstElementChild!);
+  // v1.56: with a modal or sheet open, toasts dock at the top; keep only the newest one so they never
+  // stack down over the sheet header or its close button.
+  if (document.querySelector('.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open')) root.replaceChildren();
+  else while (root.children.length >= 3) root.removeChild(root.firstElementChild!);
   const el = document.createElement('button');
   el.type = 'button';
   el.className = `toast toast-${tone}`;
