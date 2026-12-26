@@ -2768,6 +2768,21 @@ function boot(ctx: BootContext): void {
       guideBird = { id: gBird.id, name: gBird.name, visible };
     }
 
+    // Step 8 (v1.48): when Release is still blocked by Health, the coach says why and points at the
+    // low bowl to refill instead of vanishing and leaving the bird card with no Release button.
+    let guideBirdRelease: GuideFacts['guideBirdRelease'] = null;
+    if (step === 8 && gBird) {
+      const rel = releaseEligibility(st, gBird.id);
+      guideBirdRelease = { ready: rel.eligible, healthBlocked: rel.reasons.includes('health'), healthPct: Math.round(gBird.health) };
+    }
+    const lowWater = room.bowls.find((b) => b.kind === 'water' && !b.flagged && b.fill < 0.15);
+    const lowSeed = room.bowls.find((b) => b.kind === 'seed' && !b.flagged && b.fill < 0.15);
+    let lowBowl: GuideFacts['lowBowl'] = null;
+    if (step === 8) {
+      if (lowWater && visibleLabel(`[data-label-id="bowl_${lowWater.id}"]`)) lowBowl = { kind: 'water', labelId: `bowl_${lowWater.id}` };
+      else if (lowSeed && visibleLabel(`[data-label-id="bowl_${lowSeed.id}"]`)) lowBowl = { kind: 'seed', labelId: `bowl_${lowSeed.id}` };
+    }
+
     // Recovery timer (step 7): remaining time and the total shown when the course started.
     let recovery: GuideFacts['recovery'] = null;
     if (step === 7 && gBird && gBird.treatmentStage > 0 && gBird.healCompleteAtMs != null) {
@@ -2810,6 +2825,8 @@ function boot(ctx: BootContext): void {
       benchLabelPresent,
       checkinLabelId,
       guideBird,
+      guideBirdRelease,
+      lowBowl,
       recovery,
     };
   }
@@ -2889,6 +2906,7 @@ function boot(ctx: BootContext): void {
       case 'headHomeButton': return fromEl(hudEl?.querySelector('[data-act="home"]'));
       case 'benchHotspot': return fromEl(labelEl?.querySelector('[data-label-id="hs_bench"]') ?? null, 8);
       case 'seedBowlLabel': return fromEl(labelEl?.querySelector(`[data-label-id="${t.labelId}"]`) ?? null, 8);
+      case 'bowlLabel': return fromEl(labelEl?.querySelector(`[data-label-id="${t.labelId}"]`) ?? null, 8);
       case 'cityBirdLabel': {
         // Put the step card above the label: below it would cover the pigeon the player must see.
         const frame = fromEl(labelEl?.querySelector(`[data-bird-id="${t.birdId}"]`) ?? null, 8);
@@ -2897,6 +2915,7 @@ function boot(ctx: BootContext): void {
       case 'checkinLabel': return fromEl(labelEl?.querySelector(`[data-label-id="${t.labelId}"]`) ?? null, 8);
       case 'inspectCardButton': return fromEl(inspectBarEl?.querySelector('[data-inspect-card]') ?? null);
       case 'birdReleaseButton': return fromModal('[data-release-start]');
+      case 'birdCardClose': return fromModal('[data-modal-close]');
       case 'releaseContinue': return fromModal('[data-release-next]');
       case 'releaseConfirm': return fromModal('[data-release-confirm]');
       case 'drawAction': {

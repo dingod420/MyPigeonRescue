@@ -6,6 +6,7 @@ import {
   adoptionEligibility,
   canMoveBirdToRoom,
   createNestForPair,
+  isHealthFull,
   isSanctuaryResident,
   ownSanctuaryResident,
   releaseBlockedMessage,
@@ -95,6 +96,36 @@ describe('releaseEligibility — all five release gates', () => {
     res = releaseEligibility(save3, bird3.id);
     expect(res.eligible).toBe(false);
     expect(res.reasons).toEqual(expect.arrayContaining(['health', 'treatment']));
+  });
+
+  it('Gate 2 (v1.48) — tiny Health dips that still read 100% never block release, adoption or the aviary', () => {
+    // Health drifts by fractions each tick: the card rounds it, so 99.5+ shows and counts as 100%.
+    expect(isHealthFull(100)).toBe(true);
+    expect(isHealthFull(99.6)).toBe(true);
+    expect(isHealthFull(99.5)).toBe(true);
+    expect(isHealthFull(99.49)).toBe(false);
+    expect(isHealthFull(99)).toBe(false);
+    const save = freshSave();
+    const bird = addEligible(save, { health: 99.6 });
+    expect(releaseEligibility(save, bird.id).eligible).toBe(true);
+    bird.health = 99.4;
+    expect(releaseEligibility(save, bird.id).reasons).toContain('health');
+    // Adoption and the aviary move share the same Health rule.
+    const save2 = freshSave();
+    const resident = addEligible(save2, { origin: 'banded_domestic', hasRescueLegBand: true, health: 99.6 });
+    expect(adoptionEligibility(save2, resident.id).eligible).toBe(true);
+    resident.health = 99.4;
+    expect(adoptionEligibility(save2, resident.id).reasons).toContain('health');
+    const save3 = freshSave();
+    save3.aviaryUnlocked = true;
+    save3.rooms.aviary_1.bowls = [
+      { id: 'av_seed', kind: 'seed', x: 2, y: 2, fill: 1, flagged: false, sanitizeStep: 0, isBath: false },
+      { id: 'av_water', kind: 'water', x: 3, y: 2, fill: 1, flagged: false, sanitizeStep: 0, isBath: false },
+    ];
+    const aviaryBird = addEligible(save3, { origin: 'banded_domestic', hasRescueLegBand: true, health: 99.6 });
+    expect(canMoveBirdToRoom(save3, aviaryBird.id, 'aviary_1').ok).toBe(true);
+    aviaryBird.health = 99.4;
+    expect(canMoveBirdToRoom(save3, aviaryBird.id, 'aviary_1').ok).toBe(false);
   });
 
   it('Gate 3 — blocks any permanent disability (droop, limp, stub toe, wobble)', () => {

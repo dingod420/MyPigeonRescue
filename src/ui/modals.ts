@@ -859,6 +859,15 @@ export class Modals {
     const now = this.store.now();
     const a = AILMENTS[bird.ailment];
     const eff = this.store.getEffectiveHappiness(bird);
+    const mood = this.store.getBirdMood(bird);
+    const moodBits: string[] = [];
+    if (mood.messCount > 0) moodBits.push(`${mood.messCount} mess${mood.messCount > 1 ? 'es' : ''} (−${Math.round(mood.messPenalty * 10) / 10})`);
+    if (mood.crowded) moodBits.push(`crowded (−${-mood.crowdOffset})`);
+    // v1.48: the card's Happiness number is the stored value that treats, scritches and pets raise.
+    // When the room lowers it (messes, crowding), this note shows the room mood and the fix.
+    const moodHtml = moodBits.length
+      ? `<div class="mood-note">🏠 Room mood: <strong>${Math.round(eff)}%</strong> — ${moodBits.join(', ')}. ${mood.messCount > 0 ? 'Sweep the floor' : 'Make more space'}${mood.messCount > 0 && mood.crowded ? ' and make more space' : ''} to clear the penalty.</div>`
+      : '';
     const quarantine = isQuarantined(bird) && bird.roomId !== 'city' && bird.roomId !== (bird.qRoomId ?? bird.homeRoomId ?? '');
     const roomHome: RoomZoneId = (bird.qRoomId ?? bird.homeRoomId ?? (bird.roomId === 'city' ? st.activeRoomId : (bird.roomId as RoomZoneId)));
     const inActiveRoom = bird.roomId === st.activeRoomId || ((bird.qRoomId ?? bird.homeRoomId) === st.activeRoomId && String(bird.roomId).startsWith('quarantine'));
@@ -1081,7 +1090,7 @@ export class Modals {
         <small class="muted center">${pair ? `Bonded pair: both fly free together. Both are 100% healthy wild ferals. Pays +${BALANCE.RP.wildRelease * 2} RP, +${BALANCE.XP.wildRelease * 2} XP and a reward draw.` : `Health 100%, no wraps, no active treatment, wild lineage${elig.highCare ? ' · High-Care bonus ready!' : ''}. Pays +${BALANCE.RP.wildRelease} RP, +${BALANCE.XP.wildRelease} XP and a reward draw.`}</small>`;
     } else {
       releaseHtml = `<div class="status-box info"><strong>🕊️ Release requirements</strong><span>${esc(releaseBlockedMessage(elig.reasons, { birdName: bird.name, mateName: elig.mateName }))}</span>
-        <span class="status-line">Needs: 100% Health, all wraps off, treatment finished, in a Rescue Room, not raising young, no permanent disability, and a ready mate for bonded birds.</span></div>`;
+        <span class="status-line">Needs: 100% Health, all wraps off, treatment finished, in a Rescue Room, not raising young, no permanent disability, and a ready mate for bonded birds. Happiness is not needed for release.</span></div>`;
     }
 
     // v1.34: original intake condition — why this bird first came into the sanctuary. It stays on the card after recovery.
@@ -1111,11 +1120,12 @@ export class Modals {
       </div>
       <div class="modal-body">
         <div class="stat-grid">
-          <div class="stat"><span>❤️ Health</span><strong>${Math.floor(bird.health)}%</strong>${barHtml(bird.health, 'bar-health')}</div>
-          <div class="stat"><span>💛 Happiness</span><strong>${Math.round(eff)}%</strong>${barHtml(eff, 'bar-happy')}</div>
+          <div class="stat"><span>❤️ Health</span><strong>${Math.round(bird.health)}%</strong>${barHtml(bird.health, 'bar-health')}</div>
+          <div class="stat"><span>💛 Happiness</span><strong>${Math.round(bird.happiness)}%</strong>${barHtml(bird.happiness, 'bar-happy')}</div>
           <div class="stat"><span>🤝 Trust</span><strong>${Math.round(bird.trust)}%</strong>${barHtml(bird.trust, 'bar-trust')}</div>
           <div class="stat"><span>⚖️ Weight</span><strong>${bird.weightGrams} g</strong><small>scale-set dosing</small></div>
         </div>
+        ${moodHtml}
         ${intakeHtml}
         ${statusHtml}${miteHtml}${lifeLine}${trayClueHtml}${parentLine}${bondLine}${sexHtml}
         ${bird.favFood || bird.favActivity ? `<div class="card-section fav-line">
@@ -1299,7 +1309,7 @@ export class Modals {
             : `${esc(bird.name)} is a wild feral with 100% Health, no wraps and no active treatment. The sky is calling!`}</p>
           <ul class="release-list">
             <li>+${xpBase} XP & +${rpBase} RP${mate ? ' (both birds)' : ''}</li>
-            <li>${highCare ? `High-Care release bonus: +${BALANCE.XP.highCareRelease} XP per high-care bird & better Legendary odds!` : 'Tip: raise Happiness to 75+ or Trust to 50+ for a High-Care bonus.'}</li>
+            <li>${highCare ? `High-Care release bonus: +${BALANCE.XP.highCareRelease} XP per high-care bird & better Legendary odds!` : 'Tip: raise Happiness to 75+ and Trust to 40+ for a High-Care bonus.'}</li>
             <li>Reward draws: Enrichment Draw (+ Legendary chance every 5th release)</li>
             <li>${mate ? 'The pair stays together in the wild and may visit the park as happy Alumni' : `${esc(bird.name)} may return to the park as a happy Alumni visitor`}</li>
           </ul>

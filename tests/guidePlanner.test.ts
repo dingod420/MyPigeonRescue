@@ -34,6 +34,8 @@ function facts(over: Partial<GuideFacts> = {}): GuideFacts {
     benchLabelPresent: false,
     checkinLabelId: null,
     guideBird: null,
+    guideBirdRelease: null,
+    lowBowl: null,
     recovery: null,
     ...over,
   };
@@ -241,6 +243,39 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     // Bird off screen or missing: fail open (the player can drag the camera or wait for it to walk in).
     expect(planGuide(facts({ step: 8, guideBird: { id: 'b1', name: 'Crumb', visible: false } }))).toBeNull();
     expect(planGuide(facts({ step: 8 }))).toBeNull();
+  });
+
+  it('step 8 (v1.48) explains a Health-blocked release and refills a low bowl instead of vanishing', () => {
+    const bird = { id: 'b1', name: 'Crumb', visible: true };
+    const blocked = { ready: false, healthBlocked: true, healthPct: 96 };
+    const lowBowl = { kind: 'water' as const, labelId: 'bowl_w1' };
+    // Card open, Release blocked by Health: ring the close button and name the fix.
+    const closeCard = planGuide(facts({ step: 8, modal: 'bird', guideBird: bird, guideBirdRelease: blocked, lowBowl }));
+    expect(closeCard?.target).toEqual({ kind: 'birdCardClose' });
+    expect(closeCard?.action).toContain('96%');
+    expect(closeCard?.action).toContain('Water Bowl');
+    // Card closed, low bowl on screen: point at the bowl label to refill it.
+    const refill = planGuide(facts({ step: 8, guideBird: bird, guideBirdRelease: blocked, lowBowl }));
+    expect(refill?.target).toEqual({ kind: 'bowlLabel', labelId: 'bowl_w1', bowl: 'water' });
+    expect(refill?.action).toContain('Water Bowl');
+    const refillSeed = planGuide(facts({ step: 8, guideBird: bird, guideBirdRelease: blocked, lowBowl: { kind: 'seed', labelId: 'bowl_s1' } }));
+    expect(refillSeed?.target).toEqual({ kind: 'bowlLabel', labelId: 'bowl_s1', bowl: 'seed' });
+    expect(refillSeed?.action).toContain('Seed Bowl');
+    // No bowl label on screen: the card still says what to fix.
+    const noBowl = planGuide(facts({ step: 8, modal: 'bird', guideBird: bird, guideBirdRelease: blocked }));
+    expect(noBowl?.target).toEqual({ kind: 'birdCardClose' });
+    expect(noBowl?.action).toContain('100%');
+    expect(planGuide(facts({ step: 8, guideBird: bird, guideBirdRelease: blocked }))).toBeNull();
+    // A ready bird ignores a low bowl: the normal release flow stays in charge.
+    const ready = { ready: true, healthBlocked: false, healthPct: 100 };
+    expect(target(planGuide(facts({ step: 8, guideBird: bird, guideBirdRelease: ready, lowBowl })))).toBe('guideBirdCanvas');
+    expect(target(planGuide(facts({ step: 8, modal: 'bird', guideBird: bird, guideBirdRelease: ready, lowBowl })))).toBe('birdReleaseButton');
+    expect(target(planGuide(facts({ step: 8, inspectOpen: true, guideBird: bird, guideBirdRelease: ready, lowBowl })))).toBe('inspectCardButton');
+    // Some other blocker (for example a bonded mate): the planner still asks for the Release button.
+    // Its DOM target is missing, so resolveTutorialFrame returns null and the coach fails open.
+    expect(target(planGuide(facts({ step: 8, modal: 'bird', guideBird: bird, guideBirdRelease: { ready: false, healthBlocked: false, healthPct: 100 } })))).toBe('birdReleaseButton');
+    // The refill hint belongs to step 8 only.
+    expect(planGuide(facts({ step: 7, guideBird: bird, guideBirdRelease: blocked, lowBowl }))).toBeNull();
   });
 
   it('step 9 focuses the draw action and fails open for anything unexpected', () => {

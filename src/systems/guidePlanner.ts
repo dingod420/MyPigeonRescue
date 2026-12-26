@@ -29,6 +29,8 @@ export type GuideTarget =
   | { kind: 'decorCanvas' }
   | { kind: 'doneButton' }
   | { kind: 'seedBowlLabel'; labelId: string }
+  /** v1.48: a low Water or Seed Bowl label that the step 8 release fix points at. */
+  | { kind: 'bowlLabel'; labelId: string; bowl: 'water' | 'seed' }
   | { kind: 'scoutButton' }
   | { kind: 'scoutZone'; zoneId: string }
   | { kind: 'scoutBait'; foodId: string }
@@ -50,6 +52,8 @@ export type GuideTarget =
   | { kind: 'guideBirdCanvas'; birdId: string }
   | { kind: 'inspectCardButton' }
   | { kind: 'birdReleaseButton' }
+  /** v1.48: the bird card's close button, when Release is blocked by Health. */
+  | { kind: 'birdCardClose' }
   | { kind: 'releaseContinue' }
   | { kind: 'releaseConfirm' }
   | { kind: 'drawAction' };
@@ -101,6 +105,10 @@ export interface GuideFacts {
   benchLabelPresent: boolean;
   checkinLabelId: string | null;
   guideBird: { id: string; name: string; visible: boolean } | null;
+  /** Step 8 (v1.48): the guide bird's release check, so a Health block gets a hint, not a silent coach. */
+  guideBirdRelease: { ready: boolean; healthBlocked: boolean; healthPct: number } | null;
+  /** Step 8 (v1.48): a low Water or Seed Bowl with a visible label, when Health blocks the release. */
+  lowBowl: { kind: 'water' | 'seed'; labelId: string } | null;
   /** Step 7 wait: time left, total time, and Speed Ups owned (one ends the wait at once). */
   recovery: { remainingMs: number; totalMs: number; speedUps: number } | null;
 }
@@ -124,6 +132,7 @@ function targetKey(t: GuideTarget): string {
   switch (t.kind) {
     case 'binPlace': return `binPlace:${t.itemId}`;
     case 'seedBowlLabel': return `seedBowlLabel:${t.labelId}`;
+    case 'bowlLabel': return `bowlLabel:${t.labelId}`;
     case 'scoutZone': return `scoutZone:${t.zoneId}`;
     case 'scoutBait': return `scoutBait:${t.foodId}`;
     case 'benchWeigh': return `benchWeigh:${t.label}`;
@@ -174,7 +183,21 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
     return plan({ kind: 'scoutVisit' }, 'Tap Visit Park Plaza.');
   }
   if (f.modal === 'bird') {
-    if (step === 8) return plan({ kind: 'birdReleaseButton' }, 'Tap the 🕊️ Release button on the bird card.');
+    if (step === 8) {
+      // v1.48: a Health block (for example Health slipped below 100% after an empty bowl) must not
+      // leave the player on a card with no Release button and no coach. Name the fix and close the card;
+      // the room coach then points at the low bowl. Other blockers fail open (no modal trap).
+      if (f.guideBirdRelease?.healthBlocked) {
+        const bowl = f.lowBowl ? (f.lowBowl.kind === 'water' ? 'Water Bowl' : 'Seed Bowl') : null;
+        return plan(
+          { kind: 'birdCardClose' },
+          bowl
+            ? `Health is ${f.guideBirdRelease.healthPct}% — close this card, then refill the ${bowl}.`
+            : 'Health must be 100% before release. Close this card and check the bowls.',
+        );
+      }
+      return plan({ kind: 'birdReleaseButton' }, 'Tap the 🕊️ Release button on the bird card.');
+    }
     return null;
   }
   if (f.modal === 'release') {
@@ -310,6 +333,16 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
     }
     case 8: {
       if (f.view !== 'room') return null;
+      // v1.48: Health below 100% blocks the Release button. Refill the low bowl first; the guided
+      // bird is back at 100% Health as soon as both bowls are clean, then the release flow resumes.
+      // No bowl label on screen: fail open (never loop the card), so the player can refill by hand.
+      if (f.guideBirdRelease?.healthBlocked) {
+        if (!f.lowBowl) return null;
+        return plan(
+          { kind: 'bowlLabel', labelId: f.lowBowl.labelId, bowl: f.lowBowl.kind },
+          f.lowBowl.kind === 'water' ? 'Tap the Water Bowl label to refill it.' : 'Tap the Seed Bowl label to refill it.',
+        );
+      }
       if (f.inspectOpen) return plan({ kind: 'inspectCardButton' }, 'Tap 📋 Card to open your bird’s card.');
       if (f.guideBird && f.guideBird.visible) return plan({ kind: 'guideBirdCanvas', birdId: f.guideBird.id }, `Tap ${f.guideBird.name} to open the close-up.`);
       return null;

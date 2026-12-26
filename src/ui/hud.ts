@@ -6,7 +6,7 @@ import { FIRST_PLAY_GUIDE_DONE, clampGuideStep } from '../data/firstPlayGuide';
 import { cityZoneDef } from '../data/cityZones';
 import { WEATHER_LOOKS } from '../engine/weatherSystem';
 import { dayKey, formatDuration } from '../state/clock';
-import { isParentRaisingYoung, needsFinalCheck } from '../systems/genetics';
+import { isHealthFull, isParentRaisingYoung, needsFinalCheck } from '../systems/genetics';
 import { ACHIEVEMENT_DEFS, freeSpinBadgeLabel, freeSpinCount, freeSpinHint } from '../systems/draws';
 import type { RoomEventChip } from '../state/types';
 import type { Store } from '../state/store';
@@ -178,7 +178,7 @@ export class Hud {
     const releasable = st.birds.find(
       (b) =>
         (b.roomId === 'room_1' || b.roomId === 'room_2') &&
-        b.health >= 100 &&
+        isHealthFull(b.health) &&
         b.ailment === 'none' &&
         b.treatmentStage === 0 &&
         b.lifeStage === 'adult' &&

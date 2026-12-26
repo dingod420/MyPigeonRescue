@@ -250,6 +250,18 @@ export interface StartRecoveryResult extends ActionResult {
 /** v1.43: what one Speed Up can end at once. */
 export type SpeedUpTarget = { kind: 'birdRecovery' | 'birdDna'; birdId: string };
 
+/** v1.48: room-wide mood that adjusts every bird's Happiness (messes + crowding). */
+export interface RoomMood {
+  count: number;
+  cap: number;
+  crowded: boolean;
+  crowdOffset: number;
+  messPenalty: number;
+  /** Floor messes in the room. The bird card names this count next to the penalty. */
+  messCount: number;
+  raisingYoung: boolean;
+}
+
 export class Store {
   state: SaveState;
   storage?: SaveStorage;
@@ -780,19 +792,13 @@ export class Store {
     return BALANCE.CARRIER_CAPACITY[this.state.carrierTier];
   }
 
-  getRoomMood(roomId: RoomZoneId = this.state.activeRoomId): {
-    count: number;
-    cap: number;
-    crowded: boolean;
-    crowdOffset: number;
-    messPenalty: number;
-    raisingYoung: boolean;
-  } {
+  getRoomMood(roomId: RoomZoneId = this.state.activeRoomId): RoomMood {
     const room = this.state.rooms[roomId];
     const count = roomBirdCount(this.state, roomId);
     const cap = roomCapacity(this.state, roomId);
     const crowded = count > cap;
-    const messPenalty = room ? room.messes.length * BALANCE.NEEDS.messHappinessPenalty : 0;
+    const messCount = room ? room.messes.length : 0;
+    const messPenalty = messCount * BALANCE.NEEDS.messHappinessPenalty;
     const raisingYoung = room ? room.nests.some((n) => n.eggState === 'squab' || n.eggState === 'fledgling') : false;
     return {
       count,
@@ -800,13 +806,23 @@ export class Store {
       crowded,
       crowdOffset: crowded ? BALANCE.NEEDS.crowdedHappinessOffset : 0,
       messPenalty,
+      messCount,
       raisingYoung,
     };
   }
 
+  /** Room whose mood applies to this bird's Happiness (a quarantined bird uses its home room). */
+  private birdMoodRoom(bird: Pigeon): RoomZoneId {
+    return bird.roomId === 'city' ? this.state.activeRoomId : isQuarantined(bird) ? bird.qRoomId ?? bird.homeRoomId ?? this.state.activeRoomId : (bird.roomId as RoomZoneId);
+  }
+
+  /** v1.48: the room mood that lowers this bird's Happiness. The bird card shows the same breakdown. */
+  getBirdMood(bird: Pigeon): RoomMood {
+    return this.getRoomMood(this.birdMoodRoom(bird));
+  }
+
   getEffectiveHappiness(bird: Pigeon): number {
-    const home = bird.roomId === 'city' ? this.state.activeRoomId : isQuarantined(bird) ? bird.qRoomId ?? bird.homeRoomId ?? this.state.activeRoomId : (bird.roomId as RoomZoneId);
-    const mood = this.getRoomMood(home);
+    const mood = this.getBirdMood(bird);
     return clamp(bird.happiness + mood.crowdOffset - mood.messPenalty, 0, 100);
   }
 
@@ -1686,7 +1702,11 @@ export class Store {
     if (favorite) bird.favFoodDiscovered = true;
     const happinessGain = tm.happinessGain;
     const trustGain = tm.trustGain;
+    const beforeHappy = bird.happiness;
     bird.happiness = clamp(bird.happiness + happinessGain, 0, 100);
+    // v1.48: what the treat really added. Stored Happiness caps at 100, while the card used to show
+    // only the room-adjusted value, so a full bird in a messy room looked stuck (for example 92%).
+    const happyApplied = Math.round(bird.happiness - beforeHappy);
     bird.trust = clamp(bird.trust + trustGain, 0, 100);
     bird.lastTreatDay = dayKey(treatNowMs);
     bird.lastTreatAtMs = treatNowMs;
@@ -1716,7 +1736,18 @@ export class Store {
     const reward = this.grantTaskReward(BALANCE.XP.treat, 0);
     const combo = this.bumpCombo(treatNowMs);
     this.albumMilestone(bird, 'treat', treatNowMs);
-    this.toast(`${bird.name} loved the ${FOODS[food].shortName}! +${happinessGain} Happiness, +${trustGain} Trust.${perkMsg}${newlyDiscovered ? ` Discovery: ${bird.name} loves ${FOODS[food].name}!` : ''}${tm.repeat ? ' Snack size: they just ate.' : ''}${taskRewardNote(reward)}`, 'good', favorite ? '💖' : '🌾');
+    // v1.48: a full bird in a messy or crowded room gets a plain note that names the room mood and the fix.
+    const happyMsg = happyApplied > 0 ? `+${happyApplied} Happiness` : 'Happiness is already full (100%)';
+    let moodNote = '';
+    const mood = this.getBirdMood(bird);
+    const effAfter = this.getEffectiveHappiness(bird);
+    if (bird.happiness >= 99.5 && effAfter + 0.5 < bird.happiness && (mood.messPenalty > 0 || mood.crowded)) {
+      const causes: string[] = [];
+      if (mood.messCount > 0) causes.push(`${mood.messCount} mess${mood.messCount > 1 ? 'es' : ''}`);
+      if (mood.crowded) causes.push('a crowded room');
+      moodNote = ` Room mood is ${Math.round(effAfter)}% (${causes.join(' + ')}) — clean up or make space to raise it.`;
+    }
+    this.toast(`${bird.name} loved the ${FOODS[food].shortName}! ${happyMsg}, +${trustGain} Trust.${moodNote}${perkMsg}${newlyDiscovered ? ` Discovery: ${bird.name} loves ${FOODS[food].name}!` : ''}${tm.repeat ? ' Snack size: they just ate.' : ''}${taskRewardNote(reward)}`, 'good', favorite ? '💖' : '🌾');
     if (combo) this.toast(`Combo ×${combo.count} — ${combo.label} +${combo.rp} RP!`, 'good', combo.icon);
     this.fx('happyDance', { birdId, attitude: bird.attitude });
     this.emitChange('treat');
@@ -3593,6 +3624,10 @@ export class Store {
 
   private tickNeeds(dt: number, nowMs: number): boolean {
     let changed = false;
+    // v1.48: during the First Play Guide the guided first rescue is a safe sandbox. The tour never
+    // teaches bowl refills, so an empty bowl must not pull the guide bird's Health below 100% and
+    // stall the release step. With both bowls clean, its Health is full again at once.
+    const guideSafe = clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) < FIRST_PLAY_GUIDE_DONE;
     const roomIds: RoomZoneId[] = ['room_1'];
     if (this.state.room2Unlocked) roomIds.push('room_2');
     if (this.state.aviaryUnlocked) roomIds.push('aviary_1');
@@ -3663,10 +3698,11 @@ export class Store {
         if (favItem && (favItem.def.hideout || favItem.def.bath)) happyRate += 0.1;
         bird.happiness = clamp(bird.happiness + (happyRate * dt) / 60, 0, 100);
         // Health: steady when basic needs are met, gentle decline when bowls are missing/empty.
+        // The guided first patient is exempt while the First Play Guide runs (see guideSafe above).
         if (!cleanWater || !cleanSeed) {
-          bird.health = clamp(bird.health - (0.2 * dt) / 60, 20, 100);
+          if (!(guideSafe && bird.careRewarded)) bird.health = clamp(bird.health - (0.2 * dt) / 60, 20, 100);
         } else if (bird.ailment === 'none' && bird.treatmentStage === 0) {
-          bird.health = clamp(bird.health + (0.9 * dt) / 60, 0, 100);
+          bird.health = guideSafe && bird.careRewarded ? 100 : clamp(bird.health + (0.9 * dt) / 60, 0, 100);
         }
       }
 

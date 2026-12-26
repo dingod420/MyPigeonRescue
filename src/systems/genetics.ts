@@ -561,6 +561,15 @@ export interface MoveCheck {
   targetRoomId: RoomZoneId;
 }
 
+/**
+ * v1.48: Health counts as full when it rounds to 100%. Health drifts by tiny fractions each tick
+ * (for example the moment a bowl runs low), so a raw `health >= 100` check hid the Release button
+ * while the bird card showed 99%. Release, adoption, the aviary and the HUD hint share this rule.
+ */
+export function isHealthFull(health: number): boolean {
+  return Math.round(health) >= 100;
+}
+
 export function canMoveBirdToRoom(save: SaveState, birdId: string, targetRoomId: RoomZoneId): MoveCheck {
   const bird = save.birds.find((b) => b.id === birdId);
   const base: MoveCheck = { ok: false, needsMateConfirm: false, targetRoomId };
@@ -572,7 +581,7 @@ export function canMoveBirdToRoom(save: SaveState, birdId: string, targetRoomId:
     // Wave 3: the aviary is a sunny retirement home for healthy grown-up sanctuary residents.
     if (!save.aviaryUnlocked) return { ...base, reason: 'The Outdoor Aviary is not unlocked yet.' };
     if (bird.lifeStage !== 'adult') return { ...base, reason: `${bird.name} must be a grown adult to move into the aviary.` };
-    if (bird.health < 100 || bird.ailment !== 'none' || bird.healCompleteAtMs != null || bird.treatmentStage > 0 || bird.wrapStyleId != null) {
+    if (!isHealthFull(bird.health) || bird.ailment !== 'none' || bird.healCompleteAtMs != null || bird.treatmentStage > 0 || bird.wrapStyleId != null) {
       return { ...base, reason: `${bird.name} must be healthy and finish all treatment before moving into the aviary.` };
     }
   }
@@ -674,7 +683,7 @@ function coreReleaseReasons(save: SaveState, bird: Pigeon): ReleaseGateReason[] 
   if (bird.lifeStage !== 'adult') reasons.push('not_adult');
   const inRescueRoom = bird.roomId === 'room_1' || bird.roomId === 'room_2';
   if (!inRescueRoom || bird.pendingTriage) reasons.push('not_in_room');
-  if (bird.health < 100 || bird.ailment !== 'none' || bird.healCompleteAtMs != null) reasons.push('health');
+  if (!isHealthFull(bird.health) || bird.ailment !== 'none' || bird.healCompleteAtMs != null) reasons.push('health');
   if (bird.treatmentStage > 0 || bird.pendingTriage) reasons.push('treatment');
   if (bird.wrapStyleId != null) reasons.push('wraps');
   // Gate 3: no permanent disability
@@ -782,7 +791,7 @@ export function adoptionEligibility(save: SaveState, birdId: string): AdoptionEl
   if (bird.lifeStage !== 'adult') reasons.push('not_adult');
   const inHome = bird.roomId === 'room_1' || bird.roomId === 'room_2' || bird.roomId === 'aviary_1';
   if (!inHome || bird.pendingTriage) reasons.push('not_in_room');
-  if (bird.health < 100 || bird.ailment !== 'none' || bird.healCompleteAtMs != null) reasons.push('health');
+  if (!isHealthFull(bird.health) || bird.ailment !== 'none' || bird.healCompleteAtMs != null) reasons.push('health');
   if (bird.treatmentStage > 0 || bird.pendingTriage) reasons.push('treatment');
   if (bird.wrapStyleId != null) reasons.push('wraps');
   if (bird.isContagious) reasons.push('contagious');
@@ -795,7 +804,7 @@ export function adoptionEligibility(save: SaveState, birdId: string): AdoptionEl
     bondedMateName = mate.name;
     const mateInHome = mate.roomId === 'room_1' || mate.roomId === 'room_2' || mate.roomId === 'aviary_1';
     const mateReady = mate.lifeStage === 'adult' && mateInHome && !mate.pendingTriage
-      && mate.health >= 100 && mate.ailment === 'none' && mate.healCompleteAtMs == null && mate.treatmentStage === 0
+      && isHealthFull(mate.health) && mate.ailment === 'none' && mate.healCompleteAtMs == null && mate.treatmentStage === 0
       && mate.wrapStyleId == null && !mate.isContagious && !isParentRaisingYoung(save, mate.id);
     // Both cards allow the pair when either bird is a Sanctuary Resident on its own.
     const mateIsResident = ownSanctuaryResident(mate) || ownSanctuaryResident(bird);
