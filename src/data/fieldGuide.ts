@@ -20,7 +20,7 @@ export const REHABBER_DISCLAIMER =
   'My Pigeon Rescue is a cozy game, not veterinary advice. For real birds: contact a licensed wildlife rehabilitator or an avian veterinarian for injuries, breathing trouble, suspected fractures, poisoning, or animal bites. Keep wildlife wild and wash your hands after contact.';
 
 export const BLEACH_WARNING =
-  'Never use bleach, harsh cleaners, scented aerosols, or fumes near birds. Birds have very sensitive airways. This game uses diluted white vinegar for messy spots, away from the birds.';
+  'Never use bleach, harsh cleaners, scented aerosols, or fumes near birds. Birds have very sensitive airways. In real life, clean away from birds with a species-safe cleaner, then rinse well.';
 
 /** v1.26: the game's safety stance on pigeon racing, free flying and event releases. */
 export const SAFETY_STANCE_LINE =
@@ -52,7 +52,7 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
     paragraphs: [
       SAFETY_STANCE_LINE + ' There is no racing, no free-flight training and no ceremony release to tap anywhere in the game.',
       'Racing carries pigeons far from home, often in bad weather. Birds get lost, exhausted, injured or killed on the way. A lost racer who reaches your city is a rescue case here: rest, care and a safe home, never training or a race entry.',
-      'Free flying lets domestic pigeons out to fly loose. Hawks, cars, power lines and storms can hurt them, and tame birds may not find their way back. Sanctuary birds in this game stay safe in screened rooms and roofed aviaries. Every cut window gets a safety mesh.',
+      'Free flying lets domestic pigeons out to fly loose. Hawks, cars, power lines and storms can hurt them, and tame birds may not find their way back. Sanctuary birds in this game stay safe in screened rooms and wire-mesh aviaries. Every cut window gets a safety mesh.',
       'Event releases use captive-bred pigeons and doves at weddings, funerals, memorials and shows. These birds were never taught to forage or watch for predators, so many starve, get hit or stay lost near people. In this game, event-released birds become permanent Sanctuary Residents.',
       'If you find a lost banded or racing pigeon in real life: do not chase it. Note the band, keep it safe in a quiet box with water, and contact a pigeon club, the owner or a local rescue.',
     ],
@@ -230,7 +230,7 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
     summary: 'Diluted white vinegar, clean water, and a real screen on every open window.',
     paragraphs: [
       'Birds have delicate respiratory systems. Bleach, harsh cleaners, scented sprays, candles, and overheated non-stick pans can kill them. Never use them around birds.',
-      'For messy spots, the game uses diluted white vinegar and water, applied away from the birds, then rinsed. Real coops need vet-approved or species-safe cleaning and thorough rinsing.',
+      'In real life, clean messy spots with diluted white vinegar and water, away from the birds, then rinse well. Real coops need vet-approved or species-safe cleaning and thorough rinsing. In the game, a vinegar spray cleans messy spots, and bowl cleaning has a rinse step.',
       'Every cut window tile in the game automatically gets a charcoal safety mesh screen. Real windows need sturdy screens too — a screened window keeps predators out, stops escapes, and lets sunbeams in.',
       'Wash hands between birds and isolate new or sick arrivals.',
     ],
@@ -291,7 +291,7 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
       'A wild pigeon can be released only when it is at 100% health, has no permanent disability, is not contagious, is not raising a squab or fledgling, and comes from wild lineage.',
       'Wild release in this game means a healthy wild feral goes back to its own city flock. It is never a race, a show or a ceremony release.',
       'Banded domestics, mystery crate birds, disabled survivors, and domestic-lineage fledglings become Sanctuary Residents forever. Their Release button is hidden.',
-      'Every wild release gives one Enrichment Draw with a 10% chance to upgrade to a Legendary Gacha spin, plus 5% extra if the bird leaves at 75%+ Happiness or 50%+ Trust. Every fifth wild release also gives a Legendary spin.',
+      'Every wild release gives one Enrichment Draw with a 10% chance to upgrade to a Legendary Gacha spin, plus 5% extra if the bird leaves with High-Care: 75%+ Happiness and 40%+ Trust. Every fifth wild release also gives a Legendary spin.',
       'The 10th Legendary spin guarantees an item you do not own yet. Duplicate Legendary pulls become 15 Golden Feather Tokens; duplicate Enrichment pulls can stay as Toy Bin copies or become 3 tokens.',
       'There is no real-money store, no ads, and no way to buy draws with money. All reward draws are earned by playing.',
     ],
@@ -307,7 +307,7 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
       'Aerosols, air fresheners, scented candles, incense and strong cleaners irritate bird airways. Use plain unscented products and ventilate well.',
       'Ceiling fans and open windows without screens are collision and escape risks. Close the toilet lid, cover mirrors and bare window glass, and keep birds away from open water.',
       'Toxic foods include avocado, chocolate, onion, garlic, caffeine and alcohol. Toxic houseplants include lily, philodendron and pothos. Keep them out of reach.',
-      'In the game, vinegar cleans messy spots when birds are away. The game never uses bleach or sprays near birds.',
+      'In the game, a diluted white vinegar spray cleans messy spots and bowls. The only spray that touches a bird is Mite Mist, a feather-mite treatment. The game never uses bleach.',
     ],
     safetyNote: BLEACH_WARNING,
   },

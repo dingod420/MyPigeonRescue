@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD_GUIDE, SAFETY_STANCE_LINE, SAFETY_STANCE_SHORT, fieldGuideById, fieldGuideForLevel } from '../src/data/fieldGuide';
+import { BLEACH_WARNING, FIELD_GUIDE, SAFETY_STANCE_LINE, SAFETY_STANCE_SHORT, fieldGuideById, fieldGuideForLevel } from '../src/data/fieldGuide';
 import { MORPHS } from '../src/data/breeds';
 import { AILMENTS, EVENT_RELEASE_RELEASE_LOCK_TEXT } from '../src/data/ailments';
 
@@ -42,5 +42,25 @@ describe('v1.26 safety stance', () => {
     expect(AILMENTS.event_release_domestic.roomCare.toLowerCase()).toContain('permanent sanctuary resident');
     expect(AILMENTS.event_release_domestic.roomCare.toLowerCase()).toContain('safe indoors for life');
     expect(EVENT_RELEASE_RELEASE_LOCK_TEXT).toContain('safe indoors for life');
+  });
+
+  it('keeps safety-card claims in line with the game code (Dec 26 safety review)', () => {
+    const stanceText = fieldGuideById('safety_stance')!.paragraphs.join(' ');
+    expect(stanceText).toContain('screened rooms and wire-mesh aviaries');
+    expect(stanceText).not.toMatch(/roofed aviar/i);
+    const hazardsText = fieldGuideById('indoor_hazards')!.paragraphs.join(' ');
+    expect(hazardsText).toContain('a diluted white vinegar spray cleans messy spots and bowls');
+    expect(hazardsText).toContain('Mite Mist');
+    expect(hazardsText).toContain('The game never uses bleach.');
+    expect(hazardsText).not.toMatch(/when birds are away|sprays near birds/i);
+    const hygieneText = fieldGuideById('hygiene')!.paragraphs.join(' ');
+    expect(hygieneText).toContain('In real life, clean messy spots with diluted white vinegar and water, away from the birds');
+    expect(hygieneText).toContain('bowl cleaning has a rinse step');
+    expect(BLEACH_WARNING).toContain('species-safe cleaner');
+    expect(BLEACH_WARNING).not.toContain('away from the birds');
+    expect(BLEACH_WARNING).not.toContain('vinegar spray');
+    const releaseText = fieldGuideById('release')!.paragraphs.join(' ');
+    expect(releaseText).toContain('75%+ Happiness and 40%+ Trust');
+    expect(releaseText).not.toContain('75%+ Happiness or 50%+ Trust');
   });
 });

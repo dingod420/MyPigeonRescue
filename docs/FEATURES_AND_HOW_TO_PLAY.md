@@ -214,7 +214,7 @@ Open 📖 Guide from the dock. Cards unlock as you meet new birds and cases. It 
 
 - No bird death, starvation, euthanasia, gore or cruelty. No bird can die here.
 - No racing, free flying or event releases as activities. The game explains how these hurt pigeons. Those birds only appear as rescues who need care.
-- No bleach or harsh chemical fumes. The game uses diluted white vinegar for messy spots, away from birds.
+- No bleach or harsh chemical fumes. The game uses a diluted white vinegar spray for messy spots and bowls, and Mite Mist for feather mites.
 - No ads, no real-money purchases, no energy gates and no timers that block you from playing.
 - The game is a cozy story, not veterinary advice. For real birds, call a licensed wildlife rehabilitator or an avian vet.
 
