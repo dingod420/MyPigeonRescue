@@ -3,6 +3,7 @@ node_modules/
 dist/
 fb-bundle/
 freebuff-sites-build/
+hostgator/*.zip
 
 # Local screenshots and QA captures
 shots/

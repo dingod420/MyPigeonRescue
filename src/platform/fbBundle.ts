@@ -84,6 +84,8 @@ export interface ZipOptions {
   /** Optional compressor (the Node script passes zlib deflateRawSync). Falls back to stored when not smaller. */
   compress?: (data: Uint8Array) => Uint8Array;
   date?: Date;
+  /** Unix mode bits for every file in the archive (default 0o644, a regular non-executable file). */
+  unixMode?: number;
 }
 
 const ZIP_LIMIT = 0xffffffff;
@@ -214,7 +216,9 @@ export function createZip(entries: readonly ZipEntryInput[], options: ZipOptions
     pos += 2;
     view.setUint16(pos, 0, true); // internal attributes
     pos += 2;
-    view.setUint32(pos, 0, true); // external attributes
+    // v1.39: regular file (S_IFREG) with 0644 by default. Zero here makes unzip on Linux create mode-000 files,
+    // which breaks cPanel / HostGator extraction and local checks.
+    view.setUint32(pos, ((0o100000 | (options.unixMode ?? 0o644)) << 16) >>> 0, true); // external attributes
     pos += 4;
     view.setUint32(pos, record.offset, true);
     pos += 4;

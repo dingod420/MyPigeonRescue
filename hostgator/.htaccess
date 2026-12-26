@@ -1,0 +1,20 @@
+# My Pigeon Rescue - HostGator (Apache / LiteSpeed) rules for a subdomain root.
+# Upload the files next to this one to the subdomain document root, for example:
+#   play.pigeonlife.org  ->  /public_html/play/
+# The game links the Privacy Policy button to /privacy. Serve privacy.html for that address.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^privacy/?$ privacy.html [L]
+</IfModule>
+
+# Web app manifest type (needed by some Apache versions for the install prompt).
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
+# Keep the service worker, page shell and manifest fresh so new uploads reach players.
+<IfModule mod_headers.c>
+  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

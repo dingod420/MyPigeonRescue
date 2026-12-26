@@ -63,6 +63,8 @@ function fbSupportStub(): Plugin {
 
 export default defineConfig(({ mode }) => {
   // VITE_TARGET=fb (from .env.fb with `vite build --mode fb`) makes the Facebook Instant Games bundle.
+  // `vite build --mode hostgator` makes the self-hosted web copy (privacy link /privacy, see .env.hostgator);
+  // scripts/package-hostgator.mjs then patches the copied privacy page before zipping.
   // Anything else builds the standalone web PWA.
   const env = loadEnv(mode, '.', 'VITE_');
   const isFb = env.VITE_TARGET === 'fb';

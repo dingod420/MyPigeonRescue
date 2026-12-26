@@ -11,6 +11,8 @@
     "build:web": "tsc --noEmit && vite build",
     "build:fb": "tsc --noEmit && vite build --mode fb",
     "package:fb": "npm run build:fb && node scripts/zip-fb.mjs",
+    "build:hostgator": "tsc --noEmit && vite build --mode hostgator",
+    "package:hostgator": "npm run build:hostgator && node scripts/package-hostgator.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

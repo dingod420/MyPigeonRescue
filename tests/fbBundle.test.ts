@@ -98,6 +98,10 @@ describe('ZIP writer', () => {
     // Fixed timestamp: 12:30:10 UTC on 2026-12-25.
     expect(new DataView(zip.buffer).getUint16(10, true)).toBe((12 << 11) | (30 << 5) | 5);
     expect(new DataView(zip.buffer).getUint16(12, true)).toBe(((2026 - 1980) << 9) | (12 << 5) | 25);
+    // v1.39: central directory external attributes mark a regular file with mode 0644, so unzip does not create mode-000 files.
+    const cd = zip.findIndex((_, i) => zip[i] === 0x50 && zip[i + 1] === 0x4b && zip[i + 2] === 0x01 && zip[i + 3] === 0x02);
+    expect(cd).toBeGreaterThan(0);
+    expect(new DataView(zip.buffer).getUint32(cd + 38, true)).toBe(0x81a40000);
   });
 
   it('uses the compressor only when it makes a file smaller', () => {

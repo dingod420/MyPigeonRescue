@@ -32,8 +32,13 @@ export const COMMUNITY_SUPPORTERS: CommunitySupporter[] = [];
 /**
  * v1.37: live public Privacy Policy page (public/privacy.html, served at /privacy by the web host).
  * The web build shows it as a button in Settings → About; the fb build shows the same address as plain text.
+ * v1.39: the web build can override the address with VITE_PRIVACY_URL. The HostGator copy
+ * (.env.hostgator) sets /privacy, so its Privacy Policy button stays on its own subdomain.
+ * The default stays the live Freebuff site.
  */
-export const PRIVACY_POLICY_URL = 'https://my-pigeon-rescue-bdy930.freebuff.site/privacy';
+export const PRIVACY_POLICY_URL =
+  (typeof import.meta.env.VITE_PRIVACY_URL === 'string' ? import.meta.env.VITE_PRIVACY_URL.trim() : '') ||
+  'https://my-pigeon-rescue-bdy930.freebuff.site/privacy';
 
 function escHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string));
