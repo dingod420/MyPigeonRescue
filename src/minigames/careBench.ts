@@ -1,5 +1,6 @@
 import { AILMENTS, DIAGNOSIS_CARDS } from '../data/ailments';
 import { BALANCE, healDurationMs } from '../data/balance';
+import { FIRST_PLAY_GUIDE_DONE, clampGuideStep } from '../data/firstPlayGuide';
 import { MEDS, MED_DISCLAIMER, MED_IDS, isMedId, mainMedPickAfter, medForAilment, requiredMedFor, isWaterCourseAilment, waterCourseStages, wildMiteNote, type MedId } from '../data/meds';
 import { DROPPINGS, dropMatchHint, suspectedAilmentsForDropping } from '../data/droppings';
 import { droppingCardHtml, trayPickButtonHtml } from '../ui/droppingInspector';
@@ -1166,7 +1167,10 @@ export class CareBenchFlow {
         <div class="med-note">💡 ${MED_DISCLAIMER}</div>
       </div>`
       : miteNote ? `<div class="support-group">${miteNote}</div>` : '';
-    const baseMs = healDurationMs(bird.ailment);
+    const rawBaseMs = healDurationMs(bird.ailment);
+    // v1.39: the First Play Guide's first patient rests 45 s (same cap as startRecoveryAfterBench).
+    const guideRecovery = clampGuideStep(this.store.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) === 6;
+    const baseMs = guideRecovery ? Math.min(rawBaseMs, BALANCE.HEAL.guideFirstHealMs) : rawBaseMs;
     const shavedMs = Math.round(baseMs * (1 - BALANCE.BENCH.glucoseShavePct));
     const wrapName = BALANCE.WRAP_STYLES[this.wrapStyle ?? '']?.name ?? 'vet wrap';
     const isPainted = bird.ailment === 'event_painted';

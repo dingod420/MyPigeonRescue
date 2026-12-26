@@ -1,8 +1,11 @@
 /**
- * First Play Guide (v1.4): a soft, 10-step walkthrough of the first rescue loop:
+ * First Play Guide (v1.4, strict guided flow in v1.39): a 10-step walkthrough of the first rescue loop:
  * Starter Kit -> fill bowl -> first window -> scout -> first rescue -> weigh-in ->
  * treat & place -> check-up -> release -> collect the draw. Ends at onboardingStep 10.
- * No walls of text: one short line in the HUD hint bar, plus an optional checklist modal.
+ *
+ * v1.39: the guide is now a guided flow. While a step runs, the tutorial coach
+ * (src/ui/tutorialCoach.ts) spotlights the one control for that step and blocks every other tap.
+ * Each step keeps one short body line; the coach adds a short dynamic action line.
  */
 export interface FirstPlayGuideStep {
   id: string;
@@ -16,19 +19,19 @@ export const FIRST_PLAY_GUIDE: FirstPlayGuideStep[] = [
     id: 'starter_kit',
     icon: '🎁',
     title: 'Starter Kit',
-    body: 'Tap Decorate, then Toy Bin. Place the free Seed Bowl, Water Bowl and Cardboard Cubby in the room.',
+    body: 'Let’s set up your rescue room. Tap Decorate, open the Toy Bin, and place the free Seed Bowl, Water Bowl and Cardboard Cubby.',
   },
   {
     id: 'fill_bowl',
     icon: '🌾',
     title: 'Fill the Seed Bowl',
-    body: 'Tap the empty Seed Bowl label on the floor. It fills from your pantry. Water refills are always free.',
+    body: 'Tap Done, then tap the empty Seed Bowl label on the floor. It fills from your pantry. Water refills are always free.',
   },
   {
     id: 'first_window',
     icon: '🪟',
     title: 'Cut a Window',
-    body: 'In Decorate mode, tap an empty wall tile. Your free Window Cut Voucher makes the first screened window free.',
+    body: 'Tap Decorate, then tap an empty wall tile. Your free Window Cut Voucher makes the first screened window free.',
   },
   {
     id: 'go_scouting',
@@ -40,37 +43,37 @@ export const FIRST_PLAY_GUIDE: FirstPlayGuideStep[] = [
     id: 'first_rescue',
     icon: '🔎',
     title: 'First Rescue',
-    body: 'Tap the Stringfoot bird with the pulsing halo. Check all 5 dots. Tap Start gentle towel capture, then tap in the green ring.',
+    body: 'Tap the Stringfoot bird with the pulsing halo. Check all 5 dots, tap Start gentle towel capture, then tap in the green ring.',
   },
   {
     id: 'weigh_in',
     icon: '🧺',
     title: 'Weigh In at the Care Bench',
-    body: 'Tap Head Home with your bird. Tap the Care Bench. Tap TARE, then place your bird on the scale bowl.',
+    body: 'Tap Head Home with your bird. Tap the Care Bench. Tap TARE, then place your bird in the scale bowl.',
   },
   {
     id: 'treat_place',
     icon: '🩹',
     title: 'Treat and Place',
-    body: 'Pick the right treatment card. Finish the mini-game. Place your bird on the room floor or in a cozy tote.',
+    body: 'Pick the right diagnosis and treatment. Finish the gentle mini-game. Pick where your bird rests, then tap Start recovery.',
   },
   {
     id: 'check_up',
     icon: '⏳',
     title: 'Check-Up',
-    body: 'Wait for the recovery timer. Tap the check-up label on your bird. Finish the unwrap check to reach 100% health.',
+    body: 'Rest while the recovery timer counts down. Then tap the Check-up label on your bird and finish the final toe check.',
   },
   {
     id: 'release_draw',
     icon: '🕊️',
     title: 'Release for a Draw',
-    body: 'Open the healthy wild bird card. Tap Release, then Say Goodbye & Draw. The bird flies free and a reward crate lands.',
+    body: 'Tap your healthy bird, open its Card, tap Release, then Continue and Yes, release. Say goodbye!',
   },
   {
     id: 'collect_draw',
     icon: '🎀',
     title: 'Collect Your Draw',
-    body: 'Collect your first reward draw from the glowing crate. That is the whole rescue loop!',
+    body: 'Collect your first reward draw. That is the whole rescue loop — your sanctuary is yours!',
   },
 ];
 

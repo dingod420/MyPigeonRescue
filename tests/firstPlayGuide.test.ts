@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../src/data/balance';
 import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep } from '../src/data/firstPlayGuide';
 import { loadSave, normalizeState } from '../src/state/save';
 import { Store } from '../src/state/store';
@@ -129,6 +130,43 @@ describe('First Play Guide: soft 10-step walkthrough of the first rescue loop', 
     s.advanceOnboarding('draw');
     s.advanceOnboarding('release');
     expect(s.state.onboardingStep).toBe(10);
+  });
+
+  it('shortens the guided first recovery to 45 s at step 6 only', () => {
+    const walkToStep6 = (s: Store): string => {
+      expect(s.placeFurnitureFromBin('seed_bowl', 2, 2, 0).ok).toBe(true);
+      expect(s.placeFurnitureFromBin('water_bowl', 3, 2, 0).ok).toBe(true);
+      expect(s.placeFurnitureFromBin('cardboard_cubby', 5, 3, 0).ok).toBe(true);
+      const seed = s.activeRoom.bowls.find((b) => b.kind === 'seed')!;
+      s.bowlAction(seed.id);
+      expect(s.toggleWindow('back', 2, 1).ok).toBe(true);
+      expect(s.startCityTrip('basic_seed').ok).toBe(true);
+      const special = s.state.birds.find((b) => b.roomId === 'city' && b.ailment === 'stringfoot')!;
+      expect(s.finishCityCapture(special.id, true).result).toBe('captured');
+      expect(s.returnToRoomFromCity().ok).toBe(true);
+      s.advanceOnboarding('tare');
+      expect(s.state.onboardingStep).toBe(6);
+      s.state.medCharges.mite_mist = 1;
+      expect(s.pickMedForBird(special.id, 'mite_mist').ok).toBe(true);
+      return special.id;
+    };
+    // During the guide (step 6) the Stringfoot rest is capped at 45 s instead of 10 minutes.
+    expect(BALANCE.HEAL.guideFirstHealMs).toBe(45_000);
+    expect(BALANCE.HEAL.stringfootMs).toBe(600_000);
+    let t = T;
+    const guided = freshEmpty(() => t, 2);
+    const guidedId = walkToStep6(guided);
+    expect(guided.startRecoveryAfterBench(guidedId, { quarantine: false, sipShave: false }).ok).toBe(true);
+    expect(guided.state.onboardingStep).toBe(7);
+    const guidedBird = guided.state.birds.find((b) => b.id === guidedId)!;
+    expect((guidedBird.healCompleteAtMs ?? 0) - t).toBe(BALANCE.HEAL.guideFirstHealMs);
+    // After the guide is complete the same case uses the full 10 minute timer.
+    const free = freshEmpty(() => t, 2);
+    const freeId = walkToStep6(free);
+    free.state.onboardingStep = 10;
+    expect(free.startRecoveryAfterBench(freeId, { quarantine: false, sipShave: false }).ok).toBe(true);
+    const freeBird = free.state.birds.find((b) => b.id === freeId)!;
+    expect((freeBird.healCompleteAtMs ?? 0) - t).toBe(BALANCE.HEAL.stringfootMs);
   });
 
   it('guide progress survives a save/load round trip and odd step values clamp to done', () => {

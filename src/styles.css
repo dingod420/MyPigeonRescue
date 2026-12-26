@@ -3004,3 +3004,123 @@ body.reduced-motion .dock-daily-badge, body.reduced-motion .feather-bag-art, bod
 @keyframes case-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-4deg); } 75% { transform: translateX(5px) rotate(4deg); } }
 body.reduced-motion .eye-test-head, body.reduced-motion .shock-lamp-pin { transition: none !important; }
 body.reduced-motion .sound-bird.startled { animation: none !important; }
+
+/* ---- v1.39: First Play Guide coach — strict step overlay ---- */
+/* Above the HUD, modals, capture, bench, inspect bar and toasts (z 70); below the update banner (80). */
+#tutorial-coach {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  pointer-events: none;
+}
+#tutorial-coach[hidden] { display: none; }
+.tut-blocker {
+  position: absolute;
+  background: rgba(30, 22, 18, 0.5);
+  pointer-events: auto;
+  touch-action: none;
+}
+.tut-blocker.soft { background: rgba(30, 22, 18, 0.34); }
+.tut-ring {
+  position: absolute;
+  border-radius: 18px;
+  border: 3px solid var(--sun);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75), 0 0 18px 4px rgba(255, 209, 102, 0.85);
+  pointer-events: none;
+  animation: tutRingPulse 1.5s ease-in-out infinite;
+}
+.tut-ring[hidden] { display: none; }
+.tut-bubble {
+  position: absolute;
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid rgba(62, 47, 42, 0.14);
+  box-shadow: 0 10px 26px rgba(30, 22, 18, 0.32);
+  pointer-events: none;
+  font-family: var(--font-body);
+}
+.tut-kicker { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.tut-step {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--coral-deep);
+  white-space: nowrap;
+}
+.tut-dots { display: inline-flex; gap: 3px; margin-left: auto; }
+.tut-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--cream-3); }
+.tut-dots i.done { background: var(--mint); }
+.tut-dots i.now { background: var(--coral); transform: scale(1.25); }
+.tut-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.tut-text { margin-top: 4px; font-size: 13.5px; line-height: 1.38; color: var(--ink-soft); }
+.tut-action {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #fff1c9;
+  border: 1.5px solid var(--sun);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tut-point { flex: none; animation: tutPoint 1.1s ease-in-out infinite; }
+.tut-rest { margin-top: 8px; }
+.tut-rest[hidden] { display: none; }
+.tut-count { font-size: 13px; font-weight: 800; color: var(--teal-deep); margin-bottom: 4px; }
+.tut-bar { height: 8px; border-radius: 999px; background: var(--cream-3); overflow: hidden; }
+.tut-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mint), var(--teal));
+  transition: width 0.4s linear;
+}
+.tut-bubble.nudge { animation: tutNudge 0.4s ease; }
+/* Canvas-hole steps: the HUD and room labels cannot be tapped. */
+body.tut-lock-ui #hud,
+body.tut-lock-ui #hud *,
+body.tut-lock-ui #world-labels,
+body.tut-lock-ui #world-labels * { pointer-events: none !important; }
+/* The sound prompt is hidden during the guide: it sits above the coach and would cover the step card.
+   Audio still unlocks on the first guided tap (window pointer listeners). */
+body.tut-guide-on .sound-hint { display: none !important; }
+/* Toasts stay readable under the dim but never take a guided tap. */
+body.tut-guide-on #toast-root,
+body.tut-guide-on #toast-root * { pointer-events: none !important; }
+@keyframes tutRingPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.75; }
+}
+@keyframes tutPoint {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+@keyframes tutNudge {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tut-ring, .tut-point, .tut-bubble.nudge { animation: none; }
+  .tut-bar i { transition: none; }
+}
+body.reduced-motion .tut-ring,
+body.reduced-motion .tut-point,
+body.reduced-motion .tut-bubble.nudge { animation: none !important; }
+body.reduced-motion .tut-bar i { transition: none !important; }

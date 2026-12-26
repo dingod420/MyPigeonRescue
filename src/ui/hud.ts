@@ -2,7 +2,7 @@ import { xpForNextLevel } from '../data/balance';
 import { AILMENTS } from '../data/ailments';
 import { FOODS } from '../data/foods';
 import { getCatalogItem } from '../data/catalog';
-import { FIRST_PLAY_GUIDE, clampGuideStep } from '../data/firstPlayGuide';
+import { FIRST_PLAY_GUIDE_DONE, clampGuideStep } from '../data/firstPlayGuide';
 import { cityZoneDef } from '../data/cityZones';
 import { WEATHER_LOOKS } from '../engine/weatherSystem';
 import { dayKey, formatDuration } from '../state/clock';
@@ -149,25 +149,13 @@ export class Hud {
     if (label) this.actions.onLabel(label);
   }
 
-  /** Current First Play Guide step, or null once the guide is complete (step 10). */
-  private guideStep(): number | null {
-    const step = clampGuideStep(this.store.state.onboardingStep ?? FIRST_PLAY_GUIDE.length);
-    return step < FIRST_PLAY_GUIDE.length ? step : null;
-  }
-
   private tutorialHint(): string | null {
     if (this.ctx.tutorialHidden) return null;
     const st = this.store.state;
     const now = this.store.now();
-    const ob = st.onboardingStep ?? 10;
-    // First Play Guide runs throughout the first loop: one short line per step.
-    const gStep = this.guideStep();
-    if (gStep != null) {
-      if (this.ctx.view === 'city' && gStep < 4) {
-        return `You are in ${cityZoneDef(st.city?.zoneId).name}. Scatter seed and tap a bird to look closer. Head home when you are ready to finish your room checklist.`;
-      }
-      return FIRST_PLAY_GUIDE[gStep].body;
-    }
+    // v1.39: while the First Play Guide runs (onboardingStep 0..9), the tutorial coach
+    // (src/ui/tutorialCoach.ts) shows each step and blocks other taps, so the HUD hint bar stays hidden.
+    if (clampGuideStep(st.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) < FIRST_PLAY_GUIDE_DONE) return null;
     if (!(this.ctx.view === 'city' && st.city) && st.pendingVetReturns.length > 0) {
       const v = st.pendingVetReturns[0];
       const left = Math.max(0, (v.healCompleteAtMs ?? now) - now);
@@ -221,7 +209,6 @@ export class Hud {
     const now = this.store.now();
     this.chips = ctx.view === 'room' ? this.store.getRoomEvents(room.id, now) : [];
     const hint = this.tutorialHint();
-    const gStep = this.guideStep();
     const inCity = ctx.view === 'city' && !!st.city;
     // v1.9: daily Coo of the Day star + pet/treat combo chain.
     const cooId = inCity ? null : this.store.getCooBirdId();
@@ -298,7 +285,6 @@ export class Hud {
         <div class="hud-top-right">
           <span class="pill pill-rp ${bumpRp ? 'bump' : ''}" title="Rescue Points">⭐ <strong data-count="rp">${rpFrom}</strong><small> RP</small></span>
           <span class="pill pill-token ${bumpTok ? 'bump' : ''}" title="Golden Tokens">🪙 <strong data-count="tok">${tokFrom}</strong></span>
-          ${gStep != null ? `<button type="button" class="icon-btn guide-top-btn" data-act="firstGuide" aria-label="First Play Guide" title="First Play Guide">🧭<span class="guide-top-count">${gStep + 1}/${FIRST_PLAY_GUIDE.length}</span></button>` : ''}
           <button type="button" class="icon-btn ${giftReady ? 'gift-ready' : ''}" data-act="checkIn" aria-label="Daily care check-in" title="Daily care check-in — Day ${Math.max(1, st.dailyStreakCount)}">🎁</button>
           <button type="button" class="icon-btn" data-act="settings" aria-label="Settings">⚙️</button>
         </div>
@@ -316,16 +302,7 @@ export class Hud {
       : '';
 
     const hintHtml = hint
-      ? (gStep != null
-        ? `<div class="hud-hint guide" role="status">
-            <div class="guide-hint-main">
-              <div class="guide-hint-top"><span class="guide-kicker">🧭 First Play Guide · Step ${gStep + 1} of ${FIRST_PLAY_GUIDE.length}</span><button type="button" class="guide-steps-btn" data-act="firstGuide">All steps</button></div>
-              <div class="hint-text"><strong>${esc(FIRST_PLAY_GUIDE[gStep].title)}:</strong> ${esc(hint)}</div>
-              <div class="guide-progress"><i style="width:${Math.round((gStep / FIRST_PLAY_GUIDE.length) * 100)}%"></i></div>
-            </div>
-            <button type="button" class="hint-close" data-act="dismissTutorial" aria-label="Hide tips">✕</button>
-          </div>`
-        : `<div class="hud-hint" role="status"><span class="hint-text">${esc(hint)}</span><button type="button" class="hint-close" data-act="dismissTutorial" aria-label="Hide tips">✕</button></div>`)
+      ? `<div class="hud-hint" role="status"><span class="hint-text">${esc(hint)}</span><button type="button" class="hint-close" data-act="dismissTutorial" aria-label="Hide tips">✕</button></div>`
       : '';
 
     let bottomHtml = '';
@@ -403,15 +380,6 @@ export class Hud {
       : `<div class="zoom-fabs" role="group" aria-label="Camera zoom"><button type="button" class="zoom-fab" data-act="zoomIn" aria-label="Zoom in" title="Zoom in">＋</button><button type="button" class="zoom-fab" data-act="zoomOut" aria-label="Zoom out" title="Zoom out">－</button></div>`;
     this.hudEl.innerHTML = `${topHtml}<div class="hud-substack">${eggBadgeHtml}${cooHtml}${eventsHtml}${comboHtml}${hintHtml}</div>${zoomHtml}${bottomHtml}`;
     this.animateCounts(rpFrom, st.rescuePoints, tokFrom, st.goldenTokens);
-
-    // Pulsing guide badge on the next action button (vanishes when the guide completes).
-    if (!inCity && gStep != null) {
-      let selector: string | null = null;
-      if (gStep === 0) selector = ctx.roomTool === 'decorate' ? (decorItem ? null : '[data-act="openBin"]') : '[data-act="decorate"]';
-      else if (gStep === 2 && ctx.roomTool !== 'decorate') selector = '[data-act="decorate"]';
-      else if (gStep === 3) selector = '[data-act="scout"]';
-      if (selector) this.hudEl.querySelector(selector)?.classList.add('onboarding-pulse');
-    }
   }
 
   /** v1.9: roll RP and Golden Token numbers up in under half a second; reduced motion jumps straight there. */
@@ -474,7 +442,9 @@ export class Hud {
     this.labelSig = structure;
     const html = labels
       .map((l) => {
-        const attrs = Object.entries(l.dataset ?? {}).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+        // v1.39: dataset keys become kebab-case attributes (data-bird-id, data-label-kind) so CSS and
+        // querySelector can find a label by bird or kind.
+        const attrs = Object.entries(l.dataset ?? {}).map(([k, v]) => ` data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${esc(v)}"`).join('');
         return `<button type="button" class="world-label tone-${l.tone ?? 'info'} kind-${l.kind ?? 'info'}" data-label-id="${esc(l.id)}"${attrs}><strong>${esc(l.text)}</strong>${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</button>`;
       })
       .join('');

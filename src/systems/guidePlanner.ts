@@ -1,0 +1,232 @@
+/**
+ * v1.39: First Play Guide gate planner.
+ *
+ * The guide is a strict, step-by-step walkthrough: while onboardingStep is 0..9, the player can
+ * only use the one control (or playfield area) the current step needs. The tutorial coach
+ * (src/ui/tutorialCoach.ts) dims everything else and blocks every other tap.
+ *
+ * planGuide() is pure: main.ts gathers the facts (open panels, DOM labels, timers) and turns the
+ * returned target into a clickable rectangle. Returning null means "do not block right now"
+ * (guide complete, a cutscene plays, or the expected target is not on screen). That fail-open
+ * rule keeps a surprise state from locking the player out of the game.
+ */
+import { clampGuideStep } from '../data/firstPlayGuide';
+
+/** Starter Kit items in the order the guide places them. */
+export const STARTER_KIT_ORDER = ['seed_bowl', 'water_bowl', 'cardboard_cubby'] as const;
+
+/** Only the steps that can open a panel during the guide are named. Any other open modal is 'other'. */
+export type GuideModal = 'none' | 'store' | 'scout' | 'bird' | 'release' | 'draw' | 'other';
+
+export type GuideCapturePhase = 'intro' | 'game' | 'other' | null;
+
+export type GuideTarget =
+  | { kind: 'decorateButton' }
+  | { kind: 'binButton' }
+  | { kind: 'binPlace'; itemId: string }
+  | { kind: 'decorCanvas' }
+  | { kind: 'doneButton' }
+  | { kind: 'seedBowlLabel'; labelId: string }
+  | { kind: 'scoutButton' }
+  | { kind: 'scoutBait'; foodId: string }
+  | { kind: 'scoutVisit' }
+  | { kind: 'cityBirdLabel'; birdId: string; labelId: string }
+  | { kind: 'captureSheet'; phase: 'intro' | 'game' }
+  | { kind: 'headHomeButton' }
+  | { kind: 'benchHotspot' }
+  | { kind: 'benchSheet' }
+  | { kind: 'waitRecovery'; birdName: string; remainingMs: number; totalMs: number }
+  | { kind: 'checkinLabel'; labelId: string }
+  | { kind: 'guideBirdCanvas'; birdId: string }
+  | { kind: 'inspectCardButton' }
+  | { kind: 'birdReleaseButton' }
+  | { kind: 'releaseContinue' }
+  | { kind: 'releaseConfirm' }
+  | { kind: 'drawAction' };
+
+export interface GuideFacts {
+  /** Stored onboardingStep (0..10). */
+  step: number;
+  view: 'room' | 'city';
+  roomTool: 'play' | 'decorate';
+  binItemId: string | null;
+  modal: GuideModal;
+  /** Starter Kit items still waiting in the Toy Bin, in guide order. */
+  starterBin: string[];
+  scoutHasStart: boolean;
+  scoutBasicSeedSelected: boolean;
+  scoutBasicSeedAvailable: boolean;
+  releaseStep: 1 | 2 | null;
+  drawHasAction: boolean;
+  /** The reward draw is still on its wheel: the first tap spins it. */
+  drawWheel: boolean;
+  benchOpen: boolean;
+  capturePhase: GuideCapturePhase;
+  inspectOpen: boolean;
+  releaseAnimating: boolean;
+  cityBird: { birdId: string; labelId: string } | null;
+  seedBowlLabelId: string | null;
+  benchLabelPresent: boolean;
+  checkinLabelId: string | null;
+  guideBird: { id: string; name: string; visible: boolean } | null;
+  recovery: { remainingMs: number; totalMs: number } | null;
+}
+
+export interface GuidePlan {
+  step: number;
+  target: GuideTarget;
+  /** Short, dynamic instruction shown with the step text. */
+  action: string;
+  /** Stable key: it changes only when the focused target changes. */
+  key: string;
+}
+
+const ITEM_NAMES: Record<string, string> = {
+  seed_bowl: 'Seed Bowl',
+  water_bowl: 'Water Bowl',
+  cardboard_cubby: 'Cardboard Cubby',
+};
+
+function targetKey(t: GuideTarget): string {
+  switch (t.kind) {
+    case 'binPlace': return `binPlace:${t.itemId}`;
+    case 'seedBowlLabel': return `seedBowlLabel:${t.labelId}`;
+    case 'scoutBait': return `scoutBait:${t.foodId}`;
+    case 'cityBirdLabel': return `cityBirdLabel:${t.birdId}`;
+    case 'captureSheet': return `captureSheet:${t.phase}`;
+    case 'checkinLabel': return `checkinLabel:${t.labelId}`;
+    case 'guideBirdCanvas': return `guideBirdCanvas:${t.birdId}`;
+    default: return t.kind;
+  }
+}
+
+/**
+ * Decide which control the current guide step focuses.
+ * Returns null when the coach should stay hidden (fail-open).
+ */
+export function planGuide(f: GuideFacts): GuidePlan | null {
+  const step = clampGuideStep(f.step);
+  if (step >= 10) return null;
+  // The release flight plays without blockers; a tap skips it. The coach returns for the draw.
+  if (f.releaseAnimating) return null;
+
+  const plan = (target: GuideTarget, action: string): GuidePlan => ({
+    step,
+    target,
+    action,
+    key: `${step}:${targetKey(target)}`,
+  });
+
+  // ---- Open panels first: the step's work happens inside them -----------------------------
+  if (f.modal === 'store') {
+    if (step === 0 && f.starterBin.length > 0) {
+      const itemId = f.starterBin[0];
+      return plan({ kind: 'binPlace', itemId }, `Tap Place next to the ${ITEM_NAMES[itemId] ?? 'starter item'}.`);
+    }
+    return null;
+  }
+  if (f.modal === 'scout') {
+    if (step !== 3) return null;
+    if (f.scoutHasStart && f.scoutBasicSeedSelected) return plan({ kind: 'scoutVisit' }, 'Tap Visit Park Plaza.');
+    if (f.scoutBasicSeedAvailable && !f.scoutBasicSeedSelected) return plan({ kind: 'scoutBait', foodId: 'basic_seed' }, 'Tap Basic Seed Mix.');
+    if (f.scoutHasStart) return plan({ kind: 'scoutVisit' }, 'Tap Visit Park Plaza.');
+    return null;
+  }
+  if (f.modal === 'bird') {
+    if (step === 8) return plan({ kind: 'birdReleaseButton' }, 'Tap the 🕊️ Release button on the bird card.');
+    return null;
+  }
+  if (f.modal === 'release') {
+    if (step === 8 && f.releaseStep === 1) return plan({ kind: 'releaseContinue' }, 'Tap Continue.');
+    if (step === 8 && f.releaseStep === 2) return plan({ kind: 'releaseConfirm' }, 'Tap the release button to say goodbye.');
+    return null;
+  }
+  if (f.modal === 'draw') {
+    if (step === 9 && f.drawHasAction) {
+      return plan({ kind: 'drawAction' }, f.drawWheel ? 'Spin the wheel for your reward.' : 'Collect your reward draw.');
+    }
+    return null;
+  }
+  if (f.modal === 'other') return null;
+
+  // ---- City capture sheet ---------------------------------------------------------------
+  if (f.capturePhase) {
+    if (step !== 4) return null;
+    if (f.capturePhase === 'intro') return plan({ kind: 'captureSheet', phase: 'intro' }, 'Check all 5 dots, then tap Start gentle towel capture.');
+    if (f.capturePhase === 'game') return plan({ kind: 'captureSheet', phase: 'game' }, 'Tap when the moving ring lines up with the green zone.');
+    return null; // result / all-clear screens close on their own
+  }
+
+  // ---- Care Bench sheet (steps 5 to 8) --------------------------------------------------
+  if (f.benchOpen) {
+    if (step < 5 || step > 8) return null;
+    const action = step === 5 ? 'Follow the Care Bench steps for your bird.'
+      : step === 6 ? 'Follow the Care Bench steps, then tap Start recovery.'
+      : step === 7 ? 'Finish the check-up, then tap Back to the room.'
+      : 'Tap Back to the room.';
+    return plan({ kind: 'benchSheet' }, action);
+  }
+
+  switch (step) {
+    case 0: {
+      if (f.view !== 'room') return null;
+      if (f.roomTool === 'decorate') {
+        if (f.binItemId) return plan({ kind: 'decorCanvas' }, 'Tap a green floor tile to place it.');
+        return plan({ kind: 'binButton' }, 'Tap 🧸 Toy Bin.');
+      }
+      return plan({ kind: 'decorateButton' }, 'Tap 🎨 Decorate.');
+    }
+    case 1: {
+      if (f.view !== 'room') return null;
+      if (f.roomTool === 'decorate') return plan({ kind: 'doneButton' }, 'Tap Done.');
+      if (f.seedBowlLabelId) return plan({ kind: 'seedBowlLabel', labelId: f.seedBowlLabelId }, 'Tap the Seed Bowl label on the floor.');
+      return null;
+    }
+    case 2: {
+      if (f.view !== 'room') return null;
+      if (f.roomTool !== 'decorate') return plan({ kind: 'decorateButton' }, 'Tap 🎨 Decorate.');
+      if (f.binItemId) return null;
+      return plan({ kind: 'decorCanvas' }, 'Tap an empty wall tile to cut your free window.');
+    }
+    case 3: {
+      if (f.view !== 'room') return null;
+      if (f.roomTool === 'decorate') return plan({ kind: 'doneButton' }, 'Tap Done.');
+      return plan({ kind: 'scoutButton' }, 'Tap 🚪 Go Scouting.');
+    }
+    case 4: {
+      if (f.view !== 'city') return null;
+      if (!f.cityBird) return null;
+      return plan({ kind: 'cityBirdLabel', birdId: f.cityBird.birdId, labelId: f.cityBird.labelId }, 'Tap the glowing Stringfoot label.');
+    }
+    case 5: {
+      if (f.view === 'city') return plan({ kind: 'headHomeButton' }, 'Tap 🏠 Head Home.');
+      if (f.view === 'room' && !f.inspectOpen && f.benchLabelPresent) return plan({ kind: 'benchHotspot' }, 'Tap the Care Bench label.');
+      return null;
+    }
+    case 6: {
+      if (f.view !== 'room' || !f.benchLabelPresent) return null;
+      return plan({ kind: 'benchHotspot' }, 'Tap the Care Bench to carry on.');
+    }
+    case 7: {
+      if (f.view !== 'room') return null;
+      if (f.recovery && f.recovery.remainingMs > 0) {
+        return plan(
+          { kind: 'waitRecovery', birdName: f.guideBird?.name ?? 'Your bird', remainingMs: f.recovery.remainingMs, totalMs: f.recovery.totalMs },
+          'Resting… your bird is recovering.',
+        );
+      }
+      if (f.checkinLabelId) return plan({ kind: 'checkinLabel', labelId: f.checkinLabelId }, 'Tap the glowing Check-up label on your bird.');
+      return null;
+    }
+    case 8: {
+      if (f.view !== 'room') return null;
+      if (f.inspectOpen) return plan({ kind: 'inspectCardButton' }, 'Tap 📋 Card to open your bird’s card.');
+      if (f.guideBird && f.guideBird.visible) return plan({ kind: 'guideBirdCanvas', birdId: f.guideBird.id }, `Tap ${f.guideBird.name} to open the close-up.`);
+      return null;
+    }
+    case 9:
+      return null;
+    default:
+      return null;
+  }
+}

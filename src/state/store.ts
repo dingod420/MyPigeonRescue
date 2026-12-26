@@ -2010,7 +2010,10 @@ export class Store {
     bird.vitaminBoostApplied = Boolean(opts.sipShave); // the optional Glucose + Vitamins sip is the one-time -15% boost
     bird.pendingTriage = false;
     const base = healDurationMs(ailment, 1);
-    const duration = Math.round(base * (bird.sipShave ? 1 - BALANCE.BENCH.glucoseShavePct : 1));
+    const shaved = Math.round(base * (bird.sipShave ? 1 - BALANCE.BENCH.glucoseShavePct : 1));
+    // v1.39: the First Play Guide's first patient rests 45 s, so the guided first loop stays short.
+    const guideRecovery = clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) === 6;
+    const duration = guideRecovery ? Math.min(shaved, BALANCE.HEAL.guideFirstHealMs) : shaved;
     bird.treatmentStage = 1;
     bird.treatStagesDone = isWaterCourseAilment(ailment) ? 1 : 0;
     bird.lastTreatedAtMs = nowMs;

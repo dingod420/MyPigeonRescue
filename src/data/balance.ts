@@ -104,6 +104,8 @@ export const BALANCE = {
 
   // Ailment durations / outcomes
   HEAL: {
+    // v1.39: the First Play Guide's first patient rests 45 s, so the guided first loop stays short.
+    guideFirstHealMs: 45 * 1000,
     stringfootMs: 10 * 60 * 1000,
     wingMs: 25 * 60 * 1000,
     legMs: 25 * 60 * 1000,

@@ -1639,9 +1639,9 @@ export class Modals {
       <div class="modal-body">
         ${allDone
           ? '<div class="status-box good"><strong>🎉 Guide complete!</strong><span>You built a room, rescued a bird and sent one home. Keep caring for your flock and grow the sanctuary at your own pace.</span></div>'
-          : `<div class="guide-intro">Step ${cur + 1} of ${FIRST_PLAY_GUIDE.length}. Follow the gold hint bar at the top of the screen, or check this list any time. Nothing here is timed.</div>`}
+          : `<div class="guide-intro">Step ${cur + 1} of ${FIRST_PLAY_GUIDE.length}. Follow the glowing guide on screen. Each step opens the next tap.</div>`}
         <ol class="fpg-list">${rows}</ol>
-        <div class="outbreak-hint">🧭 The guide never blocks you. Play at your own pace, take breaks whenever you like, and your progress saves by itself.</div>
+        <div class="outbreak-hint">🧭 During the First Play Guide, only the highlighted control is active. After step 10, the whole sanctuary is yours. Your progress saves by itself.</div>
         <button type="button" class="btn btn-primary btn-big btn-full" data-modal-close>Got it</button>
       </div>`;
     this.paint(html, 'modal-tall');

@@ -1,0 +1,290 @@
+/**
+ * v1.39: First Play Guide coach overlay.
+ *
+ * A spotlight layer above the game UI. The resolver (main.ts) returns the current step as
+ * viewport rectangles that stay clickable. Everything outside those rectangles is covered by
+ * blockers, so the player can only use the control for the current guide step.
+ *
+ * - focus: four dim blockers around the target rectangle, a pulsing gold ring, and a bubble.
+ * - canvas: the playfield band between the HUD bars stays tappable; the HUD and room labels are
+ *   locked with the body class `tut-lock-ui` (CSS).
+ * - wait: everything is blocked with a softer dim while a short timer runs.
+ *
+ * When the resolver returns null the coach hides and nothing is blocked (fail-open).
+ */
+export interface CoachRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface TutorialFrame {
+  /** Changes only when the focused target changes; the bubble is rebuilt on a new key. */
+  key: string;
+  step: number;
+  total: number;
+  title: string;
+  body: string;
+  action: string;
+  mode: 'focus' | 'canvas' | 'wait';
+  /** Clickable rectangles in viewport pixels. Empty in wait mode. */
+  rects: CoachRect[];
+  /** Show the pulsing gold ring around the target. */
+  ring?: boolean;
+  /** Live countdown line for wait mode. */
+  countdown?: string | null;
+  /** Progress 0..1 for the wait bar. */
+  waitPct?: number;
+  /** Top of the target's modal panel, when it has one. Lets the bubble sit above the panel so its content stays readable. */
+  panelTop?: number | null;
+}
+
+export class TutorialCoach {
+  private root: HTMLElement;
+  private blockers: HTMLElement[] = [];
+  private ringEl: HTMLElement;
+  private bubble: HTMLElement;
+  private stepEl: HTMLElement;
+  private dotsEl: HTMLElement;
+  private titleEl: HTMLElement;
+  private textEl: HTMLElement;
+  private actionEl: HTMLElement;
+  private restEl: HTMLElement;
+  private countEl: HTMLElement;
+  private barFillEl: HTMLElement;
+  private resolve: () => TutorialFrame | null;
+  private active = false;
+  private key = '';
+  private rects: CoachRect[] = [];
+  private bubbleW = 0;
+  private bubbleH = 0;
+  private lastCountdown = '';
+  private lastWaitPct = -1;
+  private nudgeTimer = 0;
+
+  constructor(app: HTMLElement, resolve: () => TutorialFrame | null) {
+    this.resolve = resolve;
+    const root = document.createElement('div');
+    root.id = 'tutorial-coach';
+    root.hidden = true;
+    root.innerHTML = `
+      <div class="tut-blocker" data-tut="top"></div>
+      <div class="tut-blocker" data-tut="bottom"></div>
+      <div class="tut-blocker" data-tut="left"></div>
+      <div class="tut-blocker" data-tut="right"></div>
+      <div class="tut-ring" hidden></div>
+      <div class="tut-bubble" role="status" aria-live="polite">
+        <div class="tut-kicker"><span class="tut-step"></span><span class="tut-dots" aria-hidden="true"></span></div>
+        <div class="tut-title"></div>
+        <div class="tut-text"></div>
+        <div class="tut-action"><span class="tut-point" aria-hidden="true">👉</span><span class="tut-action-text"></span></div>
+        <div class="tut-rest" hidden>
+          <div class="tut-count"></div>
+          <div class="tut-bar"><i></i></div>
+        </div>
+      </div>`;
+    app.appendChild(root);
+    this.root = root;
+    this.blockers = Array.from(root.querySelectorAll<HTMLElement>('.tut-blocker'));
+    this.ringEl = root.querySelector<HTMLElement>('.tut-ring')!;
+    this.bubble = root.querySelector<HTMLElement>('.tut-bubble')!;
+    this.stepEl = root.querySelector<HTMLElement>('.tut-step')!;
+    this.dotsEl = root.querySelector<HTMLElement>('.tut-dots')!;
+    this.titleEl = root.querySelector<HTMLElement>('.tut-title')!;
+    this.textEl = root.querySelector<HTMLElement>('.tut-text')!;
+    this.actionEl = root.querySelector<HTMLElement>('.tut-action-text')!;
+    this.restEl = root.querySelector<HTMLElement>('.tut-rest')!;
+    this.countEl = root.querySelector<HTMLElement>('.tut-count')!;
+    this.barFillEl = root.querySelector<HTMLElement>('.tut-bar i')!;
+
+    // A tap on a dimmed area never reaches the game. It only nudges the bubble.
+    for (const b of this.blockers) {
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.nudge(); }, true);
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+    }
+
+    // Keyboard guard: Enter / Space on a control outside the allowed target does nothing.
+    document.addEventListener('keydown', (e) => {
+      if (!this.active) return;
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && el !== document.body) {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        if (this.rects.some((q) => cx >= q.x && cx <= q.x + q.w && cy >= q.y && cy <= q.y + q.h)) return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  }
+
+  /** Call once per animation frame. Cheap when the step has not changed. */
+  update(): void {
+    const frame = this.resolve();
+    if (!frame) {
+      this.hide();
+      return;
+    }
+    const root = this.root;
+    if (root.hidden) root.hidden = false;
+    this.active = true;
+    this.rects = frame.rects;
+    document.body.classList.add('tut-guide-on');
+    document.body.classList.toggle('tut-lock-ui', frame.mode === 'canvas');
+
+    if (frame.key !== this.key) {
+      this.key = frame.key;
+      this.renderContent(frame);
+    }
+    this.updateWait(frame);
+    this.layout(frame);
+  }
+
+  private hide(): void {
+    if (!this.active && this.root.hidden) return;
+    this.active = false;
+    this.key = '';
+    this.rects = [];
+    this.lastCountdown = '';
+    this.lastWaitPct = -1;
+    if (this.nudgeTimer) { window.clearTimeout(this.nudgeTimer); this.nudgeTimer = 0; }
+    this.bubble.classList.remove('nudge');
+    this.root.hidden = true;
+    document.body.classList.remove('tut-guide-on', 'tut-lock-ui');
+  }
+
+  private renderContent(frame: TutorialFrame): void {
+    this.stepEl.textContent = `Step ${frame.step + 1} of ${frame.total}`;
+    let dots = '';
+    for (let i = 0; i < frame.total; i += 1) {
+      dots += `<i class="${i < frame.step ? 'done' : i === frame.step ? 'now' : ''}"></i>`;
+    }
+    this.dotsEl.innerHTML = dots;
+    this.titleEl.textContent = frame.title;
+    this.textEl.textContent = frame.body;
+    this.actionEl.textContent = frame.action;
+    // Measure now so placement can use the real bubble size.
+    const r = this.bubble.getBoundingClientRect();
+    this.bubbleW = r.width;
+    this.bubbleH = r.height;
+  }
+
+  private updateWait(frame: TutorialFrame): void {
+    if (frame.mode !== 'wait') {
+      if (!this.restEl.hidden) this.restEl.hidden = true;
+      return;
+    }
+    if (this.restEl.hidden) this.restEl.hidden = false;
+    const text = frame.countdown ?? '';
+    if (text !== this.lastCountdown) {
+      this.lastCountdown = text;
+      this.countEl.textContent = text;
+      // A new countdown line can change the bubble height.
+      const r = this.bubble.getBoundingClientRect();
+      this.bubbleW = r.width;
+      this.bubbleH = r.height;
+    }
+    const pct = Math.max(0, Math.min(1, frame.waitPct ?? 0));
+    if (Math.abs(pct - this.lastWaitPct) > 0.004) {
+      this.lastWaitPct = pct;
+      this.barFillEl.style.width = `${Math.round(pct * 100)}%`;
+    }
+  }
+
+  private layout(frame: TutorialFrame): void {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const [top, bottom, left, right] = this.blockers;
+    const place = (el: HTMLElement, x: number, y: number, w: number, h: number): void => {
+      el.style.left = `${Math.round(x)}px`;
+      el.style.top = `${Math.round(y)}px`;
+      el.style.width = `${Math.max(0, Math.round(w))}px`;
+      el.style.height = `${Math.max(0, Math.round(h))}px`;
+    };
+
+    // Wait mode (or an empty target list): one dim sheet over the whole game.
+    if (frame.mode === 'wait' || frame.rects.length === 0) {
+      top.classList.add('soft');
+      place(top, 0, 0, vw, vh);
+      place(bottom, 0, 0, 0, 0);
+      place(left, 0, 0, 0, 0);
+      place(right, 0, 0, 0, 0);
+      this.ringEl.hidden = true;
+      const bw = this.bubbleW || Math.min(360, vw - 24);
+      const bh = this.bubbleH || 150;
+      this.bubble.style.left = `${Math.round((vw - bw) / 2)}px`;
+      this.bubble.style.top = `${Math.round(Math.max(10, (vh - bh) / 2))}px`;
+      this.bubble.dataset.place = 'center';
+      return;
+    }
+    top.classList.remove('soft');
+
+    const r = frame.rects[0];
+    const x = Math.max(0, Math.min(vw, r.x));
+    const y = Math.max(0, Math.min(vh, r.y));
+    const x2 = Math.max(x, Math.min(vw, r.x + r.w));
+    const y2 = Math.max(y, Math.min(vh, r.y + r.h));
+
+    // Four blockers around the clickable hole.
+    place(top, 0, 0, vw, y);
+    place(bottom, 0, y2, vw, vh - y2);
+    place(left, 0, y, x, y2 - y);
+    place(right, x2, y, vw - x2, y2 - y);
+
+    if (frame.ring) {
+      this.ringEl.hidden = false;
+      place(this.ringEl, x, y, x2 - x, y2 - y);
+    } else {
+      this.ringEl.hidden = true;
+    }
+
+    // Bubble: near the target (below when it fits, else above), or at the top of a canvas band.
+    const bw = this.bubbleW || Math.min(360, vw - 24);
+    const bh = this.bubbleH || 150;
+    let bx: number;
+    let by: number;
+    let placeMode: string;
+    if (frame.mode === 'canvas') {
+      // Sit at the bottom of the open playfield band, so the wall and floor targets above stay visible.
+      bx = (vw - bw) / 2;
+      by = Math.max(8, Math.min(vh - bh - 8, y2 - bh - 10));
+      placeMode = 'band';
+    } else {
+      const below = y2 + 12;
+      let above = y - 12 - bh;
+      // A target low in a tall panel (reward draw, release card): put the bubble just above the
+      // panel instead of over its content, when there is room.
+      const panelTop = frame.panelTop;
+      if (typeof panelTop === 'number' && panelTop <= y && panelTop - 12 - bh >= 8) above = panelTop - 12 - bh;
+      if (below + bh <= vh - 8) {
+        by = below;
+        placeMode = 'below';
+      } else if (above >= 8) {
+        by = above;
+        placeMode = 'above';
+      } else {
+        by = Math.max(8, Math.min(vh - bh - 8, y - bh - 12));
+        placeMode = 'over';
+      }
+      bx = (x + x2) / 2 - bw / 2;
+    }
+    bx = Math.max(10, Math.min(Math.max(10, vw - bw - 10), bx));
+    this.bubble.style.left = `${Math.round(bx)}px`;
+    this.bubble.style.top = `${Math.round(by)}px`;
+    this.bubble.dataset.place = placeMode;
+  }
+
+  private nudge(): void {
+    this.bubble.classList.remove('nudge');
+    // Restart the short shake animation.
+    void this.bubble.offsetWidth;
+    this.bubble.classList.add('nudge');
+    if (this.nudgeTimer) window.clearTimeout(this.nudgeTimer);
+    this.nudgeTimer = window.setTimeout(() => {
+      this.nudgeTimer = 0;
+      this.bubble.classList.remove('nudge');
+    }, 420);
+  }
+}

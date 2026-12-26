@@ -5,7 +5,10 @@ import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/700.css';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
-import { BALANCE } from './data/balance';
+import { BALANCE, healDurationMs } from './data/balance';
+import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep } from './data/firstPlayGuide';
+import { STARTER_KIT_ORDER, planGuide, type GuideFacts, type GuideModal } from './systems/guidePlanner';
+import { TutorialCoach, type CoachRect, type TutorialFrame } from './ui/tutorialCoach';
 import { computeTimeLighting } from './engine/lightingSystem';
 import { AILMENTS } from './data/ailments';
 import { FOODS, BREAD_HAZARD } from './data/foods';
@@ -191,6 +194,9 @@ function boot(ctx: BootContext): void {
     showFatal('The page is missing required elements.');
     return;
   }
+  // v1.39: First Play Guide coach (strict step overlay). Created after the modals below.
+  const appEl = document.getElementById('app');
+  let tutorialCoach: TutorialCoach | null = null;
 
   let sceneManager: SceneManager;
   try {
@@ -388,6 +394,9 @@ function boot(ctx: BootContext): void {
     },
   });
   store.onSaved(() => cloud?.notifySaved());
+
+  // v1.39: the tutorial coach sits above every game panel and blocks taps outside the current step.
+  if (appEl) tutorialCoach = new TutorialCoach(appEl, resolveTutorialFrame);
 
   inspectBarEl?.addEventListener('click', (e) => {
     const t = e.target as HTMLElement | null;
@@ -880,6 +889,11 @@ function boot(ctx: BootContext): void {
   function handleDecorateTap(x: number, y: number, wallHit: { wall: 'back' | 'left'; col: number; row: number } | null, uid: string | null, trophyUid: string | null = null): void {
     const st = store.state;
     const roomId = currentRoomId();
+    // v1.39: guided steps only accept the guided action: placing a starter item takes a floor tile,
+    // and cutting the free first window takes a wall tile.
+    const gStep = guideStepNow();
+    if (gStep === 0 && decor.binItemId && (wallHit || trophyUid)) return;
+    if (gStep === 2 && !wallHit) return;
     // Tapping a hung plaque takes it down; it stays selected so the next wall tap hangs it again.
     if (trophyUid && !decor.binItemId && !decor.selectedUid) {
       const res = store.takeDownTrophy(trophyUid);
@@ -1606,6 +1620,8 @@ function boot(ctx: BootContext): void {
 
   // ---- v1.13 level-up gift queue -------------------------------------------------------
   function maybeShowLevelGift(): void {
+    // v1.39: no popups during the strict First Play Guide; it runs right after the last step.
+    if (guideStepNow() < FIRST_PLAY_GUIDE_DONE) return;
     if (levelGiftShowing) return;
     if ((store.state.levelGiftsDue ?? 0) <= 0) return;
     if (modals.isOpen() || drawShowing || releaseAnimating || benchFlow || feggGame || captureState) return;
@@ -1642,6 +1658,8 @@ function boot(ctx: BootContext): void {
   }
   function checkDayParade(): void {
     if (paradeEl) return;
+    // v1.39: the Bird of the Day banner waits until the First Play Guide is complete.
+    if (guideStepNow() < FIRST_PLAY_GUIDE_DONE) return;
     // Wait for the loading screen to fade out (removed or not visible yet), so the banner is not missed.
     const pre = document.getElementById('preloader');
     if (pre && pre.offsetParent !== null) return;
@@ -1678,6 +1696,8 @@ function boot(ctx: BootContext): void {
 
   function maybeShowBreadTip(): void {
     if (!breadTipPending) return;
+    // v1.39: the bread tip waits until the First Play Guide is complete.
+    if (guideStepNow() < FIRST_PLAY_GUIDE_DONE) return;
     if (modals.currentKind !== 'none' || benchFlow || feggGame || captureState) return;
     breadTipPending = false;
     audio.play('page');
@@ -2108,7 +2128,7 @@ function boot(ctx: BootContext): void {
       down = null;
       return;
     }
-    if (view === 'room' && roomTool === 'decorate' && !decor.binItemId) {
+    if (view === 'room' && roomTool === 'decorate' && !decor.binItemId && guideStepNow() !== 2) {
       // v1.7: a press that starts on a placed piece may become a drag-to-move (a plain tap still selects it).
       // The nearest hit decides: a piece in front of a wall grid tile wins over the wall behind it.
       const pick = decoratePick(e.clientX, e.clientY);
@@ -2346,6 +2366,11 @@ function boot(ctx: BootContext): void {
     if (view !== 'room' || modalBlocking()) return;
     const hits = sceneManager.pickAll(x, y);
     const data = firstHitData(hits);
+    // v1.39: in guide step 8 only a tap on the guide bird counts (the coach already blocks the rest of the screen).
+    if (guideStepNow() === 8 && !releaseAnimating) {
+      const gb = tutorialGuideBird(8);
+      if (!gb || data._key !== 'birdId' || data.birdId !== gb.id) return;
+    }
     if (roomTool === 'decorate') {
       // v1.7 fix: the nearest hit decides. Before, a wall grid tile behind a piece stole the tap and toggled a window
       // instead of selecting the piece in front of it (so pieces in front of walls could not be picked up or moved).
@@ -2549,6 +2574,242 @@ function boot(ctx: BootContext): void {
       focus();
     }
     audio.play('click');
+  }
+
+  // ---- v1.39: First Play Guide coach resolver -------------------------------------------
+  // planGuide() (src/systems/guidePlanner.ts) decides the target; the code here reads the live
+  // DOM and game state, and turns the target into a clickable rectangle for the coach overlay.
+
+  /** First Play Guide step from the save (0..10). Old saves default to 10 = finished. */
+  function guideStepNow(): number {
+    return clampGuideStep(store.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE);
+  }
+
+  /** The bird the guide is about at the check-up (7) and release (8) steps, or null. */
+  function tutorialGuideBird(step: number): Pigeon | null {
+    const st = store.state;
+    if (step === 7) return st.birds.find((b) => b.careRewarded && b.ailment !== 'none' && b.treatmentStage > 0) ?? null;
+    if (step === 8) {
+      return st.birds.find((b) => b.careRewarded && b.ailment === 'none' && b.origin === 'wild' && b.roomId === st.activeRoomId && !b.isAlumni) ?? null;
+    }
+    return null;
+  }
+
+  /** Viewport point for a room bird (a little above its feet), or null outside the room view. */
+  function guideBirdPoint(bird: Pigeon): { x: number; y: number; visible: boolean } | null {
+    if (view !== 'room') return null;
+    const pos = roomScene.getBirdWorldPos(bird.id);
+    if (!pos) return null;
+    return sceneManager.project({ x: pos.x, y: pos.y + 0.15, z: pos.z });
+  }
+
+  function collectGuideFacts(): GuideFacts {
+    const st = store.state;
+    const step = guideStepNow();
+    const k = modals.currentKind;
+    const modal: GuideModal = k === 'store' || k === 'scout' || k === 'bird' || k === 'release' || k === 'draw' ? k : k === 'none' ? 'none' : 'other';
+    const room = store.activeRoom;
+
+    // positionLabels() sets inline opacity '1' and pointer-events 'auto' only after it has put the
+    // label at its on-screen world position. A freshly built label still has the CSS default
+    // (opacity 0) and sits at the corner for a frame, so wait for the inline '1' before focusing it.
+    const visibleLabel = (sel: string): HTMLElement | null => {
+      const el = labelEl?.querySelector<HTMLElement>(sel) ?? null;
+      if (!el || el.style.opacity !== '1' || el.style.pointerEvents !== 'auto') return null;
+      return el;
+    };
+
+    // Scout panel: bait selected? can we start the trip?
+    const startBtn = modalRoot.querySelector<HTMLButtonElement>('[data-start-trip]');
+    const basicBtn = modalRoot.querySelector<HTMLButtonElement>('[data-scout-food="basic_seed"]');
+
+    // Release panel: which of its two screens is open?
+    const releaseConfirm = modalRoot.querySelector('[data-release-confirm]');
+    const releaseNext = modalRoot.querySelector('[data-release-next]');
+
+    // Draw panel: the action button that completes the step.
+    const drawBtn = modal === 'draw'
+      ? modalRoot.querySelector('[data-draw-collect], [data-wheel-spin]:not([disabled]), [data-draw-keep], [data-draw-token]')
+      : null;
+
+    // City: the Stringfoot bird with its world label on screen.
+    let cityBird: GuideFacts['cityBird'] = null;
+    if (view === 'city') {
+      const sb = st.birds.find((b) => b.roomId === 'city' && !b.inCarrier && b.ailment === 'stringfoot');
+      const el = sb ? visibleLabel(`[data-bird-id="${sb.id}"]`) : null;
+      if (sb && el) cityBird = { birdId: sb.id, labelId: el.dataset.labelId ?? '' };
+    }
+
+    // Room: alerts and labels the guide points at.
+    const seedBowl = room.bowls.find((b) => b.kind === 'seed' && !b.flagged && b.fill < 0.15);
+    const seedBowlLabelId = seedBowl && visibleLabel(`[data-label-id="bowl_${seedBowl.id}"]`) ? `bowl_${seedBowl.id}` : null;
+    const benchLabelPresent = !!visibleLabel('[data-label-id="hs_bench"]');
+    const checkEl = visibleLabel('.world-label[data-label-kind="checkin"]');
+    const checkinLabelId = checkEl?.dataset.labelId ?? null;
+
+    // The guide bird and its on-screen position (steps 7 and 8).
+    const gBird = tutorialGuideBird(step);
+    let guideBird: GuideFacts['guideBird'] = null;
+    if (gBird) {
+      const p = guideBirdPoint(gBird);
+      const visible = !!p && p.visible && p.x > 12 && p.x < window.innerWidth - 12 && p.y > 30 && p.y < window.innerHeight - 30;
+      guideBird = { id: gBird.id, name: gBird.name, visible };
+    }
+
+    // Recovery timer (step 7): remaining time and the total shown when the course started.
+    let recovery: GuideFacts['recovery'] = null;
+    if (step === 7 && gBird && gBird.treatmentStage > 0 && gBird.healCompleteAtMs != null) {
+      const remainingMs = Math.max(0, gBird.healCompleteAtMs - store.now());
+      const baseMs = Math.min(healDurationMs(gBird.ailment), BALANCE.HEAL.guideFirstHealMs);
+      const totalMs = Math.max(1000, Math.round(baseMs * (gBird.sipShave ? 1 - BALANCE.BENCH.glucoseShavePct : 1)));
+      recovery = { remainingMs, totalMs };
+    }
+
+    return {
+      step,
+      view,
+      roomTool,
+      binItemId: decor.binItemId,
+      modal,
+      starterBin: STARTER_KIT_ORDER.filter((id) => st.toyBin.some((tb) => tb.itemId === id && tb.qty > 0)),
+      scoutHasStart: !!startBtn && !startBtn.disabled,
+      scoutBasicSeedSelected: !!basicBtn?.classList.contains('selected'),
+      scoutBasicSeedAvailable: !!basicBtn && !basicBtn.disabled,
+      releaseStep: modal === 'release' ? (releaseConfirm ? 2 : releaseNext ? 1 : null) : null,
+      drawHasAction: !!drawBtn,
+      drawWheel: modal === 'draw' && !!modalRoot.querySelector('[data-wheel-spin]:not([disabled])'),
+      benchOpen: !!benchFlow,
+      capturePhase: captureState ? (captureState.phase === 'intro' ? 'intro' : captureState.phase === 'game' ? 'game' : 'other') : null,
+      inspectOpen: !!inspectBirdId,
+      releaseAnimating,
+      cityBird,
+      seedBowlLabelId,
+      benchLabelPresent,
+      checkinLabelId,
+      guideBird,
+      recovery,
+    };
+  }
+
+  function resolveTutorialFrame(): TutorialFrame | null {
+    // The preloader covers an inert app: stay hidden until the game is really on screen.
+    if (!appEl || appEl.hasAttribute('inert')) return null;
+    const facts = collectGuideFacts();
+    const plan = planGuide(facts);
+    if (!plan) return null;
+    const info = FIRST_PLAY_GUIDE[plan.step];
+    if (!info) return null;
+    const base = {
+      key: plan.key,
+      step: plan.step,
+      total: FIRST_PLAY_GUIDE.length,
+      title: info.title,
+      body: info.body,
+      action: plan.action,
+    };
+
+    const padRect = (r: DOMRect, pad: number): CoachRect => ({ x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 });
+    // A scrollable sheet cannot be scrolled by the player while the coach blocks it, so bring the
+    // target into view ourselves (e.g. the Visit button at the bottom of a tall scout panel).
+    const ensureVisible = (el: Element): void => {
+      const r = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let clipped = r.top < 8 || r.bottom > vh - 8 || r.left < 0 || r.right > vw;
+      if (!clipped) {
+        let p = el.parentElement;
+        while (p && p !== document.body) {
+          const cs = getComputedStyle(p);
+          if (cs.overflowY === 'auto' || cs.overflowY === 'scroll' || cs.overflowY === 'hidden') {
+            const pr = p.getBoundingClientRect();
+            if (r.top < pr.top - 1 || r.bottom > pr.bottom + 1) { clipped = true; break; }
+          }
+          p = p.parentElement;
+        }
+      }
+      if (clipped) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    };
+    const fromEl = (el: Element | null | undefined, pad = 6, ring = true): TutorialFrame | null => {
+      if (!el) return null;
+      
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return null;
+      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null;
+      return { ...base, mode: 'focus', rects: [padRect(r, pad)], ring };
+    };
+    // Targets that can sit inside a scrollable panel use this instead (scrolls them into view first).
+    const fromModal = (sel: string): TutorialFrame | null => {
+      const el = modalRoot.querySelector(sel);
+      if (!el) return null;
+      ensureVisible(el);
+      const frame = fromEl(el);
+      if (!frame) return null;
+      const panel = el.closest('.modal-panel') ?? el.closest('.draw-card');
+      return panel ? { ...frame, panelTop: panel.getBoundingClientRect().top } : frame;
+    };
+
+    const t = plan.target;
+    switch (t.kind) {
+      case 'decorateButton': return fromEl(hudEl?.querySelector('[data-act="decorate"]'));
+      case 'binButton': return fromEl(hudEl?.querySelector('[data-act="openBin"]'));
+      case 'binPlace': return fromModal(`[data-bin-place="${t.itemId}"]`);
+      case 'doneButton': return fromEl(hudEl?.querySelector('[data-act="exitDecor"]'));
+      case 'scoutButton': return fromEl(hudEl?.querySelector('[data-act="scout"]'));
+      case 'scoutBait': return fromModal(`[data-scout-food="${t.foodId}"]`);
+      case 'scoutVisit': return fromModal('[data-start-trip]');
+      case 'headHomeButton': return fromEl(hudEl?.querySelector('[data-act="home"]'));
+      case 'benchHotspot': return fromEl(labelEl?.querySelector('[data-label-id="hs_bench"]') ?? null, 8);
+      case 'seedBowlLabel': return fromEl(labelEl?.querySelector(`[data-label-id="${t.labelId}"]`) ?? null, 8);
+      case 'cityBirdLabel': return fromEl(labelEl?.querySelector(`[data-bird-id="${t.birdId}"]`) ?? null, 8);
+      case 'checkinLabel': return fromEl(labelEl?.querySelector(`[data-label-id="${t.labelId}"]`) ?? null, 8);
+      case 'inspectCardButton': return fromEl(inspectBarEl?.querySelector('[data-inspect-card]') ?? null);
+      case 'birdReleaseButton': return fromModal('[data-release-start]');
+      case 'releaseContinue': return fromModal('[data-release-next]');
+      case 'releaseConfirm': return fromModal('[data-release-confirm]');
+      case 'drawAction': {
+        const sel = modalRoot.querySelector('[data-draw-collect]') ? '[data-draw-collect]'
+          : modalRoot.querySelector('[data-wheel-spin]:not([disabled])') ? '[data-wheel-spin]:not([disabled])'
+          : modalRoot.querySelector('[data-draw-keep]') ? '[data-draw-keep]'
+          : modalRoot.querySelector('[data-draw-token]') ? '[data-draw-token]'
+          : null;
+        return sel ? fromModal(sel) : null;
+      }
+      case 'captureSheet': return fromEl(captureRoot.querySelector('.capture-sheet'), 0, false);
+      case 'benchSheet': return fromEl(benchRoot.querySelector('.bench-sheet'), 0, false);
+      case 'decorCanvas': {
+        // The playfield band between the HUD bars stays tappable; the coach locks the HUD and labels.
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const topBar = hudEl?.querySelector('.hud-top');
+        const bottomBar = hudEl?.querySelector('.hud-decor-bottom');
+        const topY = topBar ? topBar.getBoundingClientRect().bottom + 2 : 0;
+        const bottomY = bottomBar ? bottomBar.getBoundingClientRect().top - 2 : vh;
+        const y = Math.max(0, Math.min(vh - 60, topY));
+        const h = Math.max(60, bottomY - y);
+        return { ...base, mode: 'canvas', rects: [{ x: 0, y, w: vw, h }], ring: false };
+      }
+      case 'guideBirdCanvas': {
+        const bird = tutorialGuideBird(8);
+        const p = bird ? guideBirdPoint(bird) : null;
+        if (!bird || !p || !p.visible) return null;
+        const w = Math.min(170, Math.max(120, window.innerWidth * 0.24));
+        const h = Math.round(w * 1.12);
+        return { ...base, mode: 'focus', rects: [{ x: p.x - w / 2, y: p.y - h / 2, w, h }], ring: true };
+      }
+      case 'waitRecovery': {
+        const remainingMs = Math.max(0, t.remainingMs);
+        const info2 = `Check-up ready in ${formatClock(remainingMs)}`;
+        return {
+          ...base,
+          mode: 'wait',
+          rects: [],
+          ring: false,
+          countdown: info2,
+          waitPct: Math.max(0, Math.min(1, 1 - remainingMs / Math.max(1, t.totalMs))),
+        };
+      }
+      default: return null;
+    }
   }
 
   window.addEventListener('mpr:focusNest', () => jumpToActiveEgg());
@@ -2969,6 +3230,8 @@ function boot(ctx: BootContext): void {
       // A modal or a hidden tab paused play: start the room chorus fresh when play resumes.
       roomCooChorus.reset();
     }
+    // v1.39: the First Play Guide coach follows the current step, even while a panel pauses play.
+    tutorialCoach?.update();
   }
   requestAnimationFrame(frame);
   loading.finish();

@@ -21,24 +21,26 @@ It runs in a phone or computer browser, installs to the home screen as an app, a
 
 ### Your first rescue: the First Play Guide
 
-A soft guide walks you through your first loop, one short line at a time. Tap the 🧭 button in the top bar to see all ten steps.
+A guided tutorial walks you through your first loop, one step at a time. During each step the tutorial coach highlights the one control to use and blocks every other tap, so you can follow along without guessing. After step 10 the whole sanctuary is yours. The first guide case also rests for just 45 seconds, and popups such as the Bird of the Day banner and level-up gifts wait until the guide is done.
 
 | Step | What to do |
 |---|---|
-| 1. Starter Kit | Tap **Decorate**, then **Toy Bin**. Place the free Seed Bowl, Water Bowl and Cardboard Cubby. |
-| 2. Fill the Seed Bowl | Tap the empty Seed Bowl label on the floor. It fills from your pantry. Water refills are always free. |
-| 3. Cut a Window | In Decorate mode, tap an empty wall tile. Your free Window Cut Voucher makes the first screened window free. |
-| 4. Go Scouting | Tap **Done**, then **Go Scouting**. Pick Basic Seed Mix and tap **Visit Park Plaza**. |
+| 1. Starter Kit | Tap **Decorate**, open the **Toy Bin**, and place the free Seed Bowl, Water Bowl and Cardboard Cubby on the floor. |
+| 2. Fill the Seed Bowl | Tap **Done**, then tap the empty Seed Bowl label on the floor. It fills from your pantry. Water refills are always free. |
+| 3. Cut a Window | Tap **Decorate**, then tap an empty wall tile. Your free Window Cut Voucher makes the first screened window free. |
+| 4. Go Scouting | Tap **Done**, then **Go Scouting**. Pick **Basic Seed Mix** and tap **Visit Park Plaza**. |
 | 5. First Rescue | Tap the Stringfoot bird with the pulsing halo. Check all five tells. Tap **Start gentle towel capture**, then tap inside the green ring. |
 | 6. Weigh In | Tap **Head Home** with your bird. Tap the Care Bench. Tap **TARE**, then place your bird in the scale bowl. |
-| 7. Treat and Place | Pick the right treatment card. Finish the mini-game. Place your bird on the room floor or in a cozy tote. |
-| 8. Check-Up | Wait for the recovery timer. Tap the check-up label on your bird. Finish the unwrap check to reach 100% health. |
-| 9. Release for a Draw | Open the healthy wild bird's card. Tap **Release**, then **Say Goodbye & Draw**. The bird flies free and a reward crate lands. |
-| 10. Collect Your Draw | Tap the glowing crate. That is the whole rescue loop! |
+| 7. Treat and Place | Pick the right diagnosis and treatment. Finish the mini-game. Pick where your bird rests, then tap **Start recovery**. |
+| 8. Check-Up | Watch the short recovery countdown. Then tap the Check-up label on your bird and finish the final toe check. |
+| 9. Release for a Draw | Tap your healthy bird, open its **Card**, tap **Release**, then **Continue** and **Yes, release**. The bird flies free and a reward crate lands. |
+| 10. Collect Your Draw | Collect your first reward draw. That is the whole rescue loop! |
+
+While a step runs, only the highlighted control is active. Taps on the dimmed screen only wobble the step card. On the playfield steps (placing starter items and cutting the first window) the room stays open between the HUD bars, while the HUD and room labels are locked. The step card also shows the step number, ten progress dots and a short action line. If a target is ever missing (for example, the bird walked off screen), the coach steps aside instead of blocking you.
 
 ### The screen and its buttons
 
-- **Top bar (HUD):** level and XP bar, Rescue Points (RP), Golden Feather Tokens, rescue streak 🎟️ (toward your next Enrichment Draw), 🧭 First Play Guide, 🎁 daily care check-in gift box, ⚙️ Settings. A **Coo of the Day** chip names one bird each day: pet that bird for double Happiness and bonus RP.
+- **Top bar (HUD):** level and XP bar, Rescue Points (RP), Golden Feather Tokens, rescue streak 🎟️ (toward your next Enrichment Draw), 🎁 daily care check-in gift box, ⚙️ Settings. A **Coo of the Day** chip names one bird each day: pet that bird for double Happiness and bonus RP.
 - **Bottom dock:** 🐦 Birds (roster), 🛍️ Store, 📖 Guide (Field Guide), 🎯 Daily, 🎨 Decorate, 🚪 Go Scouting.
 - **In a room (Play tool):** tap a bird to open its card. Tap the floor and nearby birds turn to look. Tap a bowl to refill it, tap a mess to clean it, and tap the ＋/－ buttons to zoom. The room chip at the top switches rooms. In the Outdoor Aviary a 🌤️ Weather chip sits beside it.
 - **In the city:** **🌾 Scatter** throws bait; **🔄 Orbit** moves the camera and lets you tap a bird for a closer look. The **Bait** button changes the food in your bag. The carrier strip shows the birds you have caught. **🏠 Head Home** takes you back to the sanctuary.
