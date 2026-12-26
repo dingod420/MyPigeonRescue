@@ -286,3 +286,11 @@ The user's other project is PigeonLife.org ("For the Love of Indoor Pigeons & Do
 - Added `tests/guidePlanner.test.ts` (13 tests) and a 45 s guide-recovery cap test in `tests/firstPlayGuide.test.ts`.
 - Checks: `npm run typecheck` passes; `npx vitest run` 50 files / 557 tests pass; web build (`assets/index-DQwnfwjk.js`), FB bundle (40 files) and HostGator zip (45 files, 1.94 MB) rebuilt with this change (not redeployed).
 - Not done: the overview infographic/PDF still describe the First Play Guide as "soft"; live Freebuff sites were not redeployed.
+
+## Store keeps its scroll position on purchase (v1.39, Dec 26, 2026)
+- Bug: in the Store, buying any item rebuilt the whole store panel, which reset its scroll to the top. The player lost their place in the long list after every tap.
+- Cause: the store click handlers in `src/ui/modals.ts` called `this.rerender()` (repaints the panel with scrollTop 0), while `onStoreChange` and `repaint(scrollTop)` already kept the scroll.
+- Fix: new helper `repaintScroll()` = `this.repaint(this.panel?.scrollTop ?? 0)`; all 18 handler calls in `bindShop`, `bindGacha`, `bindBin` and `bindPantry` now use it. Switching store tabs still starts at the top.
+- Verified in a headless browser (Playwright Chromium, 412x892, touch, dev server `?qa=1`): 32 checks pass. Food (twice), furniture, medicine, the Fancy Twig token pack, Toy Bin toss, Pantry bait and a purchase after closing and reopening the Store keep the exact scroll position and the same row stays under the finger. With the fix stashed, the same script fails 15 checks and every purchase resets scroll to 0.
+- Checks: `npm run typecheck` passes; `npx vitest run` 50 files / 557 tests pass; web build (`assets/index-DXQh8hYR.js`), FB bundle (40 files) and HostGator zip (45 files, 1.94 MB) rebuilt (not redeployed).
+- Same pattern, not changed here: the Room picker unlock button, Outbreak isolate button, Daily claim button and the Scout zone cards still repaint to the top after a tap.

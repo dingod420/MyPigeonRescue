@@ -166,6 +166,11 @@ export class Modals {
     if (this.panel) this.panel.scrollTop = scrollTop;
   }
 
+  /** Repaint the open panel in place and keep its scroll position (store purchases, toggles). */
+  private repaintScroll(): void {
+    this.repaint(this.panel?.scrollTop ?? 0);
+  }
+
   private rerender(): void {
     switch (this.kind) {
       case 'store': this.renderStore(); break;
@@ -413,55 +418,55 @@ export class Modals {
       const res = this.store.buyFurniture(el.dataset.buyFurniture!);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that item.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-seasonal]', (el) => {
       const res = this.store.buySeasonalFurniture(el.dataset.buySeasonal!);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that item.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-food]', (el) => {
       const res = this.store.buyFood(el.dataset.buyFood as FoodId);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-tool]', (el) => {
       const res = this.store.buyTool(el.dataset.buyTool!);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-upgrade]', (el) => {
       const res = this.store.buyUpgrade(el.dataset.buyUpgrade!);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-sprayer]', () => {
       const res = this.store.buyFineMistSprayer();
       if (!res.ok) showToast(res.error ?? 'Cannot buy that.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-carrier]', (el) => {
       const res = this.store.buyCarrierTier(Number(el.dataset.buyCarrier) === 3 ? 3 : 2);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-wrap]', (el) => {
       const res = this.store.buyWrapStyle(el.dataset.buyWrap!);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-med]', (el) => {
       const res = this.store.buyMed(el.dataset.buyMed as any);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that bottle.', 'warn', '⚠️');
       else this.actions.onSfx?.('buy');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-expansion]', (el) => {
       const res = this.store.buyRoomExpansion(el.dataset.buyExpansion as RoomZoneId);
@@ -470,26 +475,26 @@ export class Modals {
         this.actions.onSfx?.('buy');
         showToast(res.message ?? 'Room expanded!', 'good', '🏠');
       }
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-room2]', () => {
       const res = this.store.unlockRoom2();
       if (!res.ok) showToast(res.error ?? 'Cannot unlock yet.', 'warn', '⚠️');
       else this.actions.onSfx?.('unlock');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-aviary]', () => {
       const res = this.store.unlockAviary();
       if (!res.ok) showToast(res.error ?? 'Cannot unlock yet.', 'warn', '⚠️');
       else this.actions.onSfx?.('unlock');
-      this.rerender();
+      this.repaintScroll();
     });
     this.bind('[data-buy-ticket]', () => {
       const res = this.store.buyEnrichmentTicket();
-      if (!res.ok) { showToast(res.error ?? 'Cannot buy the ticket.', 'warn', '🎟️'); this.rerender(); return; }
+      if (!res.ok) { showToast(res.error ?? 'Cannot buy the ticket.', 'warn', '🎟️'); this.repaintScroll(); return; }
       this.actions.onSfx?.('buy');
       if (res.drawQueued) { this.close(); this.actions.onDrawQueued?.(); }
-      else this.rerender();
+      else this.repaintScroll();
     });
   }
 
@@ -558,9 +563,9 @@ export class Modals {
 
   private bindGacha(): void {
     const finishDraw = (res: { ok: boolean; error?: string; queueItem?: unknown }, failIcon: string) => {
-      if (!res.ok) { showToast(res.error ?? 'That trade did not work.', 'warn', '⚠️'); this.rerender(); return; }
+      if (!res.ok) { showToast(res.error ?? 'That trade did not work.', 'warn', '⚠️'); this.repaintScroll(); return; }
       if (res.queueItem) { this.close(); this.actions.onDrawQueued?.(); }
-      else this.rerender();
+      else this.repaintScroll();
     };
     this.bind('[data-gacha-epic]', () => finishDraw(this.store.spinEpicGacha(), '✨'));
     this.bind('[data-gacha-spin]', () => finishDraw(this.store.spinLegendaryGacha(), '🎰'));
@@ -599,7 +604,7 @@ export class Modals {
       const itemId = el.dataset.binToss!;
       const res = this.store.tossScatterItemFromBin(itemId);
       if (!res.ok) showToast(res.error ?? 'Cannot toss that.', 'warn', '⚠️');
-      this.rerender();
+      this.repaintScroll();
     });
   }
 
@@ -622,7 +627,7 @@ export class Modals {
     this.bind('[data-set-bait]', (el) => {
       const res = this.store.setLoadoutFood(el.dataset.setBait as FoodId);
       if (!res.ok) showToast(res.error ?? 'Choose food first.', 'warn', '⚠️');
-      this.rerender();
+      this.repaintScroll();
     });
   }
 
