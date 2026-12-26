@@ -18,7 +18,8 @@ export interface AdopterApplicant {
 export interface AdoptionNeeds {
   specialCare: boolean;
   minExperience: AdopterExperience;
-  home: 'any' | 'roomy' | 'quiet';
+  /** 'house' = a bonded pair where one bird needs room to roam and the other needs a quiet home. */
+  home: 'any' | 'roomy' | 'quiet' | 'house';
   pair: boolean;
 }
 
@@ -36,15 +37,23 @@ export const ADOPTER_HOME: Record<AdopterHome, { label: string; emoji: string; b
 
 const EXPERIENCE_RANK: Record<AdopterExperience, number> = { first: 0, some: 1, expert: 2 };
 
-/** What kind of home a bird needs, based on its attitude and any permanent disability. */
+/**
+ * What kind of home a bird needs, based on its attitude and any permanent disability.
+ * v1.51: a bonded pair is adopted together, so the pair's needs combine BOTH birds.
+ */
 export function adoptionNeeds(bird: Pigeon, bondedMate: Pigeon | null): AdoptionNeeds {
+  const birds = bondedMate ? [bird, bondedMate] : [bird];
   let minExperience: AdopterExperience = 'first';
-  let home: AdoptionNeeds['home'] = 'any';
-  if (bird.hasPermanentDisability) minExperience = 'expert';
-  else if (bird.attitude === 'bold' || bird.attitude === 'sassy' || bird.attitude === 'shy') minExperience = 'some';
-  if (bird.attitude === 'bold' || bird.attitude === 'goofy' || bird.attitude === 'sassy') home = 'roomy';
-  else if (bird.attitude === 'shy') home = 'quiet';
-  return { specialCare: !!bird.hasPermanentDisability, minExperience, home, pair: !!bondedMate };
+  let wantRoomy = false;
+  let wantQuiet = false;
+  for (const b of birds) {
+    if (b.hasPermanentDisability) minExperience = 'expert';
+    else if (minExperience !== 'expert' && (b.attitude === 'bold' || b.attitude === 'sassy' || b.attitude === 'shy')) minExperience = 'some';
+    if (b.attitude === 'bold' || b.attitude === 'goofy' || b.attitude === 'sassy') wantRoomy = true;
+    else if (b.attitude === 'shy') wantQuiet = true;
+  }
+  const home: AdoptionNeeds['home'] = wantRoomy && wantQuiet ? 'house' : wantRoomy ? 'roomy' : wantQuiet ? 'quiet' : 'any';
+  return { specialCare: birds.some((b) => !!b.hasPermanentDisability), minExperience, home, pair: !!bondedMate };
 }
 
 /** Check one applicant against the bird's needs. Reasons are short player-facing phrases. */
@@ -56,6 +65,7 @@ export function adopterMeetsNeeds(a: AdopterApplicant, n: AdoptionNeeds): { ok: 
   }
   if (n.home === 'roomy' && a.home === 'flat') reasons.push('lives in a cozy flat, and this lively bird needs a home with room to roam (family house or garden loft)');
   if (n.home === 'quiet' && a.home === 'loft') reasons.push('lives in a busy garden loft, and this shy bird needs a quiet home (cozy flat or family house)');
+  if (n.home === 'house' && a.home !== 'house') reasons.push('does not live in a family house, and this bonded pair needs both room to roam and a quiet home (family house only)');
   if (n.pair && a.space < 2) reasons.push('has space for only one bird, not a bonded pair');
   return { ok: reasons.length === 0, reasons };
 }
@@ -68,6 +78,7 @@ export function adoptionNeedsLabels(n: AdoptionNeeds): string[] {
   else if (n.minExperience === 'some') out.push('🐦 Some bird experience');
   if (n.home === 'roomy') out.push('🏡 Home with room to roam (family house or garden loft)');
   else if (n.home === 'quiet') out.push('🤫 Quiet home (cozy flat or family house)');
+  else if (n.home === 'house') out.push('🏡 Family house only (room to roam in a calm home)');
   if (n.pair) out.push('👥 Space for a bonded pair (2 birds)');
   return out;
 }
@@ -128,7 +139,7 @@ export function adoptionApplicantsFor(bird: Pigeon, bondedMate: Pigeon | null, d
   const exps: AdopterExperience[] = ['first', 'some', 'expert'];
   const homes: AdopterHome[] = ['flat', 'house', 'loft'];
   const allowedExp: AdopterExperience[] = needs.minExperience === 'expert' ? ['expert'] : needs.minExperience === 'some' ? ['some', 'expert'] : exps;
-  const allowedHomes: AdopterHome[] = needs.home === 'roomy' ? ['house', 'loft'] : needs.home === 'quiet' ? ['flat', 'house'] : homes;
+  const allowedHomes: AdopterHome[] = needs.home === 'house' ? ['house'] : needs.home === 'roomy' ? ['house', 'loft'] : needs.home === 'quiet' ? ['flat', 'house'] : homes;
   let serial = 1;
   const mk = (exp: AdopterExperience, home: AdopterHome, specialCare: boolean, space: 1 | 2): AdopterApplicant => ({
     id: `app_${serial++}`,
@@ -167,7 +178,7 @@ export function adoptionApplicantsFor(bird: Pigeon, bondedMate: Pigeon | null, d
     let space: 1 | 2 = needs.pair ? 2 : rng() < 0.5 ? 1 : 2;
     if (mode === 'specialCare') specialCare = false;
     else if (mode === 'experience') exp = needs.minExperience === 'expert' ? (rng() < 0.5 ? 'first' : 'some') : 'first';
-    else if (mode === 'home') home = needs.home === 'roomy' ? 'flat' : 'loft';
+    else if (mode === 'home') home = needs.home === 'roomy' ? 'flat' : needs.home === 'quiet' ? 'loft' : needs.home === 'house' ? (rng() < 0.5 ? 'flat' : 'loft') : 'loft';
     else space = 1;
     others.push(mk(exp, home, specialCare, space));
   }

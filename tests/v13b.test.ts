@@ -77,7 +77,7 @@ describe('v1.3 3D room rules, economy, streak and SaveState', () => {
     expect(canBirdUseFurniture(room, bird, loft)).toBe(false);
   });
 
-  it('settling-in window starts after a cleared recovery, and parents unlock when a squab becomes a fledgling', () => {
+  it('settling-in window starts after a cleared recovery, and parents stay locked through the fledgling stage', () => {
     const { store, clock } = makeStore();
     const bird = store.qaAddBird({ ailment: 'wing_injury', health: 72, name: 'Homebody' });
     expect(store.startRecoveryAfterBench(bird.id, { quarantine: false, sipShave: false, wrapStyleId: 'teal_stars' }).ok).toBe(true);
@@ -93,6 +93,9 @@ describe('v1.3 3D room rules, economy, streak and SaveState', () => {
     save.rooms.room_1.nests.push({ id: 'nest_t', parentAId: a.id, parentBId: 'x', eggState: 'squab' } as any);
     expect(isParentRaisingYoung(save, a.id)).toBeTruthy();
     save.rooms.room_1.nests[0].eggState = 'fledgling';
+    // v1.51: a fledgling only grows inside its nest, so the parent lock covers the fledgling stage too.
+    expect(isParentRaisingYoung(save, a.id)).toBeTruthy();
+    save.rooms.room_1.nests[0].eggState = 'fegg_cooldown';
     expect(isParentRaisingYoung(save, a.id)).toBeFalsy();
   });
 

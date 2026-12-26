@@ -1,6 +1,6 @@
 import { BALANCE, healDurationMs } from '../data/balance';
 import { FIRST_PLAY_GUIDE_DONE, clampGuideStep, recoveryDurationMs } from '../data/firstPlayGuide';
-import { AILMENTS, ailmentRp, rollOutcomeFor } from '../data/ailments';
+import { AILMENTS, ailmentRp, intakeSeverityFor, rollOutcomeFor } from '../data/ailments';
 import { isWeatherPreset } from '../engine/weatherSystem';
 import {
   ACTIVITY_IDS,
@@ -166,6 +166,7 @@ import {
   adoptionEligibility,
   canMoveBirdToRoom,
   depositTwigAtNest,
+  detachLeavingParentsFromNests,
   ensureCourtingNestForPair,
   finalCheckDurationHint,
   getBondedMate,
@@ -1005,6 +1006,8 @@ export class Store {
    * - Already picked for this bird: no charge, no sample, no penalty (stops repeat-tap waste).
    * - Wrong bottle: 0 charge loss, 0 Health loss, -5 Happiness, and a cozy teaching clue.
    * - Glucose + Vitamins is always safe, never triggers a wrong-med error, and shaves 15% once per recovery cycle.
+   * - v1.51: an empty bottle (and no free sample) never boosts or marks the bird. The boost only
+   *   applies during a running recovery, and Mite Mist that already treated the bird is a safe repeat.
    */
   pickMedForBird(
     birdId: string,
@@ -1018,7 +1021,12 @@ export class Store {
     const isNeeded = medId === needed;
     // v1.4: wild rescues carry feather mites alongside the main ailment. Mite Mist is a correct second bottle.
     const isMiteCoMed = medId === 'mite_mist' && bird.needsMiteTreatment === true && !bird.miteMedGiven;
+    // v1.51: Mite Mist that already treated this bird is not a wrong bottle. No charge, no penalty.
+    const miteAlreadyDone = medId === 'mite_mist' && bird.needsMiteTreatment === true && bird.miteMedGiven === true;
     if (!isBooster && !isNeeded && !isMiteCoMed) {
+      if (miteAlreadyDone) {
+        return { ok: true, alreadyApplied: true, boostApplied: false, clue: '', message: `${MEDS[medId].name} is already applied for ${bird.name}.` };
+      }
       bird.happiness = clamp(bird.happiness + BALANCE.OUTCOMES.wrongMedHappiness, 0, 100);
       const clue = wrongMedClue(bird.ailment, medId);
       this.fx('wiggle', { birdId });
@@ -1031,14 +1039,15 @@ export class Store {
     if (isNeeded && bird.activeMedId === medId) {
       return { ok: true, alreadyApplied: true, clue: '', message: `${MEDS[medId].name} is already picked for ${bird.name}.` };
     }
-    let boostApplied = false;
-    if (isBooster && bird.treatmentStage > 0 && bird.healCompleteAtMs != null && !bird.vitaminBoostApplied) {
-      const base = healDurationMs(bird.ailment);
-      const shave = Math.round(base * BALANCE.BENCH.glucoseShavePct);
-      const remaining = Math.max(0, bird.healCompleteAtMs - nowMs);
-      bird.healCompleteAtMs = nowMs + Math.max(0, remaining - shave);
-      bird.vitaminBoostApplied = true;
-      boostApplied = true;
+    // v1.51: the Glucose + Vitamins boost only works during a running recovery, once per cycle, and
+    // nothing is spent or marked before the bottle (or today's free sample) is actually there.
+    if (isBooster && !isNeeded) {
+      if (bird.treatmentStage <= 0 || bird.healCompleteAtMs == null) {
+        return { ok: false, error: 'Start recovery first. The Glucose + vitamin sip on the Care Bench gives the same 15% boost at no charge.' };
+      }
+      if (bird.vitaminBoostApplied) {
+        return { ok: true, alreadyApplied: true, boostApplied: false, clue: '', message: `${MEDS[medId].name} is already boosting ${bird.name}’s recovery.` };
+      }
     }
     let sample = false;
     if (this.medCharges(medId) > 0) {
@@ -1051,11 +1060,17 @@ export class Store {
         this.state.clinicSampleUses = {};
       }
       this.state.clinicSampleUses[medId] = (this.state.clinicSampleUses[medId] ?? 0) + 1;
-    } else if (isBooster && !isNeeded) {
-      if (bird.treatmentStage === 0) return { ok: false, error: 'Start recovery first, then tap Glucose + Vitamins for the 15% boost.' };
-      return { ok: false, error: `The ${MEDS[medId].name} bottle is empty. Buy a refill for ${MEDS[medId].price} RP.` };
     } else {
       return { ok: false, error: `The ${MEDS[medId].name} bottle is empty. Buy a refill for ${MEDS[medId].price} RP.` };
+    }
+    let boostApplied = false;
+    if (isBooster && bird.treatmentStage > 0 && bird.healCompleteAtMs != null && !bird.vitaminBoostApplied) {
+      const base = healDurationMs(bird.ailment);
+      const shave = Math.round(base * BALANCE.BENCH.glucoseShavePct);
+      const remaining = Math.max(0, bird.healCompleteAtMs - nowMs);
+      bird.healCompleteAtMs = nowMs + Math.max(0, remaining - shave);
+      bird.vitaminBoostApplied = true;
+      boostApplied = true;
     }
     if (medId === 'mite_mist' && isMiteCoMed) {
       bird.miteMedGiven = true;
@@ -1158,6 +1173,8 @@ export class Store {
     const check = canPlaceFurniture(this.state, this.state.activeRoomId, itemId, x, y, rotation);
     if (!check.ok) return { ok: false, error: check.reason };
     const novelty = entry.noveltyBoost;
+    // v1.51: birds that already got Trust from this item keep it (storing and re-placing pays Trust only once).
+    const trustedBefore = [...(entry.trustedBirdIds ?? [])];
     removeFromToyBin(this.state, itemId, 1);
     if (def.bowlKind) {
       // Room basics: placing a Seed/Water Bowl creates a real working bowl on the floor grid.
@@ -1172,6 +1189,7 @@ export class Store {
       return { ok: true, uid: bowl.id };
     }
     const placed = makePlacedItem(this.state, itemId, x, y, rotation, novelty ? BALANCE.FRESH_TOY_SEC : 0);
+    placed.trustedBirdIds = trustedBefore;
     this.activeRoom.furniture.push(placed);
     let trustedNames: string[] = [];
     if (def.activity) {
@@ -1416,7 +1434,8 @@ export class Store {
     const item = this.activeRoom.furniture[idx];
     const def = getCatalogItem(item.itemId);
     this.activeRoom.furniture.splice(idx, 1);
-    addToToyBin(this.state, item.itemId, 1, true);
+    // v1.51: storing keeps the item's Trust history and does not restart the fresh-toy timer.
+    addToToyBin(this.state, item.itemId, 1, false, item.trustedBirdIds);
     if (def?.ramp) this.lowerDisabledBirdsForRampChange();
     this.toast(`${def?.name ?? 'Furniture'} returned to the Toy Bin.`, 'info', '🧺');
     this.emitChange('decor');
@@ -2117,7 +2136,7 @@ export class Store {
       return { ok: false, error: `${bird.name} has Internal Worms, which are contagious. Quarantine is required until the 2-stage Anti-Worm Drops course and tray scrub are done.` };
     }
     if (isEventRelease && opts.sipShave) this.useHydrationSip(nowMs);
-    // v1.2: illness cases need the correct medicine before recovery starts. A wrong pick never harms the bird.
+    // v1.2: illness cases need the correct medicine before recovery starts. A wrong bottle spends no charge and does no Health harm.
     const neededMed = requiredMedFor(ailment);
     if (ailment === 'open_wound' && !opts.ointmentApplied && !bird.ointmentApplied) {
       return { ok: false, error: 'Swipe Care Ointment over the scrape before wrapping it.' };
@@ -2597,6 +2616,8 @@ export class Store {
     );
     bird.baitProfile = profile;
     bird.needsMiteTreatment = true; // v1.4: every wild city bird carries feather mites
+    // v1.51: hawk attacks always arrive severe; wing, leg and stringfoot cases about 1 in 6.
+    bird.intakeSeverity = intakeSeverityFor(bird.ailment, bird.id);
     this.state.birds.push(bird);
     return bird;
   }
@@ -2745,7 +2766,8 @@ export class Store {
     // v1.50: guided entry. When the guide (re)enters at the scouting step on a save that already
     // finished Trip 1, add one clear Stringfoot patient for the guided rescue loop.
     if (clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) === 3) {
-      this.addWildCityBird(baitProfileForFood(food), 'stringfoot', this.spawnAmbientPos(usedSpots));
+      const guideBird = this.addWildCityBird(baitProfileForFood(food), 'stringfoot', this.spawnAmbientPos(usedSpots));
+      guideBird.intakeSeverity = 'mild'; // the guided rescue patient always heals straight so Step 8 release never stalls
     }
 
     // Subsequent trips are fully random; calm all-healthy flocks are possible.
@@ -3006,12 +3028,14 @@ export class Store {
       return { ok: false, result: 'room_full', error: roomFullMessage(this.state, roomId), carrierCount: city.carrier.length, carrierCap: cap };
     }
 
+    let swappedOutName: string | null = null;
     if (replaceIdx >= 0) {
       const oldId = city.carrier.splice(replaceIdx, 1)[0];
       const old = this.state.birds.find((b) => b.id === oldId);
       if (old) {
         old.inCarrier = false;
         old.pendingTriage = false;
+        swappedOutName = old.name;
         const spot = this.spawnAmbientPos(new Set());
         old.pos = [spot[0], 0, spot[2]];
         delete city.retryLedgeByBird[old.id];
@@ -3025,6 +3049,14 @@ export class Store {
     delete city.retryLedgeByBird[bird.id];
     city.carrier.push(bird.id);
     this.advanceOnboarding('capture');
+    // v1.51: a carrier swap pays no capture XP, so swapping two birds in and out cannot farm XP.
+    if (replaceIdx >= 0) {
+      const msg = `${bird.name} is in the carrier${swappedOutName ? ` and ${swappedOutName} flaps back to the plaza` : ''}. No capture XP for a swap.`;
+      this.toast(msg, 'good', '🧺');
+      this.emitEvent({ type: 'capture', result: 'captured', birdId: bird.id });
+      this.emitChange('capture');
+      return { ok: true, result: 'captured', carrierCount: city.carrier.length, carrierCap: cap, xp: 0, message: msg };
+    }
     const xpRes = this.grantXp(BALANCE.XP.capture);
     this.toast(`+${BALANCE.XP.capture} XP · ${bird.name} is safe in your carrier!`, 'good', '🧺');
     this.emitEvent({ type: 'capture', result: 'captured', birdId: bird.id });
@@ -3400,9 +3432,8 @@ export class Store {
         other.bondScore = 0;
       }
     }
-    for (const room of Object.values(this.state.rooms)) {
-      room.nests = room.nests.filter((n) => !leaveIds.has(n.parentAId) && !leaveIds.has(n.parentBId));
-    }
+    // v1.51: a nest still holding a youngster that stays is kept so the young bird can finish growing.
+    detachLeavingParentsFromNests(this.state, leaveIds);
     this.state.releaseCount += leaving.length;
     this.state.totalReleases += leaving.length;
     const rp = BALANCE.RP.wildRelease * leaving.length;
@@ -3442,13 +3473,14 @@ export class Store {
     const applicants = adoptionApplicantsFor(bird, mate, today);
     const applicant = applicants.find((a) => a.id === applicantId);
     if (!applicant) return { ok: false, error: 'That applicant is no longer available today.' };
+    // v1.51: a bonded pair's needs combine both birds, so check the applicant against the pair.
+    const leaving = [bird, ...(mate ? [mate] : [])];
+    const names = leaving.map((b) => b.name).join(' and ');
     const needs = adoptionNeeds(bird, mate);
     const fit = adopterMeetsNeeds(applicant, needs);
     if (!fit.ok && !this.godMode) {
-      return { ok: false, error: `${applicant.name} is not the right match for ${bird.name}: ${applicant.name} ${fit.reasons.join('; ')}.` };
+      return { ok: false, error: `${applicant.name} is not the right match for ${names}: ${applicant.name} ${fit.reasons.join('; ')}.` };
     }
-    const leaving = [bird, ...(mate ? [mate] : [])];
-    const names = leaving.map((b) => b.name).join(' and ');
     for (const b of leaving) {
       this.state.adoptedAlumni.push({ name: b.name, morph: b.morph, adopterName: applicant.name, adoptedAtMs: nowMs });
       this.albumMilestone(b, 'adopted', nowMs);
@@ -3458,9 +3490,8 @@ export class Store {
     }
     const leaveIds = new Set(leaving.map((b) => b.id));
     this.state.birds = this.state.birds.filter((b) => !leaveIds.has(b.id));
-    for (const room of Object.values(this.state.rooms)) {
-      room.nests = room.nests.filter((n) => !leaveIds.has(n.parentAId) && !leaveIds.has(n.parentBId));
-    }
+    // v1.51: a nest still holding a youngster that stays is kept so the young bird can finish growing.
+    detachLeavingParentsFromNests(this.state, leaveIds);
     // Gentle cleanup: any other bird still pointing at a leaving bird has its bond cleared.
     for (const other of this.state.birds) {
       if (other.bondTargetId && leaveIds.has(other.bondTargetId)) {

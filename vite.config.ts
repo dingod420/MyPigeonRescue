@@ -81,6 +81,8 @@ export default defineConfig(({ mode }) => {
             workbox: {
               globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff,woff2}'],
               navigateFallback: '/index.html',
+              // v1.51: never answer the Privacy Policy page (/privacy) with the game shell.
+              navigateFallbackDenylist: [/^\/privacy/],
               cleanupOutdatedCaches: true,
               // v1.3: explicit cache id so a deploy purges stale offline assets.
               cacheId: 'mpr-v1-3',

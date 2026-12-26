@@ -93,11 +93,11 @@ Tap the Care Bench in a room, or tap **Care Bench intake** on a bird's card.
 
 **Step 1 — Tare & weigh.** Tap **TARE**, then place the bird in the scale bowl. The weight sets the correct medicine dose.
 
-**Step 2 — Rotate & inspect.** Drag to turn the bird, part the feathers, and read the tells. Check the bird's saved dropping clue if it has one. Then pick the right case from the **16-case diagnosis grid**. A wrong pick is gentle: you get a hint and no bird is harmed.
+**Step 2 — Rotate & inspect.** Drag to turn the bird, part the feathers, and read the tells. Check the bird's saved dropping clue if it has one. Then pick the right case from the **22-case diagnosis grid**. A wrong pick is gentle: you get a hint and a small dip (−5 Health, −8 Happiness), then you try again.
 
 **Step 3 — Treatment mini-game.** Each case has its own gentle hands-on task. Collect the pictures. Twist the wing into place. Snip a thread. Wash paint. The Field Guide tells you why each step matters in real life.
 
-- **Medicine match:** for illness cases, pick the right bottle from the Med Cabinet. Each bottle holds 5 charges, and a charge is spent only on a correct match. A wrong bottle costs nothing and gives a teaching clue. If a bottle is empty and you are low on RP, the Care Bench offers one free Clinic Sample Dose per bottle each day. An empty bottle can also be bought right on the shelf with **Buy · 35 RP** (or the bottle's price). Every wild rescue also needs **Mite Mist** on this screen: buy it if the bottle is empty, then tap the bottle to apply it. In the First Play Guide, if RP is too low to buy the bottle, the free Clinic Sample Dose is always offered at this step, even when today's dose was already used.
+- **Medicine match:** for illness cases, pick the right bottle from the Med Cabinet. Each bottle holds 5 charges, and a charge is spent only on a correct match. A wrong bottle spends no charge and does no Health harm: it costs 5 Happiness and gives a teaching clue. The optional **Glucose + vitamin water sip** toggle on the bench gives the 15% recovery boost for free, so the Glucose + Vitamins bottle stays on the shelf only for PMV wobble, its own case. If a bottle is empty and you are low on RP, the Care Bench offers one free Clinic Sample Dose per bottle each day. An empty bottle can also be bought right on the shelf with **Buy · 35 RP** (or the bottle's price). Every wild rescue also needs **Mite Mist** on this screen: buy it if the bottle is empty, then tap the bottle to apply it. In the First Play Guide, if RP is too low to buy the bottle, the free Clinic Sample Dose is always offered at this step, even when today's dose was already used.
 - **Medicated-water cases** (canker, coccidiosis, respiratory infection, internal worms): the first dose is given on the bench, then you refresh the treated water at each timed check-in in the room.
 
 **Step 4 — Recovery support.** Choose where the bird rests.
@@ -115,6 +115,8 @@ Open a resting bird's card and tap **⏩ Speed Up · −1 min** to take 1 minute
 ### All 22 rescue cases
 
 For the full after-care options, rewards and completion events of every case, see [AILMENT_OUTCOMES.md](AILMENT_OUTCOMES.md).
+
+Mild intakes heal straight with flawless care. Severe intakes carry the small risk shown in the table. Hawk-attack rescues always arrive severe, and about 1 in 6 wild wing, leg and stringfoot rescues do too. The First Play Guide patient is always mild.
 
 | Case | Contagious? | Care on the bench | Recovery | Outcome |
 |---|---|---|---|---|
@@ -229,7 +231,7 @@ Open 📖 Guide from the dock. Cards unlock as you meet new birds and cases. It 
 1. Start with Basic Seed Mix at Park Plaza. It is cheap and the starter birds are easy to read.
 2. Scan three healthy birds before you leave the city for +15 XP.
 3. Offer the bird's favorite food when you throw bait: it calms the bird and widens the capture window.
-4. Never guess on the Care Bench. Read the tells first. A wrong diagnosis or wrong bottle costs nothing and teaches you a clue.
+4. Never guess on the Care Bench. Read the tells first. A wrong diagnosis (−5 Health, −8 Happiness) or wrong bottle (−5 Happiness) spends no charge and teaches you a clue.
 5. Quarantine every contagious bird at once. Shared bowls spread illness to the whole room.
 6. Tap the empty seed bowl before you leave for a trip, so waiting birds stay fed.
 7. Pet and head-scritch daily. Trust opens head-scratches, and the Coo of the Day bird pays double.

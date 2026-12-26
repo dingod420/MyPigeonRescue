@@ -388,6 +388,8 @@ export interface ToyBinEntry {
   itemId: string;
   qty: number;
   noveltyBoost: boolean;
+  /** v1.51: birds that already got the favorite-activity Trust from this item (kept across store/re-place). */
+  trustedBirdIds?: string[];
 }
 
 /** Wave 3: aviary weather looks. Cosmetic only (light, sky and particles). */

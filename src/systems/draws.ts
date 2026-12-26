@@ -1,5 +1,6 @@
 import { BALANCE } from '../data/balance';
 import {
+  BASIC_FURNITURE_IDS,
   CATALOG,
   ENRICHMENT_POOL,
   EPIC_COMMON_POOL,
@@ -336,7 +337,8 @@ export function tradeTokens(
       const cost = BALANCE.TOKENS.choicePackCost;
       if (save.goldenTokens < cost) return { ok: false, error: `You need ${cost} Golden Feather Tokens.` };
       // Uncommon/Rare tier = the low-weight fancy enrichment items (draw-only pools), never cheap basics or twigs.
-      const choices = ENRICHMENT_POOL.filter((e) => e.weight <= 5);
+      // v1.51: also exclude the green-rank Store basics (cubby, ramp, hoppers, basket nest, igloo, wall shelf).
+      const choices = ENRICHMENT_POOL.filter((e) => e.weight <= 5 && !(BASIC_FURNITURE_IDS as readonly string[]).includes(e.id));
       const itemId = pickWeighted(choices.length > 0 ? choices : ENRICHMENT_POOL, rng);
       const def = CATALOG[itemId];
       const duplicate = enrichmentOwned(save, itemId);

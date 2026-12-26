@@ -1382,9 +1382,9 @@ export class Modals {
     const html = `
       <div class="modal-head"><div><div class="modal-kicker">Sanctuary adoption · ${esc(today)}</div><h2>🏡 Find the right adopter for ${esc(bird.name)}</h2></div></div>
       <div class="modal-body">
-        <p class="settings-copy">${esc(bird.name)} is a Sanctuary Resident (${esc(morphName(bird.morph))} · ${esc(ATTITUDES[bird.attitude]?.name ?? bird.attitude)}). Pick the applicant who fits ${esc(bird.name)}'s needs. A wrong pick does no harm, so you can choose again.</p>
-        ${mate ? `<div class="bin-note">💞 Bonded pair: ${esc(bird.name)} and ${esc(mate.name)} are adopted together. The adopter needs space for 2 birds.</div>` : ''}
-        <div class="status-box info"><strong>What ${esc(bird.name)} needs</strong>${needsHtml}</div>
+        <p class="settings-copy">${esc(bird.name)} is a Sanctuary Resident (${esc(morphName(bird.morph))} · ${esc(ATTITUDES[bird.attitude]?.name ?? bird.attitude)}). Pick the applicant who fits ${mate ? `${esc(bird.name)} and ${esc(mate.name)}'s needs` : `${esc(bird.name)}'s needs`}. A wrong pick does no harm, so you can choose again.</p>
+        ${mate ? `<div class="bin-note">💞 Bonded pair: ${esc(bird.name)} and ${esc(mate.name)} are adopted together. The adopter needs space for 2 birds and must fit both birds' needs.</div>` : ''}
+        <div class="status-box info"><strong>What ${esc(bird.name)}${mate ? ` and ${esc(mate.name)}` : ''} ${mate ? 'need' : 'needs'}</strong>${needsHtml}</div>
         <section class="shop-section"><h3>Today's applicants (${applicants.length})</h3><div class="bin-note">Applicants refresh each day. Adoption is permanent: ${esc(bird.name)}${pairText} ${mate ? 'leave the sanctuary and free their room slots' : 'leaves the sanctuary and frees the room slot'}. It pays +${BALANCE.ADOPTION.rpPerBird} RP and +${BALANCE.ADOPTION.xpPerBird} XP per bird (+${BALANCE.ADOPTION.specialCareBonusXp} XP for a special-needs bird, +${BALANCE.ADOPTION.pairBonusXp} XP for a bonded pair).</div>${rows}</section>
         <button type="button" class="btn btn-secondary btn-full" data-adopt-cancel>Back to ${esc(bird.name)}'s card</button>
       </div>`;

@@ -102,7 +102,7 @@ describe('meds.ts — Med Cabinet catalogue & wrong-med teaching (v1.2)', () => 
     expect(wrongMedClue('canker', 'anti_canker_drops')).toBe('');
   });
 
-  it('glucose_vitamins is always safe, shaves 15% once per recovery cycle, and never triggers a wrong-med error', () => {
+  it('glucose_vitamins is always safe, shaves 15% once per recovery cycle, never triggers a wrong-med error, and spends nothing when it cannot boost', () => {
     const { store, clock } = makeStore();
     const bird = store.qaAddBird({ ailment: 'wing_injury', health: 72, name: 'Wingy' });
     store.state.medCharges.glucose_vitamins = 3;
@@ -121,20 +121,37 @@ describe('meds.ts — Med Cabinet catalogue & wrong-med teaching (v1.2)', () => 
     expect(store.state.medCharges.glucose_vitamins).toBe(2);
     expect(clock.nowMs).toBe(1_700_000_000_000);
 
-    // Second use: no further shave, never a wrong-med error.
+    // Second use: no further shave, never a wrong-med error, no charge spent.
     const mid = bird.healCompleteAtMs!;
     const g2 = store.pickMedForBird(bird.id, 'glucose_vitamins');
     expect(g2.ok).toBe(true);
     expect(g2.boostApplied).toBe(false);
     expect(g2.wrong).toBeUndefined();
     expect(bird.healCompleteAtMs).toBe(mid);
+    expect(store.state.medCharges.glucose_vitamins).toBe(2);
 
-    // glucose on a sour-crop bird is still safe (no wrong-med, no clue).
+    // v1.51: before recovery starts the bottle is safe but does nothing and spends nothing.
     const sour = store.qaAddBird({ ailment: 'sour_crop', health: 72, happiness: 60, name: 'Lemon' });
     const g3 = store.pickMedForBird(sour.id, 'glucose_vitamins');
     expect(g3.wrong).toBeUndefined();
-    expect(g3.ok).toBe(true);
-    expect(sour.happiness).toBeGreaterThanOrEqual(60);
+    expect(g3.ok).toBe(false);
+    expect(g3.error).toMatch(/Start recovery first/);
+    expect(sour.vitaminBoostApplied).toBe(false);
+    expect(sour.happiness).toBe(60);
+    expect(store.state.medCharges.glucose_vitamins).toBe(2);
+
+    // v1.51: an empty bottle with no free sample never boosts or marks a running recovery.
+    const bird2 = store.qaAddBird({ ailment: 'wing_injury', health: 72, name: 'Twig' });
+    expect(store.startRecoveryAfterBench(bird2.id, { quarantine: false, sipShave: false, wrapStyleId: 'teal_stars' }).ok).toBe(true);
+    const beforeEmpty = bird2.healCompleteAtMs!;
+    store.state.medCharges.glucose_vitamins = 0;
+    store.state.rescuePoints = MEDS.glucose_vitamins.price;
+    expect(store.clinicSampleAvailable('glucose_vitamins')).toBe(false);
+    const empty = store.pickMedForBird(bird2.id, 'glucose_vitamins');
+    expect(empty.ok).toBe(false);
+    expect(empty.error).toMatch(/empty/);
+    expect(bird2.healCompleteAtMs).toBe(beforeEmpty);
+    expect(bird2.vitaminBoostApplied).toBe(false);
   });
 
   it('Clinic Sample Dose triggers ONLY when charges are 0 AND rescuePoints is below the bottle price', () => {

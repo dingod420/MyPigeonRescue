@@ -167,8 +167,13 @@ describe('releaseEligibility — all five release gates', () => {
 
     const save2 = freshSave();
     const bird2 = addEligible(save2);
-    // v1.3: when a squab becomes a fledgling, the nest clears and parents unlock immediately.
+    // v1.51: a fledgling only grows inside its nest, so parents stay locked through the fledgling stage.
     addRaisingNest(save2, bird2.id, 'fledgling');
+    res = releaseEligibility(save2, bird2.id);
+    expect(res.eligible).toBe(false);
+    expect(res.reasons).toContain('parent');
+    // Once the nest cycle ends, the parent unlocks.
+    save2.rooms.room_1.nests = save2.rooms.room_1.nests.filter((n) => n.eggState !== 'fledgling');
     res = releaseEligibility(save2, bird2.id);
     expect(res.eligible).toBe(true);
     expect(res.reasons).not.toContain('parent');

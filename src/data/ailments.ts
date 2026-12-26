@@ -1,4 +1,4 @@
-import type { AilmentId, DisabilityType, DroppingTypeId, Pigeon } from '../state/types';
+import type { AilmentId, DisabilityType, DroppingTypeId, IntakeSeverity, Pigeon } from '../state/types';
 import { BALANCE, healDurationMs } from './balance';
 import { WATER_STAGES, type MedId } from './meds';
 
@@ -270,8 +270,8 @@ const AILMENTS_BASE: Record<Exclude<AilmentId, 'respiratory_fluffed'>, AilmentDe
     template: 'soundTrail', rp: 75,
     tells: ['Both eyes are clouded, pale or closed', 'Does not startle at a waving hand', 'Stands still and tilts the head toward sounds and footsteps'],
     cityTell: 'Both eyes look clouded and it stays still, listening. Bring it in for a gentle sound-and-touch check and a safe forever home.',
-    benchIntro: 'A blind bird reads the world by sound and touch. Rest a soft towel under its feet, then tap three soft chimes in a slow line toward the food bowl. Each chime guides it one gentle step. Finish by placing a shallow bowl by feel.',
-    benchSteps: ['Soft towel under the feet', 'Tap 3 soft chimes in order to guide it to the bowl', 'Place a shallow bowl by feel'],
+    benchIntro: 'A blind bird reads the world by sound and touch. Rest a soft towel under its feet, then tap four soft chimes in a slow line toward the food bowl. Each chime guides it one gentle step. Finish by placing a shallow bowl by feel.',
+    benchSteps: ['Soft towel under the feet', 'Tap 4 soft chimes in order to guide it to the bowl', 'Place a shallow bowl by feel'],
     roomCare: 'Not contagious — no quarantine needed. Permanent Sanctuary Resident: keep bowls in the same spot, use a soft voice and never move furniture quietly.',
     durationLabel: '15 min settle', outcomeLabel: '100% Permanent Sanctuary Resident',
     fieldGuide: 'A pigeon can lose its sight to old injury, infection or cataracts. A blind pigeon stays still and listens, and it may not find food or water on its own. Never release a blind bird. In a safe sanctuary it adapts well to routine: bowls always in the same spot, low perches, soft wide beds, gentle voices and company. Real birds need an avian vet or licensed rehabber. Never put human eye medicine in a bird’s eye; it can cause harm. Blindness is not contagious — no quarantine is needed.',
@@ -529,6 +529,18 @@ export function rollOutcomeFor(bird: Pigeon, rng: () => number = Math.random): O
     if (bird.ailment === 'hawk_attack') return { permanent: false, label: 'Full heal', message: 'The feathers settle, the trembling stops and the shallow scratches close cleanly. Ready for a happy release!' };
   }
   return rollOutcome(bird.ailment, rng);
+}
+
+/**
+ * v1.51: which wild intakes arrive severe. Hawk attacks always do; the other risk-bearing cases
+ * (wing, leg, stringfoot) arrive severe about 1 in 6, picked in a stable way from the bird id so
+ * no extra random draw is used. Every other case, and every other source, stays mild.
+ */
+export function intakeSeverityFor(ailment: AilmentId, birdId: string): IntakeSeverity {
+  if (ailment === 'hawk_attack') return 'severe';
+  if (ailment !== 'wing_injury' && ailment !== 'leg_injury' && ailment !== 'stringfoot') return 'mild';
+  const n = Number(String(birdId).replace(/\D/g, ''));
+  return Number.isFinite(n) && n > 0 && n % 6 === 0 ? 'severe' : 'mild';
 }
 
 export function tellForBird(bird: Pigeon): string[] {

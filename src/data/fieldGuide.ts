@@ -405,7 +405,7 @@ export const FIELD_GUIDE: FieldGuideCard[] = [
     paragraphs: [
       'A pigeon can lose the sight in both eyes to old injury, infection or cataracts. Both eyes may look clouded, pale or closed. A blind bird cannot find food or water on its own and cannot watch for danger.',
       'Tells in the game: both eyes look clouded, the bird does not startle at a waving hand, and it stands still with its head tilted toward sounds and footsteps.',
-      'In the game: rest a soft towel under its feet, then tap three soft chimes in a slow line toward the food bowl. Each chime guides the bird one gentle step. Finish by placing a shallow bowl by feel. It is not contagious — no quarantine is needed.',
+      'In the game: rest a soft towel under its feet, then tap four soft chimes in a slow line toward the food bowl. Each chime guides the bird one gentle step. Finish by placing a shallow bowl by feel. It is not contagious — no quarantine is needed.',
       'Never release a blind pigeon. In the game it becomes a permanent Sanctuary Resident. Keep bowls in the same spot, use soft wide bowls and low perches, talk softly before you touch it, and never move furniture quietly.',
       'Real world: a blind bird needs an avian vet. Never put human eye medicine in a bird’s eye. Keep the bird in a quiet, safe space away from pets and stairs.',
     ],

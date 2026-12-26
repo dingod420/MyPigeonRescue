@@ -92,12 +92,34 @@ export function isSanctuaryResident(save: SaveState, bird: Pigeon): boolean {
 export function isParentRaisingYoung(save: SaveState, birdId: string): Nest | null {
   for (const room of Object.values(save.rooms)) {
     for (const nest of room.nests) {
-      if (nest.eggState === 'squab' && (nest.parentAId === birdId || nest.parentBId === birdId)) {
+      // v1.51: the parent lock covers the fledgling stage too: a fledgling only grows inside its nest.
+      if ((nest.eggState === 'squab' || nest.eggState === 'fledgling') && (nest.parentAId === birdId || nest.parentBId === birdId)) {
         return nest;
       }
     }
   }
   return null;
+}
+
+/**
+ * v1.51: remove nests tied to birds that leave the sanctuary. If a nest still holds a youngster
+ * that stays, the nest stays too (a leaving parent slot is handed to the remaining parent, or
+ * cleared) so the squab or fledgling can finish growing instead of being stuck in the nest forever.
+ */
+export function detachLeavingParentsFromNests(save: SaveState, leaveIds: Set<string>): void {
+  for (const room of Object.values(save.rooms)) {
+    room.nests = room.nests.filter((n) => {
+      const aLeaves = leaveIds.has(n.parentAId);
+      const bLeaves = leaveIds.has(n.parentBId);
+      if (!aLeaves && !bLeaves) return true;
+      if (n.youngBirdId && !leaveIds.has(n.youngBirdId)) {
+        if (aLeaves) n.parentAId = bLeaves ? '' : n.parentBId;
+        if (bLeaves) n.parentBId = aLeaves ? '' : n.parentAId;
+        return true;
+      }
+      return false;
+    });
+  }
 }
 
 export function nestWorldCenter(nest: Nest): [number, number] {
@@ -119,10 +141,20 @@ export function tickBonding(
   if (!active || dtSec <= 0) return events;
   const room = save.rooms[activeRoomId];
   if (!room) return events;
+  const candidates = save.birds.filter((b) => b.roomId === activeRoomId && !b.isBondedMate && isHealthyAdultForBonding(b));
+  // v1.51: a courting target clears when the pair can no longer court together (one moved room,
+  // fell ill, left, or is bonded elsewhere), so the bird is free to bond with someone new.
+  // This runs before the hideout / two-bird checks, so a lone bird in a bare room still clears.
+  const candidateIds = new Set(candidates.map((b) => b.id));
+  for (const bird of save.birds) {
+    if (bird.roomId !== activeRoomId || bird.isBondedMate || !bird.bondTargetId) continue;
+    if (candidateIds.has(bird.id) && candidateIds.has(bird.bondTargetId) && bird.bondTargetId !== bird.id) continue;
+    bird.bondTargetId = null;
+    bird.bondScore = 0;
+  }
+  if (candidates.length < 2) return events;
   const spots = hideoutSpots(room);
   if (spots.length === 0) return events;
-  const candidates = save.birds.filter((b) => b.roomId === activeRoomId && !b.isBondedMate && isHealthyAdultForBonding(b));
-  if (candidates.length < 2) return events;
 
   for (let i = 0; i < candidates.length; i++) {
     for (let j = i + 1; j < candidates.length; j++) {

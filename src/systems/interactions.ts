@@ -136,9 +136,19 @@ export function applyPet(bird: Pigeon, nowMs: number, today: string): PetOutcome
   bird.lastPetAtMs = nowMs;
   bird.petTimesMs = [...petTimesInWindow(bird, nowMs), nowMs];
   if (p.firstToday) bird.lastPetDate = today;
+  const beforeHappy = bird.happiness;
+  const beforeTrust = bird.trust;
   bird.happiness = clamp(bird.happiness + p.happinessGain, 0, 100);
   bird.trust = clamp(bird.trust + p.trustGain, 0, 100);
-  return { ok: true, happinessGain: p.happinessGain, trustGain: p.trustGain, comfort: p.comfortAfter, line: p.line, firstToday: p.firstToday };
+  // v1.51: report the real clamped gain, so a bird at 100% never shows "+Happiness".
+  return {
+    ok: true,
+    happinessGain: Math.max(0, Math.round((bird.happiness - beforeHappy) * 10) / 10),
+    trustGain: Math.max(0, Math.round(bird.trust - beforeTrust)),
+    comfort: p.comfortAfter,
+    line: p.line,
+    firstToday: p.firstToday,
+  };
 }
 
 export interface ScritchOutcome {
@@ -158,13 +168,20 @@ export function applyScritch(bird: Pigeon, nowMs: number, today: string): Scritc
   const prof = attitudePetProfile(bird.attitude);
   const comfort = petComfortNow(bird, nowMs);
   const happinessGain = Math.max(1, Math.round(I.scritchBaseHappiness * prof.happiness));
+  const beforeHappy = bird.happiness;
+  const beforeTrust = bird.trust;
   bird.lastScritchDay = today;
   bird.trust = clamp(bird.trust + T.scritch, 0, 100);
   bird.happiness = clamp(bird.happiness + happinessGain, 0, 100);
   bird.petComfort = Math.max(0, Math.round(comfort - I.petComfortGain * I.scritchCalmPct));
   bird.petComfortAtMs = nowMs;
   bird.petBreakHold = false;
-  return { ok: true, trustGain: T.scritch, happinessGain };
+  // v1.51: report the real clamped gains (a bird at 100% shows +0 Happiness, not +8).
+  return {
+    ok: true,
+    trustGain: Math.max(0, Math.round(bird.trust - beforeTrust)),
+    happinessGain: Math.max(0, Math.round(bird.happiness - beforeHappy)),
+  };
 }
 
 export interface TreatMath {

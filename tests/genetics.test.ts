@@ -4,7 +4,9 @@ import { createBird, roomBirdCount } from '../src/state/factories';
 import type { SaveState } from '../src/state/types';
 import { Store } from '../src/state/store';
 import {
+  canMoveBirdToRoom,
   createNestForPair,
+  detachLeavingParentsFromNests,
   layChanceForNest,
   rollOffspringMorph,
   swapEggForFegg,
@@ -297,5 +299,88 @@ describe('genetics.ts — squab growth, morph rolls, crowding and 2x drain', () 
     expect(seedDropA / seedDropB).toBeLessThan(2.05);
     expect(waterDropA / waterDropB).toBeGreaterThan(1.95);
     expect(waterDropA / waterDropB).toBeLessThan(2.05);
+  });
+});
+
+describe('v1.51: parent lock, nest hand-over and courting target cleanup', () => {
+  const T = 1_700_000_000_000;
+
+  it('keeps parents locked through the fledgling stage and lets a staying fledgling finish growing when a parent leaves', () => {
+    const save = freshSave(T);
+    const { a, b } = makeBondedPair(save);
+    const nest = createNestForPair(save, 'room_1', a.id, b.id, 5, 1);
+    const young = createBird(save, { roomId: 'room_1', origin: 'hatched_wild', morph: 'checker', name: 'Nestling', health: 100, lifeStage: 'fledgling' }, seededRng(9));
+    save.birds.push(young);
+    nest.eggState = 'fledgling';
+    nest.youngBirdId = young.id;
+
+    // Parent lock: a parent cannot move rooms while its fledgling is still in the nest.
+    const check = canMoveBirdToRoom(save, a.id, 'room_2');
+    expect(check.ok).toBe(false);
+    expect(check.reason).toBe(BALANCE.GENETICS.parentLockMessage);
+
+    // A leaving parent hands the nest to the remaining parent; the fledgling is not stuck.
+    detachLeavingParentsFromNests(save, new Set([a.id]));
+    expect(save.rooms.room_1.nests).toContain(nest);
+    expect(nest.parentAId).toBe(b.id);
+    expect(nest.parentBId).toBe(b.id);
+    expect(young.lifeStage).toBe('fledgling');
+    const events = tickNests(save, 'room_1', BALANCE.GENETICS.fledglingSec + 1, true, seededRng(3), T + 100);
+    expect(events.some((e) => e.type === 'stageChanged' && e.stage === 'adult')).toBe(true);
+    expect(young.lifeStage).toBe('adult');
+
+    // If both parents leave, the nest stays with no parent ids and the fledgling still grows up.
+    const save2 = freshSave(T);
+    const pair2 = makeBondedPair(save2);
+    const nest2 = createNestForPair(save2, 'room_1', pair2.a.id, pair2.b.id, 5, 1);
+    const young2 = createBird(save2, { roomId: 'room_1', origin: 'hatched_wild', morph: 'checker', name: 'Nestling2', health: 100, lifeStage: 'fledgling' }, seededRng(10));
+    save2.birds.push(young2);
+    nest2.eggState = 'fledgling';
+    nest2.youngBirdId = young2.id;
+    detachLeavingParentsFromNests(save2, new Set([pair2.a.id, pair2.b.id]));
+    expect(save2.rooms.room_1.nests).toContain(nest2);
+    expect(nest2.parentAId).toBe('');
+    expect(nest2.parentBId).toBe('');
+    tickNests(save2, 'room_1', BALANCE.GENETICS.fledglingSec + 1, true, seededRng(4), T + 100);
+    expect(young2.lifeStage).toBe('adult');
+  });
+
+  it('clears a stale courting target when the pair parts, so the bird can bond again', () => {
+    const save = freshSave(T);
+    const a = save.birds[0];
+    a.pos = [-0.1, 0, -1.7];
+    a.health = 100;
+    a.happiness = 80;
+    a.trust = 40;
+    a.isBondedMate = false;
+    a.bondTargetId = null;
+    a.bondScore = 0;
+    const mk = (name: string, seed: number) => {
+      const bird = createBird(save, { roomId: 'room_1', origin: 'wild', morph: 'checker', name, health: 100, happiness: 80, pos: [-0.2, 0, -1.75] }, seededRng(seed));
+      save.birds.push(bird);
+      return bird;
+    };
+    const b = mk('Loaf', 4);
+    const c = mk('Crumb', 6);
+    c.pos = [5, 0, 5]; // stays out of the way while a courts b
+    tickBonding(save, 'room_1', 0.5, true);
+    expect(a.bondTargetId).toBe(b.id);
+    expect(b.bondTargetId).toBe(a.id);
+    expect(a.isBondedMate).toBe(false);
+    expect(a.bondScore).toBeGreaterThan(0);
+
+    // The pair parts: b moves to Room 2, so both stale targets clear.
+    b.roomId = 'room_2';
+    tickBonding(save, 'room_1', 0.5, true);
+    expect(a.bondTargetId).not.toBe(b.id);
+    expect(a.bondScore).toBe(0);
+    tickBonding(save, 'room_2', 0.5, true);
+    expect(b.bondTargetId).toBeNull();
+
+    // a can now court someone new in Room 1.
+    c.pos = [-0.2, 0, -1.75];
+    for (let i = 0; i < 400 && !a.isBondedMate; i++) tickBonding(save, 'room_1', 0.5, true);
+    expect(a.isBondedMate).toBe(true);
+    expect(a.bondTargetId).toBe(c.id);
   });
 });

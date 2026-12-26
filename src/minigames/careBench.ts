@@ -1168,7 +1168,8 @@ export class CareBenchFlow {
       <div class="support-group">
         <div class="support-label">🧴 Med Cabinet · match the bottle to ${bird.name}’s signs${needsMiteMed ? ' + Mite Mist for wild feather mites' : ''}</div>
         ${miteNote}
-        ${medShelfHtml({ selectedId: this.medPick, selectedIds, charges: this.store.state.medCharges, sampleAvailable: (id) => this.store.clinicSampleAvailable(id), rp: this.store.state.rescuePoints })}
+        ${/* v1.51: the free sip toggle below is the one 15% boost, so the Glucose bottle only shows on the shelf when it is the main medicine (PMV wobble). */ ''}
+        ${medShelfHtml({ selectedId: this.medPick, selectedIds, charges: this.store.state.medCharges, sampleAvailable: (id) => this.store.clinicSampleAvailable(id), rp: this.store.state.rescuePoints, ids: MED_IDS.filter((id) => id !== 'glucose_vitamins' || neededMed === 'glucose_vitamins') })}
         <div class="med-note">💡 ${MED_DISCLAIMER}</div>
       </div>`
       : miteNote ? `<div class="support-group">${miteNote}</div>` : '';
@@ -1277,7 +1278,7 @@ export class CareBenchFlow {
         // Wrong med: -5 Happiness, 0 Health, 0 charges. Never undo a correct bottle already picked.
         if (!this.medPick && neededMed && b.activeMedId === neededMed) this.medPick = neededMed;
         this.sound('penalty');
-        this.renderSupport(res.clue ?? 'That bottle does not match these signs. No harm done — try again.');
+        this.renderSupport(res.clue ? `${res.clue} (No charge spent, −5 Happiness.)` : 'That bottle does not match these signs. No charge spent — try again.');
         return;
       }
       if (!res.ok) {

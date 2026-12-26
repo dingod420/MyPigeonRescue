@@ -6,7 +6,7 @@ import { BALANCE } from './balance';
  * - Every bottle is a generic, stylized game item. No real brands, no real drug names, no mg/kg doses.
  * - Each bottle is colorblind-safe: a distinct silhouette keyword + emoji + color + short label.
  * - Each purchased bottle adds MED_BOTTLE_CHARGES charges. A charge is spent only on a CORRECT pick.
- * - Wrong picks cost zero charges and zero Health, and give a teaching clue.
+ * - Wrong picks cost zero charges and zero Health, cost 5 Happiness, and give a teaching clue.
  */
 export type MedId =
   | 'care_ointment'

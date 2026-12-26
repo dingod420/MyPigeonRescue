@@ -303,7 +303,7 @@ export const BALANCE = {
     morphParentA: 0.5,
     morphParentB: 0.4,
     recessiveChance: 0.1,
-    parentLockMessage: 'Parents are raising their squab in this room.',
+    parentLockMessage: 'Parents are raising their young in this room until the fledgling is grown.',
   },
 
   // Wave 3: Outdoor Aviary joy flights. Healthy adult residents hop into the air between perches and floor spots.

@@ -395,11 +395,16 @@ export function addFood(save: SaveState, food: FoodId, amount: number): void {
   save.pantry[food] = Math.max(0, save.pantry[food] + amount);
 }
 
-export function addToToyBin(save: SaveState, itemId: string, qty = 1, noveltyBoost = true): void {
+export function addToToyBin(save: SaveState, itemId: string, qty = 1, noveltyBoost = true, trustedBirdIds?: string[]): void {
   const entry = save.toyBin.find((t) => t.itemId === itemId);
+  const trusted = (trustedBirdIds ?? []).filter((id) => typeof id === 'string');
   if (entry) {
     entry.qty += qty;
     entry.noveltyBoost = entry.noveltyBoost || noveltyBoost;
+    // v1.51: carry the Trust history with the item so storing and re-placing it never pays Trust twice.
+    if (trusted.length > 0) entry.trustedBirdIds = Array.from(new Set([...(entry.trustedBirdIds ?? []), ...trusted]));
+  } else if (trusted.length > 0) {
+    save.toyBin.push({ itemId, qty, noveltyBoost, trustedBirdIds: trusted });
   } else {
     save.toyBin.push({ itemId, qty, noveltyBoost });
   }

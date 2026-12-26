@@ -37,6 +37,13 @@ function isObject(v: unknown): v is Record<string, any> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+/** v1.51: numeric save default that keeps a real 0 (only missing, blank or non-numeric values fall back). */
+function numOr(v: unknown, fallback: number): number {
+  if (v == null || v === '') return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 /** Basic shape check. Older saves may lack newer fields; those are filled during migration. */
 export function isPlausibleSave(raw: unknown): raw is Record<string, any> {
   if (!isObject(raw)) return false;
@@ -160,7 +167,13 @@ export function normalizeState(raw: Record<string, any>, nowMs: number = Date.no
     c.retryLedgeByBird = isObject(c.retryLedgeByBird) ? c.retryLedgeByBird : {};
     c.tripStamp = Number.isFinite(Number(c.tripStamp)) && Number(c.tripStamp) > 0 ? Number(c.tripStamp) : nowMs;
   }
-  out.toyBin = Array.isArray(out.toyBin) ? out.toyBin.filter((t: any) => t && typeof t.itemId === 'string' && typeof t.qty === 'number' && t.qty > 0).map((t: any) => ({ itemId: t.itemId, qty: Math.max(1, Math.floor(t.qty)), noveltyBoost: Boolean(t.noveltyBoost) })) : [];
+  out.toyBin = Array.isArray(out.toyBin) ? out.toyBin.filter((t: any) => t && typeof t.itemId === 'string' && typeof t.qty === 'number' && t.qty > 0).map((t: any) => ({
+    itemId: t.itemId,
+    qty: Math.max(1, Math.floor(t.qty)),
+    noveltyBoost: Boolean(t.noveltyBoost),
+    // v1.51: keep the Trust history of Toy Bin items (store/re-place cannot pay Trust twice).
+    trustedBirdIds: Array.isArray(t.trustedBirdIds) ? t.trustedBirdIds.filter((id: unknown) => typeof id === 'string') : [],
+  })) : [];
 
   // Rooms: room_1 must exist. room_2 / aviary_1 are created if an old save did not have them.
   const rooms = isObject(out.rooms) ? out.rooms : {};
@@ -261,9 +274,9 @@ export function normalizeState(raw: Record<string, any>, nowMs: number = Date.no
     hasPermanentDisability: Boolean(b.hasPermanentDisability),
     lifeStage: b.lifeStage ?? 'adult',
     stageProgressSec: Number(b.stageProgressSec) || 0,
-    health: Math.max(0, Math.min(100, Number(b.health) || 100)),
-    happiness: Math.max(0, Math.min(100, Number(b.happiness) || 70)),
-    trust: Math.max(0, Math.min(100, Number(b.trust) || 0)),
+    health: Math.max(0, Math.min(100, numOr(b.health, 100))),
+    happiness: Math.max(0, Math.min(100, numOr(b.happiness, 70))),
+    trust: Math.max(0, Math.min(100, numOr(b.trust, 0))),
     bondTargetId: b.bondTargetId ?? null,
     bondScore: Number(b.bondScore) || 0,
     isBondedMate: Boolean(b.isBondedMate),

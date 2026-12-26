@@ -311,3 +311,50 @@ describe('Sanctuary adoption — eligibility and store flow', () => {
     expect((body.match(/modals\.openAdoptThanks\(thanks\)/g) || []).length).toBe(2);
   });
 });
+
+describe('v1.51: a bonded pair needs one adopter who fits both birds', () => {
+  it('combines the needs of both birds', () => {
+    const calm = fakeBird({ id: 'calm', attitude: 'chill' });
+    const shaky = fakeBird({ id: 'shaky', attitude: 'chill', hasPermanentDisability: true });
+    expect(adoptionNeeds(calm, shaky)).toEqual({ specialCare: true, minExperience: 'expert', home: 'any', pair: true });
+    // The calm mate is not easy any more: the pair needs a special-needs-ready expert.
+    const firstTimer = applicant({ experience: 'first', specialCare: false, space: 2 });
+    expect(adopterMeetsNeeds(firstTimer, adoptionNeeds(calm, shaky)).ok).toBe(false);
+    expect(adoptionNeedsLabels(adoptionNeeds(calm, shaky))).toContain('🩺 Special-needs ready adopter');
+    expect(adoptionNeedsLabels(adoptionNeeds(calm, shaky))).toContain('🎓 Pigeon expert');
+
+    // One lively bird + one shy bird: only a family house has both room to roam and a quiet feel.
+    const mixed = adoptionNeeds(fakeBird({ id: 'bold', attitude: 'bold' }), fakeBird({ id: 'shy', attitude: 'shy' }));
+    expect(mixed.home).toBe('house');
+    expect(mixed.minExperience).toBe('some');
+    expect(adopterMeetsNeeds(applicant({ home: 'loft', experience: 'expert' }), mixed).ok).toBe(false);
+    expect(adopterMeetsNeeds(applicant({ home: 'flat', experience: 'expert' }), mixed).ok).toBe(false);
+    expect(adopterMeetsNeeds(applicant({ home: 'house', experience: 'some' }), mixed).ok).toBe(true);
+    expect(adoptionNeedsLabels(mixed)).toContain('🏡 Family house only (room to roam in a calm home)');
+  });
+
+  it('refuses a first-time keeper for a calm bird whose bonded mate needs an expert', () => {
+    const { store } = makeStore(51, T);
+    const a = store.qaAddBird({ ...DOMESTIC, name: 'Bramble', roomId: 'room_1', attitude: 'chill' });
+    const b = store.qaAddBird({ ...DOMESTIC, name: 'Clover', roomId: 'room_1', attitude: 'chill', hasPermanentDisability: true, disabilityType: 'wing_droop' });
+    a.isBondedMate = true; a.bondTargetId = b.id;
+    b.isBondedMate = true; b.bondTargetId = a.id;
+    const today = dayKey(store.now());
+    const apps = adoptionApplicantsFor(a, b, today);
+    const pairNeeds = adoptionNeeds(a, b);
+    expect(pairNeeds.minExperience).toBe('expert');
+    expect(pairNeeds.specialCare).toBe(true);
+    expect(apps.filter((x) => adopterMeetsNeeds(x, pairNeeds).ok)).toHaveLength(1);
+    // The calm bird alone would accept a first-time keeper; the pair must not.
+    expect(adopterMeetsNeeds(applicant({ experience: 'first', specialCare: true, space: 2 }), adoptionNeeds(a, null)).ok).toBe(true);
+    for (const wrong of apps.filter((x) => !adopterMeetsNeeds(x, pairNeeds).ok)) {
+      const res = store.adoptSanctuaryBird(a.id, wrong.id);
+      expect(res.ok).toBe(false);
+      expect(store.state.birds.some((x) => x.id === a.id || x.id === b.id)).toBe(true);
+    }
+    const fit = apps.find((x) => adopterMeetsNeeds(x, pairNeeds).ok)!;
+    const ok = store.adoptSanctuaryBird(a.id, fit.id);
+    expect(ok.ok).toBe(true);
+    expect(ok.adoptedIds).toEqual([a.id, b.id]);
+  });
+});

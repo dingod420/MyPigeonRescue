@@ -49,10 +49,14 @@ describe('v1.4 wild-bird feather mites co-treatment', () => {
     expect(store.state.medCharges.mite_mist).toBe(0);
     expect(bird.happiness).toBeGreaterThanOrEqual(80);
 
-    // A second Mite Mist pick is wrong now (no double-dosing).
+    // v1.51: a second Mite Mist pick is a safe repeat: already applied, no charge, no Happiness loss.
+    const happyBefore = bird.happiness;
     const again = store.pickMedForBird(bird.id, 'mite_mist');
-    expect(again.ok).toBe(false);
-    expect(again.wrong).toBe(true);
+    expect(again.ok).toBe(true);
+    expect(again.alreadyApplied).toBe(true);
+    expect((again as any).wrong).toBeUndefined();
+    expect(bird.happiness).toBe(happyBefore);
+    expect(store.state.medCharges.mite_mist).toBe(0);
 
     // Now recovery starts with the main treatment.
     const start = store.startRecoveryAfterBench(bird.id, { quarantine: false, sipShave: false, wrapStyleId: null, medId: null });
