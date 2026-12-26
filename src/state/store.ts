@@ -69,6 +69,7 @@ import {
   bowlWorldCenter,
 } from './grid';
 import { applyWallClock, clampDt, dayKey, formatClock, formatDuration, isHealingReadyAt, seasonFor } from './clock';
+import { STARTER_KIT_ORDER } from '../systems/guidePlanner';
 import {
   addFood,
   addToToyBin,
@@ -1338,6 +1339,43 @@ export class Store {
     this.saveNow();
     this.emitChange('onboarding');
     return { ok: true, message: 'Tutorial skipped. Your free Starter Kit waits in Decorate → 🧸 Toy Bin.' };
+  }
+
+  /**
+   * v1.50: guided entry point. The step the First Play Guide coach starts at when the player enters
+   * it now. A running guide keeps its step. A save whose whole Starter Kit still waits in the Toy
+   * Bin starts the full tour at step 0. Any other save starts at the scouting/rescue loop (step 3),
+   * which works with any room and any progress. Returns null when the active room is full.
+   */
+  firstPlayGuideEntryStep(): number | null {
+    const cur = clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE);
+    if (cur < FIRST_PLAY_GUIDE_DONE) return cur;
+    if (roomBirdCount(this.state, this.state.activeRoomId) >= roomCapacity(this.state, this.state.activeRoomId)) return null;
+    const starterWaiting = STARTER_KIT_ORDER.every((id) => toyBinQty(this.state, id) > 0);
+    return starterWaiting ? 0 : 3;
+  }
+
+  /**
+   * v1.50: guided entry point — start, continue or replay the First Play Guide coach from the guide
+   * page (after Skip, after the guide is complete, or from an old save). Saves at once so a reload
+   * keeps the guide running, and never asks the welcome question again.
+   */
+  startFirstPlayGuide(): ActionResult {
+    const cur = clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE);
+    if (cur < FIRST_PLAY_GUIDE_DONE) {
+      return { ok: true, message: `First Play Guide is on — Step ${cur + 1} of ${FIRST_PLAY_GUIDE_DONE}. Follow the glowing steps.` };
+    }
+    const entry = this.firstPlayGuideEntryStep();
+    if (entry == null) {
+      return { ok: false, error: `${this.activeRoom.name} is full. Make one free spot for a rescue bird, then start the guided tutorial.` };
+    }
+    this.state.tutorialChoice = 'play';
+    this.state.onboardingStep = entry;
+    this.state.tutorialStep = Math.max(this.state.tutorialStep ?? 0, entry);
+    this.saveNow();
+    this.emitChange('onboarding');
+    const starterNote = entry === 0 ? ' Your free Starter Kit is in the Toy Bin.' : '';
+    return { ok: true, message: `First Play Guide on — Step ${entry + 1} of ${FIRST_PLAY_GUIDE_DONE}. Follow the glowing steps.${starterNote}` };
   }
 
   moveFurniture(uid: string, x: number, y: number, rotation: 0 | 90 | 180 | 270): ActionResult {
@@ -2702,6 +2740,12 @@ export class Store {
         this.addWildCityBird(profile, 'none', this.spawnAmbientPos(usedSpots));
       }
       return;
+    }
+
+    // v1.50: guided entry. When the guide (re)enters at the scouting step on a save that already
+    // finished Trip 1, add one clear Stringfoot patient for the guided rescue loop.
+    if (clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) === 3) {
+      this.addWildCityBird(baitProfileForFood(food), 'stringfoot', this.spawnAmbientPos(usedSpots));
     }
 
     // Subsequent trips are fully random; calm all-healthy flocks are possible.

@@ -6,6 +6,7 @@ import { CITY_PLAYER_SPOT } from '../systems/cityTrip';
 import { BALANCE } from '../data/balance';
 import type { CityPile, CitySession, CityZoneId, Pigeon, SaveState } from '../state/types';
 import { cityZoneDef } from '../data/cityZones';
+import { FIRST_PLAY_GUIDE_DONE, clampGuideStep } from '../data/firstPlayGuide';
 import { MeshBuilder, P } from './meshBuilder';
 import { ParticlePool } from './particles';
 import { PigeonRig, makeRigForBird } from './pigeonRig';
@@ -22,6 +23,15 @@ interface RigRuntime {
   haloKey: string;
   /** v1.24: next time this bird may flick seed bits while pecking. */
   peckFlickAt: number;
+}
+
+/**
+ * v1.50: the one clear Stringfoot patient for the guided rescue: the first city Stringfoot bird
+ * on Trip 1, or while the First Play Guide runs at step 4 (guided entry / replay).
+ */
+function guideStringfootId(state: SaveState): string | null {
+  if (state.firstTripDone && clampGuideStep(state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) !== 4) return null;
+  return state.birds.find((b) => b.roomId === 'city' && !b.inCarrier && b.ailment === 'stringfoot')?.id ?? null;
 }
 
 interface AimState {
@@ -621,7 +631,7 @@ export class CityScene {
       rt.rig.root.visible = !rt.hidden;
 
       const onLedge = bird.pos[1] > 0.2 || !!city?.retryLedgeByBird?.[bird.id];
-      const firstSpecial = !state.firstTripDone && bird.ailment === 'stringfoot';
+      const firstSpecial = guideStringfootId(state) === bird.id;
       let haloKey = '';
       let haloColor = 0xffb347;
       if (firstSpecial) { haloKey = 'first'; haloColor = 0xffb347; }
@@ -915,8 +925,9 @@ export class CityScene {
         labels.push({ id: `alum_${bird.id}`, text: city.alumniWaveAwarded ? `${bird.name} (Alumni)` : `Alumni ${bird.name}!`, sub: city.alumniWaveAwarded ? 'Welcome back' : 'Tap to wave hello', world, tone: 'good', action: city.alumniWaveAwarded ? undefined : 'alumni', birdId: bird.id });
       } else if (city.retryLedgeByBird[bird.id] != null && bird.ailment !== 'none') {
         labels.push({ id: `retry_${bird.id}`, text: `Try again: ${bird.name}`, sub: 'Tap for another gentle try', world, tone: 'warn', birdId: bird.id });
-      } else if (!state.firstTripDone && bird.ailment === 'stringfoot') {
+      } else if (guideStringfootId(state) === bird.id) {
         // v1.41: float the tutorial label higher so it never covers the little pigeon or its halo.
+        // v1.50: the same clear label returns when the guided entry replays the rescue loop at step 4.
         labels.push({ id: `first_${bird.id}`, text: 'Stringfoot spotted!', sub: 'Tap to rescue gently', world: { x: bird.pos[0], y: bird.pos[1] + 1.35, z: bird.pos[2] }, tone: 'warn', birdId: bird.id });
       } else if (bird.ailment === 'event_painted') {
         // v1.30: painted event-release bird — tame, puzzled and easy to spot by its bright paint.

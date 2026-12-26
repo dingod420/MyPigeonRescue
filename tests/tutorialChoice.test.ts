@@ -140,6 +140,20 @@ describe('v1.46 tutorial choice on first launch, and save data that survives a r
   });
 });
 
+describe('v1.50 guided entry point wiring', () => {
+  it('the First Play Guide page has a guided start button wired to the store', async () => {
+    const fs = await nodeImport('node:fs');
+    const path = await nodeImport('node:path');
+    const modals: string = fs.readFileSync(path.join(nodeProc.cwd(), 'src', 'ui', 'modals.ts'), 'utf8');
+    expect(modals).toContain('data-first-guide-start');
+    expect(modals).toContain('this.store.startFirstPlayGuide()');
+    expect(modals).toContain('this.store.firstPlayGuideEntryStep()');
+    expect(modals).toContain('Start the guided tutorial');
+    expect(modals).toContain('Continue the guided tutorial');
+    expect(modals).toContain('data-open-first-guide');
+  });
+});
+
 describe('v1.47 mid-guide skip: the player can stop the First Play Guide at any step', () => {
   it('skipping at step 6 of 10 ends the guide at once, saves, and keeps progress', () => {
     const state = freshSave(T);

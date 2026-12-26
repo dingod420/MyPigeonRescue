@@ -405,6 +405,103 @@ describe('First Play Guide: soft 10-step walkthrough of the first rescue loop', 
     expect(rec.state.onboardingStep).toBe(8);
   });
 
+  it('guided entry point: a skipped fresh save starts the full guided tour at Step 1 of 10 and saves at once (v1.50)', () => {
+    const storage = new MemoryStorage();
+    const s = new Store({ state: emptySave(T), storage, rng: seededRng(31), now: () => T });
+    expect(s.skipFirstPlayGuide().ok).toBe(true);
+    expect(s.state.onboardingStep).toBe(10);
+    expect(s.firstPlayGuideEntryStep()).toBe(0);
+    let saved = 0;
+    s.onSaved(() => { saved += 1; });
+    const res = s.startFirstPlayGuide();
+    expect(res.ok).toBe(true);
+    expect(res.message).toContain('Step 1 of 10');
+    expect(saved).toBe(1);
+    expect(s.state.tutorialChoice).toBe('play');
+    expect(s.state.onboardingStep).toBe(0);
+    const disk = JSON.parse(storage.getItem('mpr_save')!) as { tutorialChoice: string; onboardingStep: number };
+    expect(disk.tutorialChoice).toBe('play');
+    expect(disk.onboardingStep).toBe(0);
+    // Reload: the guide resumes at step 0 and the welcome card does not ask again.
+    const reloaded = new Store({ storage, rng: seededRng(31), now: () => T });
+    expect(reloaded.state.tutorialChoice).toBe('play');
+    expect(reloaded.state.onboardingStep).toBe(0);
+  });
+
+  it('guided entry point: a save past room setup enters at Step 4 of 10 and the guided trip brings a Stringfoot patient again (v1.50)', () => {
+    const clock = { t: T };
+    const s = freshEmpty(() => clock.t, 33);
+    s.state.onboardingStep = 10;
+    s.state.tutorialChoice = 'skip';
+    s.state.firstTripDone = true; // a veteran save: Trip 1 is long over
+    expect(s.placeFurnitureFromBin('seed_bowl', 2, 2, 0).ok).toBe(true);
+    expect(s.placeFurnitureFromBin('water_bowl', 3, 2, 0).ok).toBe(true);
+    expect(s.placeFurnitureFromBin('cardboard_cubby', 5, 3, 0).ok).toBe(true);
+    const seed = s.activeRoom.bowls.find((b) => b.kind === 'seed')!;
+    s.bowlAction(seed.id);
+    expect(s.toggleWindow('back', 2, 1).ok).toBe(true);
+    // Not every starter item waits in the Toy Bin anymore: the tour starts at the rescue loop.
+    expect(s.firstPlayGuideEntryStep()).toBe(3);
+    const res = s.startFirstPlayGuide();
+    expect(res.ok).toBe(true);
+    expect(res.message).toContain('Step 4 of 10');
+    expect(s.state.onboardingStep).toBe(3);
+    expect(s.state.tutorialChoice).toBe('play');
+    // The scouting trip still has one clear Stringfoot patient, even though Trip 1 is done.
+    expect(s.startCityTrip('basic_seed').ok).toBe(true);
+    expect(s.state.onboardingStep).toBe(4);
+    const patients = s.state.birds.filter((b) => b.roomId === 'city' && b.ailment === 'stringfoot');
+    expect(patients.length).toBeGreaterThanOrEqual(1);
+    expect(patients[0].needsMiteTreatment).toBe(true);
+    expect(s.finishCityCapture(patients[0].id, true).result).toBe('captured');
+    expect(s.state.onboardingStep).toBe(5);
+    expect(s.returnToRoomFromCity().ok).toBe(true);
+    const home = s.state.birds.find((b) => b.id === patients[0].id)!;
+    expect(home.roomId).toBe('room_1');
+    expect(home.pendingTriage).toBe(true);
+    // From here the normal guided bench loop continues at Step 6 (Treat and Place).
+    s.advanceOnboarding('tare');
+    expect(s.state.onboardingStep).toBe(6);
+    // No Mite Mist bottle, no RP, and today's sample used: the guide sample still lets the bird start recovery.
+    s.state.rescuePoints = 0;
+    s.state.clinicSampleDay = localDayKey(clock.t);
+    s.state.clinicSampleUses.mite_mist = BALANCE.OUTCOMES.clinicSampleDose;
+    expect(s.pickMedForBird(home.id, 'mite_mist').ok).toBe(true);
+    expect(s.startRecoveryAfterBench(home.id, { quarantine: false, sipShave: false }).ok).toBe(true);
+    expect(s.state.onboardingStep).toBe(7);
+    // The guided wait is 45 s; after it the final check moves to Step 9 (release).
+    clock.t += 60_000;
+    s.tick(0.1);
+    expect(s.finalizeBirdCheckIn(home.id).ok).toBe(true);
+    expect(s.state.onboardingStep).toBe(8);
+  });
+
+  it('guided entry point: a partial Starter Kit starts at the rescue loop, an active guide resumes, and a full room blocks entry (v1.50)', () => {
+    const partial = freshEmpty();
+    expect(partial.placeFurnitureFromBin('seed_bowl', 2, 2, 0).ok).toBe(true);
+    partial.state.onboardingStep = 10;
+    partial.state.tutorialChoice = 'skip';
+    expect(partial.firstPlayGuideEntryStep()).toBe(3);
+    // An already running guide keeps its step: the button only continues it.
+    partial.state.onboardingStep = 4;
+    partial.state.tutorialChoice = 'play';
+    const resume = partial.startFirstPlayGuide();
+    expect(resume.ok).toBe(true);
+    expect(resume.message).toContain('Step 5 of 10');
+    expect(partial.state.onboardingStep).toBe(4);
+    // A full active room has no entry step; the start refuses and changes nothing.
+    const full = freshEmpty();
+    full.state.onboardingStep = 10;
+    full.state.tutorialChoice = 'skip';
+    for (let i = 0; i < 12; i += 1) full.qaAddBird({ roomId: 'room_1' });
+    expect(full.firstPlayGuideEntryStep()).toBeNull();
+    const blocked = full.startFirstPlayGuide();
+    expect(blocked.ok).toBe(false);
+    expect(blocked.error).toMatch(/full/i);
+    expect(full.state.onboardingStep).toBe(10);
+    expect(full.state.tutorialChoice).toBe('skip');
+  });
+
   it('treats report the Happiness they add, and a full bird in a messy room names the room mood (v1.48)', () => {
     const s = freshEmpty(() => T, 3);
     s.state.onboardingStep = 10;

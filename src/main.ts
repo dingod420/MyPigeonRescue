@@ -2758,12 +2758,17 @@ function boot(ctx: BootContext): void {
       ? modalRoot.querySelector('[data-draw-collect], [data-wheel-spin]:not([disabled]), [data-draw-keep], [data-draw-token]')
       : null;
 
-    // City: the Stringfoot bird with its world label on screen.
+    // City: the Stringfoot bird with its world label on screen (v1.50: any labelled Stringfoot patient).
     let cityBird: GuideFacts['cityBird'] = null;
     if (view === 'city') {
-      const sb = st.birds.find((b) => b.roomId === 'city' && !b.inCarrier && b.ailment === 'stringfoot');
-      const el = sb ? visibleLabel(`[data-bird-id="${sb.id}"]`) : null;
-      if (sb && el) cityBird = { birdId: sb.id, labelId: el.dataset.labelId ?? '' };
+      for (const sb of st.birds) {
+        if (sb.roomId !== 'city' || sb.inCarrier || sb.ailment !== 'stringfoot') continue;
+        const el = visibleLabel(`[data-bird-id="${sb.id}"]`);
+        if (el) {
+          cityBird = { birdId: sb.id, labelId: el.dataset.labelId ?? '' };
+          break;
+        }
+      }
     }
 
     // Room: alerts and labels the guide points at.

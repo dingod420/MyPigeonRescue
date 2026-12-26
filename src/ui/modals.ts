@@ -1720,6 +1720,9 @@ export class Modals {
     const allDone = cur >= FIRST_PLAY_GUIDE.length;
     // v1.46: a player who skipped from the welcome card never ran the steps — keep this page as a plain checklist.
     const skipped = allDone && this.store.state.tutorialChoice === 'skip';
+    // v1.50: guided entry point. The page can start, continue or replay the First Play Guide coach.
+    const entry = this.store.firstPlayGuideEntryStep();
+    const roomName = this.store.activeRoom.name;
     const rows = FIRST_PLAY_GUIDE.map((g, i) => {
       const done = !skipped && i < cur;
       const current = !skipped && i === cur;
@@ -1729,22 +1732,46 @@ export class Modals {
         ${current ? '<span class="fpg-tag">Now</span>' : done ? '<span class="fpg-tag done">Done</span>' : ''}
       </li>`;
     }).join('');
+    const hint = !allDone
+      ? '🧭 During the First Play Guide, only the highlighted control is active. After step 10, the whole sanctuary is yours. Your progress saves by itself.'
+      : skipped
+        ? '🧭 You skipped the guided tour. Use these steps as a checklist any time. Your progress saves by itself.'
+        : entry == null
+          ? '🧭 The guided tutorial starts at the scouting step and needs one free bird spot in this room.'
+          : `🧭 The guided tutorial starts at Step ${entry + 1} of ${FIRST_PLAY_GUIDE.length} and shows each tap on screen.${entry === 0 ? ' Your free Starter Kit is in the Toy Bin.' : ''} Your progress stays.`;
+    const startBox = allDone && entry == null
+      ? `<div class="status-box info"><strong>🏠 ${esc(roomName)} is full</strong><span>Make one free spot for a rescue bird, then open this page again to start the guided tutorial.</span></div>`
+      : '';
+    const startBtn = allDone && entry == null
+      ? ''
+      : `<button type="button" class="btn btn-primary btn-big btn-full" data-first-guide-start>${allDone ? '🧭 Start the guided tutorial' : '🧭 Continue the guided tutorial'}</button>`;
     const html = `
       <div class="modal-head"><div><div class="modal-kicker">Your first rescue, step by step</div><h2>🧭 First Play Guide</h2></div></div>
       <div class="modal-body">
         ${allDone
           ? skipped
-            ? '<div class="status-box info"><strong>🧭 Tutorial skipped</strong><span>You chose to explore on your own. Open 🎨 Decorate → 🧸 Toy Bin to place your free Starter Kit, then tap 🚪 Go Scouting for your first rescue.</span></div>'
+            ? '<div class="status-box info"><strong>🧭 Tutorial skipped</strong><span>You chose to explore on your own. Open 🎨 Decorate → 🧸 Toy Bin to place your free Starter Kit, then tap 🚪 Go Scouting for your first rescue. Or start the guided tutorial below.</span></div>'
             : '<div class="status-box good"><strong>🎉 Guide complete!</strong><span>You built a room, rescued a bird and sent one home. Keep caring for your flock and grow the sanctuary at your own pace.</span></div>'
           : `<div class="guide-intro">Step ${cur + 1} of ${FIRST_PLAY_GUIDE.length}. Follow the glowing guide on screen. Each step opens the next tap.</div>`}
+        ${startBox}
+        ${startBtn}
         <ol class="fpg-list">${rows}</ol>
-        <div class="outbreak-hint">${skipped
-          ? '🧭 You skipped the guided tour. Use these steps as a checklist any time. Your progress saves by itself.'
-          : '🧭 During the First Play Guide, only the highlighted control is active. After step 10, the whole sanctuary is yours. Your progress saves by itself.'}</div>
-        <button type="button" class="btn btn-primary btn-big btn-full" data-modal-close>Got it</button>
+        <div class="outbreak-hint">${hint}</div>
+        <button type="button" class="btn ${startBtn ? 'btn-secondary' : 'btn-primary'} btn-big btn-full" data-modal-close>Got it</button>
       </div>`;
     this.paint(html, 'modal-tall');
     this.bind('[data-modal-close]', () => this.close());
+    this.bind('[data-first-guide-start]', () => {
+      // Close the page first so the coach never draws its ring over the closing panel for a frame.
+      this.close();
+      const res = this.store.startFirstPlayGuide();
+      if (!res.ok) {
+        showToast(res.error ?? 'Could not start the guided tutorial.', 'warn', '🧭');
+        return;
+      }
+      this.actions.onSfx?.('click');
+      showToast(res.message ?? 'First Play Guide on — follow the glowing steps.', 'good', '🧭');
+    });
   }
 
   private renderGuide(): void {
@@ -1778,7 +1805,7 @@ export class Modals {
     const html = `
       <div class="modal-head"><div><div class="modal-kicker">Pigeon care & city scouting</div><h2>📖 Field Guide</h2></div></div>
       <div class="modal-body">
-        <button type="button" class="btn btn-secondary btn-full" data-open-first-guide>🧭 First Play Guide · see your 10 steps</button>
+        <button type="button" class="btn btn-secondary btn-full" data-open-first-guide>🧭 First Play Guide · steps & guided tour</button>
         <div class="guide-intro">${esc(REHABBER_DISCLAIMER)}</div>
         ${cards}
         <div class="card-disclaimer">${esc(BLEACH_WARNING)}</div>
