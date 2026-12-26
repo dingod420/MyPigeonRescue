@@ -12,6 +12,8 @@
  *   recovery timer runs, so the player can keep playing until the check-up is ready. When the
  *   player has a Speed Up, the card shows a one-tap button that takes 1 minute off (the guided
  *   wait is 45 s, so one Speed Up ends it at once).
+ * - Any step (v1.47): the card has a small Skip tutorial button that ends the guide for good
+ *   after a second tap on Yes, skip. The same save change as the welcome card's Skip.
  *
  * When the resolver returns null the coach hides and nothing is blocked (fail-open).
  */
@@ -62,8 +64,13 @@ export class TutorialCoach {
   private barFillEl: HTMLElement;
   private speedUpBtn: HTMLButtonElement;
   private speedUpCountEl: HTMLElement;
+  private skipBtn: HTMLButtonElement;
+  private skipConfirm: HTMLElement;
+  private skipNoBtn: HTMLButtonElement;
+  private skipYesBtn: HTMLButtonElement;
   private resolve: () => TutorialFrame | null;
   private onSpeedUp?: (birdId: string) => boolean | void;
+  private onSkip?: () => boolean | void;
   private active = false;
   private mode: TutorialFrame['mode'] = 'focus';
   private key = '';
@@ -75,11 +82,18 @@ export class TutorialCoach {
   private lastSpeedUpCount = -1;
   private speedUpBirdId: string | null = null;
   private speedUpLocked = false;
+  private skipArmed = false;
   private nudgeTimer = 0;
 
-  constructor(app: HTMLElement, resolve: () => TutorialFrame | null, onSpeedUp?: (birdId: string) => boolean | void) {
+  constructor(
+    app: HTMLElement,
+    resolve: () => TutorialFrame | null,
+    onSpeedUp?: (birdId: string) => boolean | void,
+    onSkip?: () => boolean | void,
+  ) {
     this.resolve = resolve;
     this.onSpeedUp = onSpeedUp;
+    this.onSkip = onSkip;
     const root = document.createElement('div');
     root.id = 'tutorial-coach';
     root.hidden = true;
@@ -99,6 +113,16 @@ export class TutorialCoach {
           <div class="tut-bar"><i></i></div>
           <button type="button" class="tut-speedup" data-tut-speedup hidden>⏩ Speed Up <span class="tut-speedup-count"></span></button>
         </div>
+        <div class="tut-foot">
+          <button type="button" class="tut-skip" data-tut-skip>Skip tutorial</button>
+          <div class="tut-skip-confirm" data-tut-skip-confirm hidden>
+            <span class="tut-skip-ask">Skip the rest of the tutorial?</span>
+            <span class="tut-skip-row">
+              <button type="button" class="tut-skip-no" data-tut-skip-no>Keep going</button>
+              <button type="button" class="tut-skip-yes" data-tut-skip-yes>Yes, skip</button>
+            </span>
+          </div>
+        </div>
       </div>`;
     app.appendChild(root);
     this.root = root;
@@ -115,6 +139,10 @@ export class TutorialCoach {
     this.barFillEl = root.querySelector<HTMLElement>('.tut-bar i')!;
     this.speedUpBtn = root.querySelector<HTMLButtonElement>('.tut-speedup')!;
     this.speedUpCountEl = root.querySelector<HTMLElement>('.tut-speedup-count')!;
+    this.skipBtn = root.querySelector<HTMLButtonElement>('[data-tut-skip]')!;
+    this.skipConfirm = root.querySelector<HTMLElement>('[data-tut-skip-confirm]')!;
+    this.skipNoBtn = root.querySelector<HTMLButtonElement>('[data-tut-skip-no]')!;
+    this.skipYesBtn = root.querySelector<HTMLButtonElement>('[data-tut-skip-yes]')!;
     this.speedUpBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -127,6 +155,35 @@ export class TutorialCoach {
         this.speedUpLocked = false;
         this.speedUpBtn.disabled = false;
       }
+    });
+
+    // v1.47: mid-guide skip. Two taps so one stray tap never ends the guide: the Skip tutorial
+    // button opens a small confirm row; Keep going closes it; Yes, skip runs the main.ts callback.
+    this.skipBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.skipArmed) return;
+      this.setSkipArmed(true);
+      this.skipNoBtn.focus({ preventScroll: true });
+    });
+    this.skipNoBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.setSkipArmed(false);
+      this.skipBtn.focus({ preventScroll: true });
+    });
+    this.skipYesBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.skipYesBtn.disabled) return;
+      this.skipYesBtn.disabled = true;
+      const ok = this.onSkip?.();
+      if (ok === false) {
+        this.skipYesBtn.disabled = false;
+        return;
+      }
+      // The save is already at step 10; hide now so no blocker outlives the guide.
+      this.hide();
     });
 
     // A tap on a dimmed area never reaches the game. It only nudges the bubble.
@@ -142,6 +199,8 @@ export class TutorialCoach {
       if (this.mode === 'rest') return;
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
       const el = document.activeElement as HTMLElement | null;
+      // The card's own controls (Skip tutorial, Keep going, Yes, skip) stay keyboard usable.
+      if (el && this.bubble.contains(el)) return;
       if (el && el !== document.body) {
         const r = el.getBoundingClientRect();
         const cx = r.left + r.width / 2;
@@ -189,6 +248,10 @@ export class TutorialCoach {
     this.speedUpLocked = false;
     this.speedUpBtn.hidden = true;
     this.speedUpBtn.disabled = false;
+    this.skipArmed = false;
+    this.skipBtn.hidden = false;
+    this.skipConfirm.hidden = true;
+    this.skipYesBtn.disabled = false;
     if (this.nudgeTimer) { window.clearTimeout(this.nudgeTimer); this.nudgeTimer = 0; }
     this.bubble.classList.remove('nudge');
     this.root.hidden = true;
@@ -206,6 +269,11 @@ export class TutorialCoach {
     this.titleEl.textContent = frame.title;
     this.textEl.textContent = frame.body;
     this.actionEl.textContent = frame.action;
+    // A new target always starts with the plain "Skip tutorial" button (no confirm row open).
+    this.skipArmed = false;
+    this.skipBtn.hidden = false;
+    this.skipConfirm.hidden = true;
+    this.skipYesBtn.disabled = false;
     // Measure now so placement can use the real bubble size.
     const r = this.bubble.getBoundingClientRect();
     this.bubbleW = r.width;
@@ -383,6 +451,17 @@ export class TutorialCoach {
     this.bubble.style.left = `${Math.round(bx)}px`;
     this.bubble.style.top = `${Math.round(by)}px`;
     this.bubble.dataset.place = placeMode;
+  }
+
+  /** Show or hide the inline confirm row ("Skip the rest of the tutorial?") and re-measure the card. */
+  private setSkipArmed(armed: boolean): void {
+    this.skipArmed = armed;
+    this.skipBtn.hidden = armed;
+    this.skipConfirm.hidden = !armed;
+    this.skipYesBtn.disabled = false;
+    const r = this.bubble.getBoundingClientRect();
+    this.bubbleW = r.width;
+    this.bubbleH = r.height;
   }
 
   private nudge(): void {

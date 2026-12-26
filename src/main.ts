@@ -406,6 +406,17 @@ function boot(ctx: BootContext): void {
       }
       audio.play('sparkle');
       return true;
+    }, () => {
+      // v1.47: mid-guide skip from the step card. Same result as the welcome card's Skip: the guide
+      // ends for good (step 10, choice 'skip', saved at once) and the whole sanctuary opens.
+      const res = store.skipFirstPlayGuide();
+      if (!res.ok) {
+        showToast(res.error ?? 'Cannot skip the tutorial right now.', 'warn', '🧭');
+        return false;
+      }
+      audio.play('sparkle');
+      showToast(res.message ?? 'Tutorial skipped.', 'good', '🧭');
+      return true;
     });
   }
 

@@ -3116,6 +3116,44 @@ body.reduced-motion .sound-bird.startled { animation: none !important; }
 .tut-speedup:disabled { opacity: 0.6; cursor: default; }
 .tut-speedup:not(:disabled):active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(62, 47, 42, 0.28); }
 .tut-speedup-count { font-weight: 800; opacity: 0.75; }
+/* v1.47: mid-guide skip. The bubble ignores pointer events, so its controls re-enable them. */
+.tut-foot { display: flex; justify-content: center; margin-top: 7px; }
+.tut-skip {
+  pointer-events: auto;
+  touch-action: manipulation;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.tut-skip[hidden] { display: none; }
+.tut-skip:active { transform: translateY(1px); }
+.tut-skip-confirm { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; pointer-events: auto; }
+.tut-skip-confirm[hidden] { display: none; }
+.tut-skip-ask { font-size: 12.5px; font-weight: 800; color: var(--ink); text-align: center; }
+.tut-skip-row { display: flex; gap: 8px; width: 100%; }
+.tut-skip-no, .tut-skip-yes {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tut-skip-no { border: 2px solid var(--ink); background: linear-gradient(180deg, #ffe08a, #ffc94d); color: var(--ink); }
+.tut-skip-yes { border: 2px solid var(--danger); background: #fff2ee; color: #b73f30; }
+.tut-skip-no:active, .tut-skip-yes:active { transform: translateY(1px); }
+.tut-skip:focus-visible, .tut-skip-no:focus-visible, .tut-skip-yes:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: 2px; }
 .tut-bubble.nudge { animation: tutNudge 0.4s ease; }
 /* Canvas-hole steps: the HUD and room labels cannot be tapped. */
 body.tut-lock-ui #hud,
