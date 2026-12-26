@@ -2311,6 +2311,9 @@ body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::aft
 
 /* When a sheet is open, dock toasts at the very top so they never cover the sheet header or close button. */
 body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) #toast-root { top: calc(var(--safe-top) + 6px); }
+/* v1.54 (phone play test): the "Tap for sound" chip sat on top of the welcome card's main button. Hide it
+   while a modal or sheet is open; the first tap on the sheet unlocks audio anyway. */
+body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) .sound-hint { display: none !important; }
 
 /* Hover polish for mouse users; touch devices keep the press effect only. */
 @media (hover: hover) {

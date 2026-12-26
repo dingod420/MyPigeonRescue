@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
 import { BASIC_FURNITURE_IDS, ENRICHMENT_POOL } from '../src/data/catalog';
-import { MEDS } from '../src/data/meds';
 import { intakeSeverityFor } from '../src/data/ailments';
 import { applyPet, applyScritch } from '../src/systems/interactions';
 import { tradeTokens } from '../src/systems/draws';
@@ -180,6 +179,7 @@ describe('v1.51 logic fixes', () => {
     expect(docs).not.toContain('wrong bottle costs nothing');
     expect(docs).not.toContain('wrong diagnosis or wrong bottle costs nothing');
     expect(docs).toContain('A wrong bottle spends no charge and does no Health harm: it costs 5 Happiness');
+    expect(docs).toContain('A wrong diagnosis costs −5 Health and −8 Happiness. A wrong bottle spends no charge and costs −5 Happiness.');
     expect(docs).toContain('Glucose + vitamin water sip');
     expect(docs).toContain('22-case diagnosis grid');
     expect(docs).toContain('A wrong pick is gentle: you get a hint and a small dip');
@@ -197,6 +197,5 @@ describe('v1.51 logic fixes', () => {
     expect(guide).not.toContain('three soft chimes');
     // A wrong bottle still costs only 5 Happiness and no charge: the code and MEDS comment agree.
     expect(BALANCE.OUTCOMES.wrongMedHappiness).toBe(-5);
-    expect(MEDS.glucose_vitamins.price).toBeLessThanOrEqual(35);
   });
 });

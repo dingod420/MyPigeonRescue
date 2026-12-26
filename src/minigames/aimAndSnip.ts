@@ -1,6 +1,6 @@
 import { CalmMeter, clientToSvg, frameDt, touchRadiusUnits, type MistakeKind } from './calm';
 
-/** Minimal gap shape for the done-gap tap check. */
+/** Minimal gap shape for the snip tap decision. */
 export interface GapTapTarget {
   x: number;
   y: number;
@@ -8,12 +8,34 @@ export interface GapTapTarget {
   done: boolean;
 }
 
+/** What a tap at (x, y) does on the snip board. */
+export type SnipTapResult = { kind: 'snip'; index: number } | { kind: 'ignore' } | { kind: 'slip' };
+
 /**
- * v1.53: true when a tap lands on a gap that was already snipped (its green marker is now invisible).
- * Such a tap is ignored, so a stray second tap on a just-snipped spot is never a pinch slip.
+ * v1.53/v1.54: decide what a tap at (x, y) does. It snips the nearest unfinished gap inside the
+ * generous touch target, ignores a tap on a gap that was already snipped (its green marker is now
+ * invisible, so a stray second tap never counts as a pinch slip), or reports a real miss.
  */
-export function isDoneGapTap(p: { x: number; y: number }, gaps: ReadonlyArray<GapTapTarget>, allowRadius: (gap: GapTapTarget) => number): boolean {
-  return gaps.some((g) => g.done && Math.hypot(g.x - p.x, g.y - p.y) <= allowRadius(g));
+export function classifySnipTap(
+  p: { x: number; y: number },
+  gaps: ReadonlyArray<GapTapTarget>,
+  hitRadius: number,
+  radiusOf: (gap: GapTapTarget) => number,
+): SnipTapResult {
+  let best = -1;
+  let bestD = Infinity;
+  for (let i = 0; i < gaps.length; i++) {
+    const gap = gaps[i];
+    if (gap.done) continue;
+    const d = Math.hypot(gap.x - p.x, gap.y - p.y);
+    if (d <= Math.max(hitRadius, radiusOf(gap) * 1.6) && d < bestD) {
+      best = i;
+      bestD = d;
+    }
+  }
+  if (best >= 0) return { kind: 'snip', index: best };
+  const onDone = gaps.some((g) => g.done && Math.hypot(g.x - p.x, g.y - p.y) <= Math.max(hitRadius, radiusOf(g) * 1.6));
+  return onDone ? { kind: 'ignore' } : { kind: 'slip' };
 }
 
 export interface AimAndSnipOptions {
@@ -223,23 +245,13 @@ export class AimAndSnipGame {
     try { this.svg.setPointerCapture(e.pointerId); } catch { /* noop */ }
     const p = this.toSvg(e);
     const hitRadius = touchRadiusUnits(this.svg, 320, 260, this.gapRadius({ r: 23 }) * 1.7);
-    // Find the nearest unfinished gap within a generous touch target
-    let best: Gap | null = null;
-    let bestD = Infinity;
-    for (const gap of this.gaps) {
-      if (gap.done) continue;
-      const d = Math.hypot(gap.x - p.x, gap.y - p.y);
-      if (d <= Math.max(hitRadius, this.gapRadius(gap) * 1.6) && d < bestD) {
-        best = gap;
-        bestD = d;
-      }
-    }
-    if (best) {
-      this.snip(best);
+    // v1.53: snip the nearest unfinished gap, ignore a tap on an already-snipped gap (its marker is gone), else a pinch slip.
+    const tap = classifySnipTap(p, this.gaps, hitRadius, (gap) => this.gapRadius(gap));
+    if (tap.kind === 'snip') {
+      this.snip(this.gaps[tap.index]);
       return;
     }
-    // v1.53: a tap where a gap was already snipped (its marker is now invisible) is ignored, never a pinch slip.
-    if (isDoneGapTap(p, this.gaps, (gap) => Math.max(hitRadius, this.gapRadius(gap) * 1.6))) return;
+    if (tap.kind === 'ignore') return;
     // Tapped the wrong spot (skin/toes/wrap): pinch slip with short cooldown
     const now = performance.now();
     if (now - this.lastPenaltyAt > 1200) {

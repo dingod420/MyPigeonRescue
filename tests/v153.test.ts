@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
 import { dayKey } from '../src/state/clock';
-import { isDoneGapTap } from '../src/minigames/aimAndSnip';
+import { classifySnipTap } from '../src/minigames/aimAndSnip';
 import { makeStore } from './helpers';
 
 const T = 1_700_000_000_000;
@@ -35,17 +35,22 @@ describe('v1.53 playtest fixes', () => {
     expect(store.state.taskXpToday).toBe(BALANCE.TASKS.dailyXpCap);
   });
 
-  it('a stray tap on an already-snipped stringfoot gap is ignored, never a pinch slip', () => {
+  it('a snip tap snips a live gap, ignores an already-snipped gap, and counts a real miss as a slip', () => {
     const gaps = [
       { x: 126, y: 138, r: 23, done: true },
       { x: 142, y: 168, r: 23, done: false },
     ];
-    const allow = (g: { r: number }) => g.r * 0.62 * 1.6;
-    // A second tap on the just-snipped spot (the green marker is gone) is ignored.
-    expect(isDoneGapTap({ x: 128, y: 136 }, gaps, allow)).toBe(true);
-    expect(isDoneGapTap({ x: 126, y: 138 }, gaps, allow)).toBe(true);
-    // An unfinished gap is still live, and a real miss still counts.
-    expect(isDoneGapTap({ x: 142, y: 168 }, gaps, allow)).toBe(false);
-    expect(isDoneGapTap({ x: 20, y: 20 }, gaps, allow)).toBe(false);
+    const radiusOf = (g: { r: number }) => g.r * 0.62;
+    const tap = (x: number, y: number) => classifySnipTap({ x, y }, gaps, 22, radiusOf);
+    // A second tap on the just-snipped spot (the green marker is gone) is ignored, never a slip.
+    expect(tap(128, 136)).toEqual({ kind: 'ignore' });
+    expect(tap(126, 138)).toEqual({ kind: 'ignore' });
+    // A live gap is snipped.
+    expect(tap(142, 168)).toEqual({ kind: 'snip', index: 1 });
+    // A real miss still counts as a pinch slip.
+    expect(tap(20, 20)).toEqual({ kind: 'slip' });
+    // After the last gap is snipped, taps give neither a snip nor a slip.
+    const done = gaps.map((g) => ({ ...g, done: true }));
+    expect(classifySnipTap({ x: 142, y: 168 }, done, 22, radiusOf)).toEqual({ kind: 'ignore' });
   });
 });

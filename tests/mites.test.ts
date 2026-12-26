@@ -83,6 +83,8 @@ describe('v1.4 wild-bird feather mites co-treatment', () => {
   it('non-wild birds do not need Mite Mist; it stays a wrong pick for them', () => {
     const { store } = makeStore(31, T);
     const bird = store.qaAddBird({ ailment: 'stringfoot', name: 'Sanctuary', roomId: 'room_1' });
+    // v1.54: a wrong pick is judged only when a bottle is in stock (an empty bottle costs nothing).
+    store.state.medCharges.mite_mist = 2;
     const pick = store.pickMedForBird(bird.id, 'mite_mist');
     expect(pick.ok).toBe(false);
     expect(pick.wrong).toBe(true);

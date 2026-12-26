@@ -1027,6 +1027,11 @@ export class Store {
       if (miteAlreadyDone) {
         return { ok: true, alreadyApplied: true, boostApplied: false, clue: '', message: `${MEDS[medId].name} is already applied for ${bird.name}.` };
       }
+      // v1.54: an empty bottle (and no free sample) cannot give a dose, so it never costs Happiness
+      // as a wrong bottle either. The empty-bottle message comes before any wrong-bottle penalty.
+      if (this.medCharges(medId) <= 0 && !this.clinicSampleAvailable(medId)) {
+        return { ok: false, error: `The ${MEDS[medId].name} bottle is empty. Buy a refill for ${MEDS[medId].price} RP.` };
+      }
       bird.happiness = clamp(bird.happiness + BALANCE.OUTCOMES.wrongMedHappiness, 0, 100);
       const clue = wrongMedClue(bird.ailment, medId);
       this.fx('wiggle', { birdId });

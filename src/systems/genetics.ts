@@ -103,18 +103,20 @@ export function isParentRaisingYoung(save: SaveState, birdId: string): Nest | nu
 
 /**
  * v1.51: remove nests tied to birds that leave the sanctuary. If a nest still holds a youngster
- * that stays, the nest stays too (a leaving parent slot is handed to the remaining parent, or
- * cleared) so the squab or fledgling can finish growing instead of being stuck in the nest forever.
+ * that stays, the nest stays too with the leaving parent's slot cleared, so the squab or fledgling
+ * can finish growing instead of being stuck in the nest forever.
+ * v1.54: the staying parent is no longer copied into both slots (that left a fake pair on the
+ * nest that kept the hideout blocked after the youngster grew up).
  */
 export function detachLeavingParentsFromNests(save: SaveState, leaveIds: Set<string>): void {
   for (const room of Object.values(save.rooms)) {
     room.nests = room.nests.filter((n) => {
-      const aLeaves = leaveIds.has(n.parentAId);
-      const bLeaves = leaveIds.has(n.parentBId);
+      const aLeaves = !!n.parentAId && leaveIds.has(n.parentAId);
+      const bLeaves = !!n.parentBId && leaveIds.has(n.parentBId);
       if (!aLeaves && !bLeaves) return true;
       if (n.youngBirdId && !leaveIds.has(n.youngBirdId)) {
-        if (aLeaves) n.parentAId = bLeaves ? '' : n.parentBId;
-        if (bLeaves) n.parentBId = aLeaves ? '' : n.parentAId;
+        if (aLeaves) n.parentAId = '';
+        if (bLeaves) n.parentBId = '';
         return true;
       }
       return false;
@@ -459,9 +461,16 @@ export function tickNests(
 
   for (const room of Object.values(save.rooms)) {
     for (const nest of [...room.nests]) {
-      const a = save.birds.find((b) => b.id === nest.parentAId);
-      const b = save.birds.find((b) => b.id === nest.parentBId);
+      const a = nest.parentAId ? save.birds.find((b) => b.id === nest.parentAId) : undefined;
+      const b = nest.parentBId ? save.birds.find((b) => b.id === nest.parentBId) : undefined;
       const mateOk = !!a && !!b && a.isBondedMate && b.isBondedMate && a.bondTargetId === b.id && b.bondTargetId === a.id;
+
+      // v1.54: a building nest with no valid pair (a parent left, or the pair split) is retired so its
+      // hideout is free again. Nests that still hold an egg or a youngster are handled by the states below.
+      if (nest.eggState === 'building' && !mateOk) {
+        room.nests = room.nests.filter((n) => n !== nest);
+        continue;
+      }
 
       // Cooldown completion -> back to building (pair can lay again when lingering).
       if (nest.eggState === 'fegg_cooldown') {

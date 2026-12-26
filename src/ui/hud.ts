@@ -61,6 +61,27 @@ export interface HudActions {
 
 const EVENT_ICON: Record<string, string> = { outbreak: '🦠', crate: '🎁', egg: '🥚', checkin: '🩺' };
 
+/**
+ * v1.54 (phone play test): where one world label should sit. The label stays on-screen and slides left
+ * of the zoom button column when its box would touch it, so "+" never covers a label or takes its taps.
+ */
+export function placeLabel(
+  p: { x: number; y: number },
+  size: { w: number; h: number },
+  vw: number,
+  vh: number,
+  topClamp: number,
+  zoom: { left: number; top: number; bottom: number } | null,
+): { x: number; y: number } {
+  const halfW = Math.min(size.w / 2, vw / 2 - 8);
+  let x = Math.max(halfW + 6, Math.min(vw - halfW - 6, p.x));
+  const y = Math.max(topClamp + size.h, Math.min(vh - 150, p.y));
+  if (zoom && x + halfW > zoom.left - 6 && y > zoom.top - 6 && y - size.h < zoom.bottom + 6) {
+    x = Math.max(halfW + 6, zoom.left - 6 - halfW);
+  }
+  return { x, y };
+}
+
 export class Hud {
   private hudEl: HTMLElement;
   private labelEl: HTMLElement;
@@ -79,6 +100,10 @@ export class Hud {
   private labelEls = new Map<string, HTMLElement[]>();
   private labelSizes = new Map<HTMLElement, { w: number; h: number }>();
   private labelSig = '';
+  // v1.54 (phone play test): cached zoom button column, so world labels can slide left of it.
+  private zoomFabEl: HTMLElement | null = null;
+  private zoomRect: { left: number; top: number; bottom: number; vw: number; vh: number } | null = null;
+  private zoomRetryAt = 0;
   private topClamp = 92;
   // v1.9: count-up numbers for the RP and token pills.
   private shownRp = -1;
@@ -466,6 +491,21 @@ export class Hud {
   positionLabels(project: (w: { x: number; y: number; z: number }) => { x: number; y: number; visible: boolean }): void {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    // v1.54 (phone play test): the zoom buttons sit on the right edge (44% down). Measure their column
+    // once per HUD render and viewport size, so labels can slide left of it instead of sitting under "+".
+    if (!this.zoomFabEl || !this.zoomFabEl.isConnected) {
+      this.zoomFabEl = this.hudEl.querySelector<HTMLElement>('.zoom-fabs');
+      this.zoomRect = null;
+      this.zoomRetryAt = 0;
+    }
+    if (this.zoomFabEl && (!this.zoomRect || this.zoomRect.vw !== vw || this.zoomRect.vh !== vh)) {
+      const now = performance.now();
+      if (now >= this.zoomRetryAt) {
+        const zr = this.zoomFabEl.getBoundingClientRect();
+        if (zr.width > 0 && zr.height > 0) this.zoomRect = { left: zr.left, top: zr.top, bottom: zr.bottom, vw, vh };
+        else this.zoomRetryAt = now + 400;
+      }
+    }
     for (const l of this.labels) {
       const els = this.labelEls.get(l.id);
       if (!els) continue;
@@ -485,9 +525,8 @@ export class Hud {
           this.labelSizes.set(el, size);
         }
         // Pin labels for off-screen points (like the Care Bench or Front Door) to the portrait screen edges.
-        const halfW = Math.min(size.w / 2, vw / 2 - 8);
-        const x = Math.max(halfW + 6, Math.min(vw - halfW - 6, p.x));
-        const y = Math.max(this.topClamp + size.h, Math.min(vh - 150, p.y));
+        const zr = this.zoomRect && this.zoomRect.vw === vw && this.zoomRect.vh === vh ? this.zoomRect : null;
+        const { x, y } = placeLabel(p, size, vw, vh, this.topClamp, zr);
         const tf = `translate(-50%, -100%) translate(${Math.round(x)}px, ${Math.round(y)}px)`;
         if (el.style.transform !== tf) el.style.transform = tf;
         if (el.style.opacity !== '1') {

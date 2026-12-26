@@ -7,6 +7,8 @@ import {
   canMoveBirdToRoom,
   createNestForPair,
   detachLeavingParentsFromNests,
+  ensureCourtingNestForPair,
+  isParentRaisingYoung,
   layChanceForNest,
   rollOffspringMorph,
   swapEggForFegg,
@@ -319,15 +321,38 @@ describe('v1.51: parent lock, nest hand-over and courting target cleanup', () =>
     expect(check.ok).toBe(false);
     expect(check.reason).toBe(BALANCE.GENETICS.parentLockMessage);
 
-    // A leaving parent hands the nest to the remaining parent; the fledgling is not stuck.
+    // v1.54: the leaving parent's slot is cleared (never copied into both slots). The remaining
+    // parent is still locked while the fledgling grows, and the fledgling is not stuck.
+    nest.furnitureUid = 'cubby_1';
     detachLeavingParentsFromNests(save, new Set([a.id]));
     expect(save.rooms.room_1.nests).toContain(nest);
-    expect(nest.parentAId).toBe(b.id);
+    expect(nest.parentAId).toBe('');
     expect(nest.parentBId).toBe(b.id);
+    expect(isParentRaisingYoung(save, b.id)).toBe(nest);
+    expect(isParentRaisingYoung(save, a.id)).toBeNull();
     expect(young.lifeStage).toBe('fledgling');
     const events = tickNests(save, 'room_1', BALANCE.GENETICS.fledglingSec + 1, true, seededRng(3), T + 100);
     expect(events.some((e) => e.type === 'stageChanged' && e.stage === 'adult')).toBe(true);
     expect(young.lifeStage).toBe('adult');
+    expect(isParentRaisingYoung(save, b.id)).toBeNull();
+    // After the fegg cooldown, the parentless building nest is retired so the cubby can host a new pair.
+    expect(nest.eggState).toBe('fegg_cooldown');
+    const later = T + 5 * 60 * 60 * 1000;
+    tickNests(save, 'room_1', 1, true, seededRng(5), later);
+    expect(nest.eggState).toBe('building');
+    tickNests(save, 'room_1', 1, true, seededRng(6), later);
+    expect(save.rooms.room_1.nests.some((n) => n.id === nest.id)).toBe(false);
+    // A new bonded pair can build at the same cubby again.
+    const c = createBird(save, { roomId: 'room_1', origin: 'wild', morph: 'checker', name: 'Kiwi', health: 100, pos: [0.5, 0, -3.5] }, seededRng(11));
+    const d = createBird(save, { roomId: 'room_1', origin: 'wild', morph: 'checker', name: 'Mango', health: 100, pos: [0.6, 0, -3.4] }, seededRng(12));
+    save.birds.push(c, d);
+    c.isBondedMate = true;
+    c.bondTargetId = d.id;
+    d.isBondedMate = true;
+    d.bondTargetId = c.id;
+    const rebuilt = ensureCourtingNestForPair(save, save.rooms.room_1, c, d);
+    expect(rebuilt).toBeTruthy();
+    expect(rebuilt!.furnitureUid).toBe('cubby_1');
 
     // If both parents leave, the nest stays with no parent ids and the fledgling still grows up.
     const save2 = freshSave(T);

@@ -231,7 +231,7 @@ Open 📖 Guide from the dock. Cards unlock as you meet new birds and cases. It 
 1. Start with Basic Seed Mix at Park Plaza. It is cheap and the starter birds are easy to read.
 2. Scan three healthy birds before you leave the city for +15 XP.
 3. Offer the bird's favorite food when you throw bait: it calms the bird and widens the capture window.
-4. Never guess on the Care Bench. Read the tells first. A wrong diagnosis (−5 Health, −8 Happiness) or wrong bottle (−5 Happiness) spends no charge and teaches you a clue.
+4. Never guess on the Care Bench. Read the tells first. A wrong diagnosis costs −5 Health and −8 Happiness. A wrong bottle spends no charge and costs −5 Happiness. Both teach you a clue. An empty or unowned bottle costs nothing.
 5. Quarantine every contagious bird at once. Shared bowls spread illness to the whole room.
 6. Tap the empty seed bowl before you leave for a trip, so waiting birds stay fed.
 7. Pet and head-scritch daily. Trust opens head-scratches, and the Coo of the Day bird pays double.
