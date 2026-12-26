@@ -8,8 +8,9 @@
  * - focus: four dim blockers around the target rectangle, a pulsing gold ring, and a bubble.
  * - canvas: the playfield band between the HUD bars stays tappable; the HUD and room labels are
  *   locked with the body class `tut-lock-ui` (CSS).
- * - rest: a passive countdown card with NO blockers and NO dim, shown while the first patient's
- *   recovery timer runs, so the player can keep playing until the check-up is ready.
+ * - rest: a countdown card with NO blockers and NO dim, shown while the first patient's
+ *   recovery timer runs, so the player can keep playing until the check-up is ready. When the
+ *   player has a Speed Up, the card shows a one-tap button that ends the wait at once.
  *
  * When the resolver returns null the coach hides and nothing is blocked (fail-open).
  */
@@ -41,6 +42,8 @@ export interface TutorialFrame {
   waitPct?: number;
   /** Top of the target's modal panel, when it has one. Lets the bubble sit above the panel so its content stays readable. */
   panelTop?: number | null;
+  /** Rest mode only: show a one-tap Speed Up button that ends the wait now. */
+  speedUp?: { birdId: string; count: number } | null;
 }
 
 export class TutorialCoach {
@@ -56,7 +59,10 @@ export class TutorialCoach {
   private restEl: HTMLElement;
   private countEl: HTMLElement;
   private barFillEl: HTMLElement;
+  private speedUpBtn: HTMLButtonElement;
+  private speedUpCountEl: HTMLElement;
   private resolve: () => TutorialFrame | null;
+  private onSpeedUp?: (birdId: string) => boolean | void;
   private active = false;
   private mode: TutorialFrame['mode'] = 'focus';
   private key = '';
@@ -65,10 +71,14 @@ export class TutorialCoach {
   private bubbleH = 0;
   private lastCountdown = '';
   private lastWaitPct = -1;
+  private lastSpeedUpCount = -1;
+  private speedUpBirdId: string | null = null;
+  private speedUpLocked = false;
   private nudgeTimer = 0;
 
-  constructor(app: HTMLElement, resolve: () => TutorialFrame | null) {
+  constructor(app: HTMLElement, resolve: () => TutorialFrame | null, onSpeedUp?: (birdId: string) => boolean | void) {
     this.resolve = resolve;
+    this.onSpeedUp = onSpeedUp;
     const root = document.createElement('div');
     root.id = 'tutorial-coach';
     root.hidden = true;
@@ -86,6 +96,7 @@ export class TutorialCoach {
         <div class="tut-rest" hidden>
           <div class="tut-count"></div>
           <div class="tut-bar"><i></i></div>
+          <button type="button" class="tut-speedup" data-tut-speedup hidden>⏩ Speed Up <span class="tut-speedup-count"></span></button>
         </div>
       </div>`;
     app.appendChild(root);
@@ -101,6 +112,21 @@ export class TutorialCoach {
     this.restEl = root.querySelector<HTMLElement>('.tut-rest')!;
     this.countEl = root.querySelector<HTMLElement>('.tut-count')!;
     this.barFillEl = root.querySelector<HTMLElement>('.tut-bar i')!;
+    this.speedUpBtn = root.querySelector<HTMLButtonElement>('.tut-speedup')!;
+    this.speedUpCountEl = root.querySelector<HTMLElement>('.tut-speedup-count')!;
+    this.speedUpBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.speedUpLocked || !this.speedUpBirdId) return;
+      // One tap only: the next coach frame hides the button once the wait is over.
+      this.speedUpLocked = true;
+      this.speedUpBtn.disabled = true;
+      const ok = this.onSpeedUp?.(this.speedUpBirdId);
+      if (ok === false) {
+        this.speedUpLocked = false;
+        this.speedUpBtn.disabled = false;
+      }
+    });
 
     // A tap on a dimmed area never reaches the game. It only nudges the bubble.
     for (const b of this.blockers) {
@@ -157,6 +183,11 @@ export class TutorialCoach {
     this.rects = [];
     this.lastCountdown = '';
     this.lastWaitPct = -1;
+    this.lastSpeedUpCount = -1;
+    this.speedUpBirdId = null;
+    this.speedUpLocked = false;
+    this.speedUpBtn.hidden = true;
+    this.speedUpBtn.disabled = false;
     if (this.nudgeTimer) { window.clearTimeout(this.nudgeTimer); this.nudgeTimer = 0; }
     this.bubble.classList.remove('nudge');
     this.root.hidden = true;
@@ -183,22 +214,56 @@ export class TutorialCoach {
   private updateRest(frame: TutorialFrame): void {
     if (frame.mode !== 'rest') {
       if (!this.restEl.hidden) this.restEl.hidden = true;
+      this.lastSpeedUpCount = -1;
+      this.speedUpBirdId = null;
+      this.speedUpLocked = false;
+      this.speedUpBtn.hidden = true;
+      this.speedUpBtn.disabled = false;
       return;
     }
     if (this.restEl.hidden) this.restEl.hidden = false;
+    let remeasure = false;
     const text = frame.countdown ?? '';
     if (text !== this.lastCountdown) {
       this.lastCountdown = text;
       this.countEl.textContent = text;
-      // A new countdown line can change the bubble height.
-      const r = this.bubble.getBoundingClientRect();
-      this.bubbleW = r.width;
-      this.bubbleH = r.height;
+      remeasure = true;
     }
     const pct = Math.max(0, Math.min(1, frame.waitPct ?? 0));
     if (Math.abs(pct - this.lastWaitPct) > 0.004) {
       this.lastWaitPct = pct;
       this.barFillEl.style.width = `${Math.round(pct * 100)}%`;
+    }
+    // Speed Up button: one tap ends the wait now when the player has one.
+    const sp = frame.speedUp ?? null;
+    if (sp && sp.count > 0) {
+      this.speedUpBirdId = sp.birdId;
+      if (this.speedUpBtn.hidden) {
+        this.speedUpBtn.hidden = false;
+        remeasure = true;
+      }
+      if (sp.count !== this.lastSpeedUpCount) {
+        this.lastSpeedUpCount = sp.count;
+        this.speedUpCountEl.textContent = `(×${sp.count})`;
+        this.speedUpBtn.setAttribute('aria-label', `Use a Speed Up to finish the wait now. ${sp.count} left.`);
+        remeasure = true;
+      }
+      if (!this.speedUpLocked) this.speedUpBtn.disabled = false;
+    } else {
+      this.lastSpeedUpCount = -1;
+      this.speedUpBirdId = null;
+      this.speedUpLocked = false;
+      if (!this.speedUpBtn.hidden) {
+        this.speedUpBtn.hidden = true;
+        this.speedUpBtn.disabled = false;
+        remeasure = true;
+      }
+    }
+    // A new countdown line or the Speed Up button can change the bubble height.
+    if (remeasure) {
+      const r = this.bubble.getBoundingClientRect();
+      this.bubbleW = r.width;
+      this.bubbleH = r.height;
     }
   }
 

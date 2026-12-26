@@ -396,7 +396,18 @@ function boot(ctx: BootContext): void {
   store.onSaved(() => cloud?.notifySaved());
 
   // v1.39: the tutorial coach sits above every game panel and blocks taps outside the current step.
-  if (appEl) tutorialCoach = new TutorialCoach(appEl, resolveTutorialFrame);
+  // v1.43: the rest card's Speed Up button spends one Speed Up to end the guided check-up wait at once.
+  if (appEl) {
+    tutorialCoach = new TutorialCoach(appEl, resolveTutorialFrame, (birdId) => {
+      const res = store.useSpeedUp({ kind: 'birdRecovery', birdId });
+      if (!res.ok) {
+        showToast(res.error ?? 'Cannot speed that up right now.', 'warn', '⏩');
+        return false;
+      }
+      audio.play('sparkle');
+      return true;
+    });
+  }
 
   inspectBarEl?.addEventListener('click', (e) => {
     const t = e.target as HTMLElement | null;
@@ -2731,7 +2742,7 @@ function boot(ctx: BootContext): void {
       // Same formula as the store start (guide cap applied after the sip shave): the wait step only
       // exists for the guided first patient, whose course was capped when it started at step 6.
       const totalMs = Math.max(1000, recoveryDurationMs(healDurationMs(gBird.ailment), { sipShave: gBird.sipShave, guideRecovery: true }));
-      recovery = { remainingMs, totalMs };
+      recovery = { remainingMs, totalMs, speedUps: st.speedUps ?? 0 };
     }
 
     return {
@@ -2917,7 +2928,8 @@ function boot(ctx: BootContext): void {
         return { ...base, mode: 'focus', rects: [{ x: p.x - w / 2, y: p.y - h / 2, w, h }], ring: true };
       }
       case 'restRecovery': {
-        // Passive card only: no blockers, so the player can keep playing until the check-up is ready.
+        // Countdown card with no blockers, so the player can keep playing until the check-up is
+        // ready. With a Speed Up in hand the card also shows a one-tap button that ends the wait now.
         const remainingMs = Math.max(0, t.remainingMs);
         const info2 = `Check-up ready in ${formatClock(remainingMs)}`;
         return {
@@ -2927,6 +2939,7 @@ function boot(ctx: BootContext): void {
           ring: false,
           countdown: info2,
           waitPct: Math.max(0, Math.min(1, 1 - remainingMs / Math.max(1, t.totalMs))),
+          speedUp: t.birdId && t.speedUps > 0 ? { birdId: t.birdId, count: t.speedUps } : null,
         };
       }
       default: return null;

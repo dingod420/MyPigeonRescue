@@ -21,7 +21,7 @@ It runs in a phone or computer browser, installs to the home screen as an app, a
 
 ### Your first rescue: the First Play Guide
 
-A guided tutorial walks you through your first loop, one step at a time. During each step the tutorial coach spotlights the control to use and blocks other taps, so you can follow along without guessing. While your first bird rests for its check-up, the timer never locks the screen: the coach shows a countdown card and you can keep playing. After step 10 the whole sanctuary is yours. The first guide case also rests for just 45 seconds, and popups such as the Bird of the Day banner and level-up gifts wait until the guide is done.
+A guided tutorial walks you through your first loop, one step at a time. During each step the tutorial coach spotlights the control to use and blocks other taps, so you can follow along without guessing. While your first bird rests for its check-up, the timer never locks the screen: the coach shows a countdown card with a **⏩ Speed Up** button, so you can end the wait at once (you start with 3 Speed Ups) or keep playing while the timer runs. After step 10 the whole sanctuary is yours. The first guide case also rests for just 45 seconds if you do not use a Speed Up, and popups such as the Bird of the Day banner and level-up gifts wait until the guide is done.
 
 | Step | What to do |
 |---|---|
@@ -32,11 +32,11 @@ A guided tutorial walks you through your first loop, one step at a time. During 
 | 5. First Rescue | Tap the **Stringfoot spotted!** label above the bird with the pulsing halo. Check all five tells. Tap **Start gentle towel capture**, then tap inside the green ring. |
 | 6. Weigh In | Tap **Head Home** with your bird. Tap the Care Bench. Tap **TARE**, then place your bird in the scale bowl. |
 | 7. Treat and Place | The coach highlights the right diagnosis card (**Stringfoot**). Tap it, snip every bright green gap in the mini-game. On the recovery screen, tap **Buy · 35 RP** under **Mite Mist**, then tap the Mite Mist bottle to apply it to your wild rescue. Pick where your bird rests, then tap **Start recovery**. |
-| 8. Check-Up | Your bird rests on its own timer. Explore the room while you wait; nothing is locked. When the timer ends, tap the Check-up label on your bird and finish the final toe check. |
+| 8. Check-Up | Tap **⏩ Speed Up** on the step card to end the wait now (you start with 3), or explore the room while the timer runs; nothing is locked. Then tap the Check-up label on your bird and finish the final toe check. |
 | 9. Release for a Draw | Tap your healthy bird, open its **Card**, tap **Release**, then **Continue** and **Yes, release**. The bird flies free and a reward crate lands. |
 | 10. Collect Your Draw | Collect your first reward draw. That is the whole rescue loop! |
 
-While a step runs, only the highlighted control is active. Taps on the dimmed screen only wobble the step card. On the playfield steps (placing starter items and cutting the first window) the room stays open between the HUD bars, while the HUD and room labels are locked. The check-up rest step is the exception: the step card counts down with no blockers, so the HUD, room and panels stay free to use. The step card also shows the step number, ten progress dots and a short action line. If a target is ever missing (for example, the bird walked off screen), the coach steps aside instead of blocking you.
+While a step runs, only the highlighted control is active. Taps on the dimmed screen only wobble the step card. On the playfield steps (placing starter items and cutting the first window) the room stays open between the HUD bars, while the HUD and room labels are locked. The check-up rest step is the exception: the step card counts down with no blockers, so the HUD, room and panels stay free to use, and it shows a **⏩ Speed Up** button while you have one. The step card also shows the step number, ten progress dots and a short action line. If a target is ever missing (for example, the bird walked off screen), the coach steps aside instead of blocking you.
 
 ### The screen and its buttons
 
@@ -107,6 +107,8 @@ Tap the Care Bench in a room, or tap **Care Bench intake** on a bird's card.
 - **Optional extras:** pick a vet wrap style (patterned wraps are cosmetic), and give a Glucose + Vitamins hydration sip to shave 15% off the timer.
 
 **Step 5 — Final check or unwrap day.** When the recovery timer ends, tap the bird and finish its gentle check-in or unwrap. The bird then goes home to the room floor, 100% healthy or with a gentle lasting quirk. The Care Bench bird acts it out: a small flinch before treatment, a relaxed settle after, and a proud pose at the outcome.
+
+**Speed Ups.** Every new keeper starts with 3 ⏩ Speed Ups. Open a resting bird's card and tap **⏩ Speed Up** to end its recovery rest, treated-water timer, unwrap day or DNA test at once. Each tap spends one Speed Up, and the button says how many you have left. The Store sells more for 40 RP each. In the First Play Guide, the Check-Up step card has a Speed Up button too, so the first check-up never needs a wait.
 
 ### All 22 rescue cases
 

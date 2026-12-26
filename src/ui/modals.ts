@@ -360,6 +360,12 @@ export class Modals {
     }).join('');
     const nowSeason = seasonFor(this.store.now());
     const god = st.settings.godMode;
+    const speedUps = st.speedUps ?? 0;
+    const speedUpPrice = BALANCE.SPEED_UP.price;
+    const speedUpSection = `<section class="shop-section"><h3>⏩ Speed Ups</h3>
+        <div class="bin-note">A Speed Up removes the rest of one wait at once: a recovery rest, a treated-water timer or a DNA test. Use it from the bird's card. Every new keeper starts with ${BALANCE.SPEED_UP.starter}; you have <strong>×${speedUps}</strong>.</div>
+        <div class="shop-row shop-row-slim"><span class="shop-emoji">⏩</span><div class="shop-info"><strong>Speed Up</strong><small>Ends one bird's wait now: recovery rest, treated-water timer or DNA test.</small></div><button type="button" class="btn btn-buy" data-buy-speedup ${god || rp >= speedUpPrice ? '' : 'disabled'}>${speedUpPrice} RP</button></div>
+      </section>`;
     const seasonalRows = SEASONAL_DECOR_IDS.map((id) => {
       const def = CATALOG[id];
       const price = BALANCE.SHOP.seasonalFurniture[id] ?? 0;
@@ -410,6 +416,7 @@ export class Modals {
       <section class="shop-section"><h3>🧺 Carrier</h3>${carrierHtml}</section>
       <section class="shop-section"><h3>🎀 Vet wrap styles</h3>${wrapRows}</section>
       <section class="shop-section"><h3>🧴 Med Cabinet bottles</h3><div class="bin-note">Each bottle holds 5 charges. A charge is only used on a correct match. Wrong picks cost nothing. Empty bottle and low on RP? The Care Bench gives one free Clinic Sample Dose per bottle each day (only when RP is below the bottle price).</div>${medRows}</section>
+      ${speedUpSection}
       <section class="shop-section"><h3>🎟️ Daily extras</h3><div class="bin-note">Turn surplus RP into one extra Enrichment Draw per day. Limit 1 per day.</div><div class="shop-row"><span class="shop-emoji">🎟️</span><div class="shop-info"><strong>Enrichment Ticket</strong><small>Adds one rescue toward your next Enrichment Draw (every 3).</small></div><button type="button" class="btn btn-buy" data-buy-ticket ${rp >= BALANCE.SHOP.enrichmentTicket ? '' : 'disabled'}>${BALANCE.SHOP.enrichmentTicket} RP</button></div></section>
       <section class="shop-section"><h3>🏠 Rooms</h3>
         <div class="shop-row">
@@ -474,6 +481,12 @@ export class Modals {
     this.bind('[data-buy-med]', (el) => {
       const res = this.store.buyMed(el.dataset.buyMed as any);
       if (!res.ok) showToast(res.error ?? 'Cannot buy that bottle.', 'warn', '⚠️');
+      else this.actions.onSfx?.('buy');
+      this.repaintScroll();
+    });
+    this.bind('[data-buy-speedup]', () => {
+      const res = this.store.buySpeedUp();
+      if (!res.ok) showToast(res.error ?? 'Cannot buy a Speed Up.', 'warn', '⏩');
       else this.actions.onSfx?.('buy');
       this.repaintScroll();
     });
@@ -849,15 +862,21 @@ export class Modals {
     const roomHome: RoomZoneId = (bird.qRoomId ?? bird.homeRoomId ?? (bird.roomId === 'city' ? st.activeRoomId : (bird.roomId as RoomZoneId)));
     const inActiveRoom = bird.roomId === st.activeRoomId || ((bird.qRoomId ?? bird.homeRoomId) === st.activeRoomId && String(bird.roomId).startsWith('quarantine'));
     const mate = bird.bondTargetId ? st.birds.find((b) => b.id === bird.bondTargetId) : null;
+    // v1.43: Speed Ups end the rest of a recovery / DNA test wait at once from this card.
+    const speedUps = st.speedUps ?? 0;
+    const speedUpRow = (attr: string): string =>
+      `<div class="card-action-row"><button type="button" class="btn btn-secondary" ${attr} ${speedUps > 0 ? '' : 'disabled'}>⏩ Speed Up ${speedUps > 0 ? `(×${speedUps})` : '(none left)'}</button></div>`;
 
     // Status block
     let statusHtml = '';
+    let recoveryWait = false; // a treatment timer is still running: offer a Speed Up button
     if (bird.pendingTriage) {
       statusHtml = `<div class="status-box warn"><strong>🏥 Waiting for triage</strong><span>Start at the Care Bench: tare & weigh, rotate & inspect, then gentle treatment.</span></div>`;
     } else if (bird.ailment !== 'none') {
       let detail = '';
       if (bird.treatmentStage > 0) {
         const rem = bird.healCompleteAtMs != null ? bird.healCompleteAtMs - now : 0;
+        recoveryWait = rem > 0;
         if (isWaterCourseAilment(bird.ailment)) {
           // v1.38 follow-up: every treated-water illness (canker, coccidiosis, respiratory, worms) shows its own dose count and timer.
           const stages = waterCourseStages(bird.ailment);
@@ -889,7 +908,7 @@ export class Modals {
         : '';
       statusHtml = `<div class="status-box ${a.contagious ? 'danger' : 'warn'}">
         <strong>${a.emoji} ${esc(a.name)}</strong>
-        <span>${detail}</span>${wrapLine}${eventReleaseLine}${wormsLine}
+        <span>${detail}</span>${recoveryWait ? speedUpRow(`data-speedup-bird="${esc(bird.id)}"`) : ''}${wrapLine}${eventReleaseLine}${wormsLine}
         ${bird.isContagious ? '<span class="status-line">🦠 Contagious — keep away from shared bowls. Never use bleach; diluted white vinegar only, away from birds.</span>' : ''}
       </div>`;
     } else if (bird.hasPermanentDisability) {
@@ -933,7 +952,7 @@ export class Modals {
         inner = `<div class="status-box good"><strong>${sexLabel(bird.sex)}</strong><span>${note}</span></div>`;
       } else if (testing) {
         const rem = Math.max(0, (bird.dnaTestAtMs ?? 0) - now);
-        inner = `<div class="status-box info"><strong>🧬 DNA test running</strong><span>Result ready in <strong>${formatDuration(rem)}</strong>. Reopen this card to see it.</span></div>`;
+        inner = `<div class="status-box info"><strong>🧬 DNA test running</strong><span>Result ready in <strong>${formatDuration(rem)}</strong>. Reopen this card to see it.</span>${speedUpRow(`data-speedup-dna="${esc(bird.id)}"`)}</div>`;
       } else {
         const short = st.rescuePoints < cost;
         inner = `<div class="status-box info"><strong>❔ Sex unknown</strong><span>Pigeons look the same from outside. A DNA test or an egg will tell.</span></div>
@@ -1176,6 +1195,19 @@ export class Modals {
         this.actions.onSfx?.('sparkle');
         showToast(res.message ?? 'DNA test started.', 'info', '🧬');
       }
+      this.repaint(this.panel?.scrollTop ?? 0);
+    });
+    // v1.43: Speed Up buttons on the card (recovery rest / treated-water timer, and DNA test).
+    this.bind('[data-speedup-bird]', () => {
+      const res = this.store.useSpeedUp({ kind: 'birdRecovery', birdId: bird.id });
+      if (!res.ok) showToast(res.error ?? 'Cannot speed that up right now.', 'warn', '⏩');
+      else this.actions.onSfx?.('sparkle');
+      this.repaint(this.panel?.scrollTop ?? 0);
+    });
+    this.bind('[data-speedup-dna]', () => {
+      const res = this.store.useSpeedUp({ kind: 'birdDna', birdId: bird.id });
+      if (!res.ok) showToast(res.error ?? 'Cannot speed that up right now.', 'warn', '⏩');
+      else this.actions.onSfx?.('sparkle');
       this.repaint(this.panel?.scrollTop ?? 0);
     });
     this.bind('[data-move-bird]', (el) => {

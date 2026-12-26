@@ -62,6 +62,8 @@ export function normalizeState(raw: Record<string, any>, nowMs: number = Date.no
   out.goldenTokens = Math.max(0, Number(out.goldenTokens) || 0);
   out.epicSpins = Math.max(0, Math.floor(Number(out.epicSpins) || 0));
   out.legendarySpins = Math.max(0, Math.floor(Number(out.legendarySpins) || 0));
+  // v1.43: Speed Ups. Older saves without the field start with the new-keeper gift.
+  out.speedUps = typeof out.speedUps === 'number' && Number.isFinite(out.speedUps) ? Math.max(0, Math.floor(out.speedUps)) : BALANCE.SPEED_UP.starter;
   out.taskRewardDay = typeof out.taskRewardDay === 'string' ? out.taskRewardDay : null;
   out.taskXpToday = Math.max(0, Math.floor(Number(out.taskXpToday) || 0));
   out.taskRpToday = Math.max(0, Math.floor(Number(out.taskRpToday) || 0));

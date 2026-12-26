@@ -63,7 +63,7 @@ export const FIRST_PLAY_GUIDE: FirstPlayGuideStep[] = [
     id: 'check_up',
     icon: '⏳',
     title: 'Check-Up',
-    body: 'Your bird rests on its own timer. Explore the room while you wait, then tap the Check-up label on your bird and finish the final toe check.',
+    body: 'Tap ⏩ Speed Up to finish the wait now, or explore while your bird rests. Then tap the Check-up label and finish the final toe check.',
   },
   {
     id: 'release_draw',

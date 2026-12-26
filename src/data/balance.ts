@@ -102,6 +102,12 @@ export const BALANCE = {
     towelRestCalmGain: 28,
   },
 
+  // v1.43: Speed Ups end the rest of one timed wait at once (recovery rest, treated-water timer or DNA test).
+  SPEED_UP: {
+    starter: 3, // free Speed Ups every new keeper starts with
+    price: 40, // RP per Speed Up in the Store
+  },
+
   // Ailment durations / outcomes
   HEAL: {
     // v1.39: the First Play Guide's first patient rests 45 s, so the guided first loop stays short.
@@ -521,6 +527,7 @@ export const BALANCE = {
     tokens: 9_999,
     spins: 99,
     cutVouchers: 99,
+    speedUps: 99,
     foods: 99,
     roomCap: 99,
     carrierCap: 99,

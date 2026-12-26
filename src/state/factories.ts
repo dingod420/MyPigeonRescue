@@ -188,6 +188,7 @@ export function createInitialState(nowMs: number): SaveState {
     legendaryPityCounter: 0,
     firstTripDone: false,
     freeWindowCutVouchers: 1,
+    speedUps: BALANCE.SPEED_UP.starter,
     onboardingStep: 0,
     carrierTier: 1,
     room2Unlocked: false,

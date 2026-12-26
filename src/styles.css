@@ -3091,6 +3091,31 @@ body.reduced-motion .sound-bird.startled { animation: none !important; }
   background: linear-gradient(90deg, var(--mint), var(--teal));
   transition: width 0.4s linear;
 }
+/* v1.43: the rest card's Speed Up button. The bubble ignores pointer events, so the button re-enables them. */
+.tut-speedup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 9px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--ink);
+  background: linear-gradient(180deg, #ffe08a, #ffc94d);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  box-shadow: 0 3px 0 rgba(62, 47, 42, 0.28);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.tut-speedup[hidden] { display: none; }
+.tut-speedup:disabled { opacity: 0.6; cursor: default; }
+.tut-speedup:not(:disabled):active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(62, 47, 42, 0.28); }
+.tut-speedup-count { font-weight: 800; opacity: 0.75; }
 .tut-bubble.nudge { animation: tutNudge 0.4s ease; }
 /* Canvas-hole steps: the HUD and room labels cannot be tapped. */
 body.tut-lock-ui #hud,

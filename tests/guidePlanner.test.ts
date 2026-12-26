@@ -188,25 +188,33 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     expect(planGuide(facts({ step: 9, benchPhase: 'checkin' }))).toBeNull();
   });
 
-  it('step 7 rests without blocking, then points at the Check-up label when the timer ends', () => {
+  it('step 7 rests without blocking; a Speed Up ends the wait, else explore until the Check-up label', () => {
     const rest = planGuide(facts({
       step: 7,
       guideBird: { id: 'b1', name: 'Crumb', visible: true },
-      recovery: { remainingMs: 30_000, totalMs: 45_000 },
+      recovery: { remainingMs: 30_000, totalMs: 45_000, speedUps: 3 },
     }));
-    expect(rest?.target).toEqual({ kind: 'restRecovery', birdName: 'Crumb', remainingMs: 30_000, totalMs: 45_000 });
-    expect(rest?.action).toContain('Explore');
-    expect(rest?.action).toContain('Check-up');
+    expect(rest?.target).toEqual({ kind: 'restRecovery', birdId: 'b1', birdName: 'Crumb', remainingMs: 30_000, totalMs: 45_000, speedUps: 3 });
+    expect(rest?.action).toBe('Tap ⏩ Speed Up to finish the wait now.');
+    // No Speed Ups left: the passive countdown stays and the player explores while the timer runs.
+    const noUp = planGuide(facts({
+      step: 7,
+      guideBird: { id: 'b1', name: 'Crumb', visible: true },
+      recovery: { remainingMs: 30_000, totalMs: 45_000, speedUps: 0 },
+    }));
+    expect(noUp?.target).toMatchObject({ kind: 'restRecovery', birdId: 'b1', speedUps: 0 });
+    expect(noUp?.action).toContain('Explore');
+    expect(noUp?.action).toContain('Check-up');
     // Timer finished: the Check-up label is the target.
     const check = planGuide(facts({
       step: 7,
       guideBird: { id: 'b1', name: 'Crumb', visible: true },
-      recovery: { remainingMs: 0, totalMs: 45_000 },
+      recovery: { remainingMs: 0, totalMs: 45_000, speedUps: 3 },
       checkinLabelId: 'check_b1',
     }));
     expect(check?.target).toEqual({ kind: 'checkinLabel', labelId: 'check_b1' });
     // Timer finished but the label is not on screen yet: fail open for a moment.
-    expect(planGuide(facts({ step: 7, recovery: { remainingMs: 0, totalMs: 45_000 } }))).toBeNull();
+    expect(planGuide(facts({ step: 7, recovery: { remainingMs: 0, totalMs: 45_000, speedUps: 3 } }))).toBeNull();
   });
 
   it('step 8 opens the guide bird close-up, its Card, and the two release screens', () => {
@@ -262,7 +270,8 @@ describe('guidePlanner: strict First Play Guide targets', () => {
       planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteBuyLabel: 'Buy · 35 RP' })),
       planGuide(facts({ step: 6, benchPhase: 'support', benchNeedsMite: true, benchMiteCard: true })),
       planGuide(facts({ step: 6, benchPhase: 'support' })),
-      planGuide(facts({ step: 7, recovery: { remainingMs: 5000, totalMs: 45000 }, guideBird: { id: 'b1', name: 'Crumb', visible: true } })),
+      planGuide(facts({ step: 7, recovery: { remainingMs: 5000, totalMs: 45000, speedUps: 3 }, guideBird: { id: 'b1', name: 'Crumb', visible: true } })),
+      planGuide(facts({ step: 7, recovery: { remainingMs: 5000, totalMs: 45000, speedUps: 0 }, guideBird: { id: 'b1', name: 'Crumb', visible: true } })),
       planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true })),
     ];
     for (const p of plans) {

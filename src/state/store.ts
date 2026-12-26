@@ -247,6 +247,9 @@ export interface StartRecoveryResult extends ActionResult {
   quarantineSlot?: string;
 }
 
+/** v1.43: what one Speed Up can end at once. */
+export type SpeedUpTarget = { kind: 'birdRecovery' | 'birdDna'; birdId: string };
+
 export class Store {
   state: SaveState;
   storage?: SaveStorage;
@@ -692,6 +695,7 @@ export class Store {
     st.epicSpins = Math.max(st.epicSpins ?? 0, G.spins);
     st.legendarySpins = Math.max(st.legendarySpins ?? 0, G.spins);
     st.freeWindowCutVouchers = Math.max(st.freeWindowCutVouchers ?? 0, G.cutVouchers);
+    st.speedUps = Math.max(st.speedUps ?? 0, G.speedUps);
     st.carrierTier = 3;
     st.room2Unlocked = true;
     if (!st.rooms.room_2) st.rooms.room_2 = createInitialState(0).rooms.room_2;
@@ -3921,6 +3925,63 @@ export class Store {
     this.toast(draw ? 'Enrichment Ticket used — your Enrichment Draw is ready!' : 'Enrichment Ticket used! One step closer to your next Enrichment Draw.', 'good', '🎟️');
     this.emitChange(draw ? 'drawQueued' : 'shop');
     return { ok: true, drawQueued: Boolean(draw) };
+  }
+
+  // ---- v1.43 Speed Ups: end one timed wait at once --------------------------------------
+  /** Buy one Speed Up for RP. */
+  buySpeedUp(): ActionResult {
+    const cost = BALANCE.SPEED_UP.price;
+    if (!this.spend(cost)) return { ok: false, error: `Not enough RP. A Speed Up costs ${cost} RP.` };
+    this.state.speedUps = (this.state.speedUps ?? 0) + 1;
+    this.toast(`⏩ Speed Up added: ×${this.state.speedUps} ready.`, 'good', '⏩');
+    this.emitChange('shop');
+    return { ok: true, message: `+1 Speed Up (×${this.state.speedUps})` };
+  }
+
+  /**
+   * Spend one Speed Up to remove the rest of a timed wait:
+   * - birdRecovery: a recovery rest, a treated-water dose timer or unwrap day.
+   * - birdDna: a running DNA test.
+   * No Speed Up is spent when nothing is running or the wait is already over.
+   */
+  useSpeedUp(target: SpeedUpTarget): ActionResult {
+    const nowMs = this.now();
+    const bird = this.state.birds.find((b) => b.id === target.birdId);
+    if (!bird) return { ok: false, error: 'Bird not found.' };
+    if ((this.state.speedUps ?? 0) <= 0) return { ok: false, error: 'No Speed Ups left. Buy one in the Store.' };
+    if (target.kind === 'birdRecovery') {
+      if (bird.treatmentStage <= 0 || bird.healCompleteAtMs == null || bird.healCompleteAtMs <= nowMs) {
+        return { ok: false, error: 'There is no wait to speed up on this bird right now.' };
+      }
+      this.state.speedUps -= 1;
+      bird.healCompleteAtMs = nowMs;
+      if (bird.wrapStyleId && !bird.readyToUnwrap) bird.readyToUnwrap = true;
+      const line = isWaterCourseAilment(bird.ailment)
+        ? `next treated-water check-in for ${bird.name} is ready now`
+        : bird.wrapStyleId
+          ? `unwrap day for ${bird.name} is ready now`
+          : `${bird.name} is ready for the check-up now`;
+      const msg = `⏩ Speed Up: ${line}.`;
+      this.fx('hearts', { birdId: bird.id });
+      this.toast(msg, 'good', '⏩');
+      this.emitChange('speedUp');
+      return { ok: true, message: msg };
+    }
+    if (target.kind === 'birdDna') {
+      if (bird.sexKnown || bird.dnaTestAtMs == null || bird.dnaTestAtMs <= nowMs) {
+        return { ok: false, error: 'There is no DNA test to speed up right now.' };
+      }
+      this.state.speedUps -= 1;
+      if (bird.sex !== 'male' && bird.sex !== 'female') bird.sex = deterministicSex(String(bird.id));
+      bird.sexKnown = true;
+      bird.dnaTestAtMs = null;
+      const msg = `⏩ Speed Up: DNA test done — ${bird.name} is ${bird.sex === 'male' ? 'male' : 'female'}!`;
+      this.fx('dnaResult', { birdId: bird.id });
+      this.toast(msg, 'good', '🧬');
+      this.emitChange('speedUp');
+      return { ok: true, message: msg };
+    }
+    return { ok: false, error: 'Nothing to speed up.' };
   }
 
   // ---- Debug helpers for tests / local QA (not exposed in production UI) -------------

@@ -43,7 +43,7 @@ export type GuideTarget =
   | { kind: 'benchMedBuy'; medId: string; label: string }
   | { kind: 'benchMed'; medId: string }
   | { kind: 'benchSheet' }
-  | { kind: 'restRecovery'; birdName: string; remainingMs: number; totalMs: number }
+  | { kind: 'restRecovery'; birdId: string | null; birdName: string; remainingMs: number; totalMs: number; speedUps: number }
   | { kind: 'checkinLabel'; labelId: string }
   | { kind: 'guideBirdCanvas'; birdId: string }
   | { kind: 'inspectCardButton' }
@@ -95,7 +95,8 @@ export interface GuideFacts {
   benchLabelPresent: boolean;
   checkinLabelId: string | null;
   guideBird: { id: string; name: string; visible: boolean } | null;
-  recovery: { remainingMs: number; totalMs: number } | null;
+  /** Step 7 wait: time left, total time, and Speed Ups owned (one ends the wait at once). */
+  recovery: { remainingMs: number; totalMs: number; speedUps: number } | null;
 }
 
 export interface GuidePlan {
@@ -272,11 +273,23 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
     case 7: {
       if (f.view !== 'room') return null;
       if (f.recovery && f.recovery.remainingMs > 0) {
-        // The recovery timer never locks the screen: the coach shows a passive countdown card and
-        // the player can keep caring for the flock until the Check-up label appears.
+        // The recovery timer never locks the screen: the coach shows a countdown card while the
+        // player can keep caring for the flock. With a Speed Up in hand the card offers a one-tap
+        // button that ends the wait (the guide shows it for the first check-up); with none left,
+        // the player explores until the Check-up label appears.
+        const speedUps = f.recovery.speedUps;
         return plan(
-          { kind: 'restRecovery', birdName: f.guideBird?.name ?? 'Your bird', remainingMs: f.recovery.remainingMs, totalMs: f.recovery.totalMs },
-          'Explore while your bird rests. Check-up opens when the timer ends.',
+          {
+            kind: 'restRecovery',
+            birdId: f.guideBird?.id ?? null,
+            birdName: f.guideBird?.name ?? 'Your bird',
+            remainingMs: f.recovery.remainingMs,
+            totalMs: f.recovery.totalMs,
+            speedUps,
+          },
+          speedUps > 0
+            ? 'Tap ⏩ Speed Up to finish the wait now.'
+            : 'Explore while your bird rests. Check-up opens when the timer ends.',
         );
       }
       if (f.checkinLabelId) return plan({ kind: 'checkinLabel', labelId: f.checkinLabelId }, 'Tap the glowing Check-up label on your bird.');

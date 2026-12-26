@@ -160,6 +160,13 @@ describe('First Play Guide: soft 10-step walkthrough of the first rescue loop', 
     expect(guided.state.onboardingStep).toBe(7);
     const guidedBird = guided.state.birds.find((b) => b.id === guidedId)!;
     expect((guidedBird.healCompleteAtMs ?? 0) - t).toBe(BALANCE.HEAL.guideFirstHealMs);
+    // Step 7: one Speed Up ends the guided wait at once, so the check-up opens now.
+    expect(guided.state.speedUps).toBe(BALANCE.SPEED_UP.starter);
+    expect(guided.useSpeedUp({ kind: 'birdRecovery', birdId: guidedId }).ok).toBe(true);
+    expect(guided.state.speedUps).toBe(BALANCE.SPEED_UP.starter - 1);
+    expect((guidedBird.healCompleteAtMs ?? 0) - t).toBe(0);
+    expect(guided.finalizeBirdCheckIn(guidedId).ok).toBe(true);
+    expect(guided.state.onboardingStep).toBe(8);
     // The glucose sip shave applies first, then the 45 s cap: sip or no sip, the guided rest is 45 s.
     const sipped = freshEmpty(() => t, 2);
     const sippedId = walkToStep6(sipped);
