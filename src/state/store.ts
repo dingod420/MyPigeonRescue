@@ -3927,7 +3927,7 @@ export class Store {
     return { ok: true, drawQueued: Boolean(draw) };
   }
 
-  // ---- v1.43 Speed Ups: end one timed wait at once --------------------------------------
+  // ---- v1.43 Speed Ups: take 1 minute off one timed wait --------------------------------
   /** Buy one Speed Up for RP. */
   buySpeedUp(): ActionResult {
     const cost = BALANCE.SPEED_UP.price;
@@ -3939,21 +3939,31 @@ export class Store {
   }
 
   /**
-   * Spend one Speed Up to remove the rest of a timed wait:
+   * Spend one Speed Up to take 1 minute off one timed wait (v1.44):
    * - birdRecovery: a recovery rest, a treated-water dose timer or unwrap day.
    * - birdDna: a running DNA test.
-   * No Speed Up is spent when nothing is running or the wait is already over.
+   * When less than 1 minute is left, the wait ends at once. No Speed Up is spent when
+   * nothing is running or the wait is already over.
    */
   useSpeedUp(target: SpeedUpTarget): ActionResult {
     const nowMs = this.now();
     const bird = this.state.birds.find((b) => b.id === target.birdId);
     if (!bird) return { ok: false, error: 'Bird not found.' };
     if ((this.state.speedUps ?? 0) <= 0) return { ok: false, error: 'No Speed Ups left. Buy one in the Store.' };
+    const step = BALANCE.SPEED_UP.msPerUse;
     if (target.kind === 'birdRecovery') {
       if (bird.treatmentStage <= 0 || bird.healCompleteAtMs == null || bird.healCompleteAtMs <= nowMs) {
         return { ok: false, error: 'There is no wait to speed up on this bird right now.' };
       }
       this.state.speedUps -= 1;
+      const left = bird.healCompleteAtMs - nowMs;
+      if (left > step) {
+        bird.healCompleteAtMs = nowMs + (left - step);
+        const msg = `⏩ Speed Up: 1 min off ${bird.name}'s wait — ${formatDuration(left - step)} left.`;
+        this.toast(msg, 'good', '⏩');
+        this.emitChange('speedUp');
+        return { ok: true, message: msg };
+      }
       bird.healCompleteAtMs = nowMs;
       if (bird.wrapStyleId && !bird.readyToUnwrap) bird.readyToUnwrap = true;
       const line = isWaterCourseAilment(bird.ailment)
@@ -3972,6 +3982,14 @@ export class Store {
         return { ok: false, error: 'There is no DNA test to speed up right now.' };
       }
       this.state.speedUps -= 1;
+      const left = bird.dnaTestAtMs - nowMs;
+      if (left > step) {
+        bird.dnaTestAtMs = nowMs + (left - step);
+        const msg = `⏩ Speed Up: 1 min off ${bird.name}'s DNA test — ${formatDuration(left - step)} left.`;
+        this.toast(msg, 'good', '🧬');
+        this.emitChange('speedUp');
+        return { ok: true, message: msg };
+      }
       if (bird.sex !== 'male' && bird.sex !== 'female') bird.sex = deterministicSex(String(bird.id));
       bird.sexKnown = true;
       bird.dnaTestAtMs = null;

@@ -102,10 +102,12 @@ export const BALANCE = {
     towelRestCalmGain: 28,
   },
 
-  // v1.43: Speed Ups end the rest of one timed wait at once (recovery rest, treated-water timer or DNA test).
+  // v1.43: Speed Ups take time off one timed wait (recovery rest, treated-water timer or DNA test).
+  // v1.44: one Speed Up takes 1 minute off; if less than 1 minute is left, it ends the wait.
   SPEED_UP: {
-    starter: 3, // free Speed Ups every new keeper starts with
+    starter: 5, // free Speed Ups every new keeper starts with
     price: 40, // RP per Speed Up in the Store
+    msPerUse: 60_000, // wait time removed by one Speed Up
   },
 
   // Ailment durations / outcomes

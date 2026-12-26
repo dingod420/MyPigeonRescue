@@ -363,8 +363,8 @@ export class Modals {
     const speedUps = st.speedUps ?? 0;
     const speedUpPrice = BALANCE.SPEED_UP.price;
     const speedUpSection = `<section class="shop-section"><h3>⏩ Speed Ups</h3>
-        <div class="bin-note">A Speed Up removes the rest of one wait at once: a recovery rest, a treated-water timer or a DNA test. Use it from the bird's card. Every new keeper starts with ${BALANCE.SPEED_UP.starter}; you have <strong>×${speedUps}</strong>.</div>
-        <div class="shop-row shop-row-slim"><span class="shop-emoji">⏩</span><div class="shop-info"><strong>Speed Up</strong><small>Ends one bird's wait now: recovery rest, treated-water timer or DNA test.</small></div><button type="button" class="btn btn-buy" data-buy-speedup ${god || rp >= speedUpPrice ? '' : 'disabled'}>${speedUpPrice} RP</button></div>
+        <div class="bin-note">A Speed Up takes 1 minute off one wait: a recovery rest, a treated-water timer or a DNA test. If less than 1 minute is left, it ends the wait. Use it from the bird's card or the Check-Up step card. Every new keeper starts with ${BALANCE.SPEED_UP.starter}; you have <strong>×${speedUps}</strong>.</div>
+        <div class="shop-row shop-row-slim"><span class="shop-emoji">⏩</span><div class="shop-info"><strong>Speed Up</strong><small>Takes 1 min off one bird's wait: recovery rest, treated-water timer or DNA test.</small></div><button type="button" class="btn btn-buy" data-buy-speedup ${god || rp >= speedUpPrice ? '' : 'disabled'}>${speedUpPrice} RP</button></div>
       </section>`;
     const seasonalRows = SEASONAL_DECOR_IDS.map((id) => {
       const def = CATALOG[id];
@@ -862,10 +862,10 @@ export class Modals {
     const roomHome: RoomZoneId = (bird.qRoomId ?? bird.homeRoomId ?? (bird.roomId === 'city' ? st.activeRoomId : (bird.roomId as RoomZoneId)));
     const inActiveRoom = bird.roomId === st.activeRoomId || ((bird.qRoomId ?? bird.homeRoomId) === st.activeRoomId && String(bird.roomId).startsWith('quarantine'));
     const mate = bird.bondTargetId ? st.birds.find((b) => b.id === bird.bondTargetId) : null;
-    // v1.43: Speed Ups end the rest of a recovery / DNA test wait at once from this card.
+    // v1.43: Speed Ups take 1 min off a recovery / DNA test wait from this card (v1.44; ends the wait if under 1 min is left).
     const speedUps = st.speedUps ?? 0;
     const speedUpRow = (attr: string): string =>
-      `<div class="card-action-row"><button type="button" class="btn btn-secondary" ${attr} ${speedUps > 0 ? '' : 'disabled'}>⏩ Speed Up ${speedUps > 0 ? `(×${speedUps})` : '(none left)'}</button></div>`;
+      `<div class="card-action-row"><button type="button" class="btn btn-secondary" ${attr} ${speedUps > 0 ? '' : 'disabled'}>⏩ Speed Up ${speedUps > 0 ? `· −1 min (×${speedUps})` : '(none left)'}</button></div>`;
 
     // Status block
     let statusHtml = '';

@@ -10,7 +10,8 @@
  *   locked with the body class `tut-lock-ui` (CSS).
  * - rest: a countdown card with NO blockers and NO dim, shown while the first patient's
  *   recovery timer runs, so the player can keep playing until the check-up is ready. When the
- *   player has a Speed Up, the card shows a one-tap button that ends the wait at once.
+ *   player has a Speed Up, the card shows a one-tap button that takes 1 minute off (the guided
+ *   wait is 45 s, so one Speed Up ends it at once).
  *
  * When the resolver returns null the coach hides and nothing is blocked (fail-open).
  */

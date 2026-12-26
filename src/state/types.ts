@@ -452,7 +452,7 @@ export interface SaveState {
   legendaryPityCounter: number; // Hits 10 -> guaranteed unowned
   firstTripDone: boolean;
   freeWindowCutVouchers: number; // Starts at 1
-  speedUps: number; // v1.43: ⏩ Speed Ups owned; one ends a recovery timer or DNA test wait at once
+  speedUps: number; // v1.43: ⏩ Speed Ups owned; one takes 1 min off a recovery or DNA test wait (ends it if under 1 min is left)
   onboardingStep: number; // First Play Guide step 0..9 (see src/data/firstPlayGuide.ts); 10=Done
   carrierTier: 1 | 2 | 3;
   room2Unlocked: boolean;

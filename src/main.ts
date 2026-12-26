@@ -396,7 +396,7 @@ function boot(ctx: BootContext): void {
   store.onSaved(() => cloud?.notifySaved());
 
   // v1.39: the tutorial coach sits above every game panel and blocks taps outside the current step.
-  // v1.43: the rest card's Speed Up button spends one Speed Up to end the guided check-up wait at once.
+  // v1.43: the rest card's Speed Up button spends one Speed Up; the guided 45 s wait ends at once (v1.44: 1 Speed Up = 1 min off).
   if (appEl) {
     tutorialCoach = new TutorialCoach(appEl, resolveTutorialFrame, (birdId) => {
       const res = store.useSpeedUp({ kind: 'birdRecovery', birdId });

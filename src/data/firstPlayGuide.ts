@@ -63,7 +63,7 @@ export const FIRST_PLAY_GUIDE: FirstPlayGuideStep[] = [
     id: 'check_up',
     icon: '⏳',
     title: 'Check-Up',
-    body: 'Tap ⏩ Speed Up to finish the wait now, or explore while your bird rests. Then tap the Check-up label and finish the final toe check.',
+    body: 'Tap ⏩ Speed Up to finish the wait now (1 Speed Up takes 1 min off), or explore while your bird rests. Then tap the Check-up label and finish the final toe check.',
   },
   {
     id: 'release_draw',

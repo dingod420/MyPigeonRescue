@@ -275,8 +275,8 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
       if (f.recovery && f.recovery.remainingMs > 0) {
         // The recovery timer never locks the screen: the coach shows a countdown card while the
         // player can keep caring for the flock. With a Speed Up in hand the card offers a one-tap
-        // button that ends the wait (the guide shows it for the first check-up); with none left,
-        // the player explores until the Check-up label appears.
+        // button that ends the wait (the guided first wait is 45 s, so 1 Speed Up ends it); with
+        // none left, the player explores until the Check-up label appears.
         const speedUps = f.recovery.speedUps;
         return plan(
           {
