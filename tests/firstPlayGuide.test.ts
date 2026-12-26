@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
-import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep } from '../src/data/firstPlayGuide';
+import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep, recoveryDurationMs } from '../src/data/firstPlayGuide';
 import { loadSave, normalizeState } from '../src/state/save';
 import { Store } from '../src/state/store';
 import { emptySave, MemoryStorage, seededRng } from './helpers';
@@ -160,6 +160,12 @@ describe('First Play Guide: soft 10-step walkthrough of the first rescue loop', 
     expect(guided.state.onboardingStep).toBe(7);
     const guidedBird = guided.state.birds.find((b) => b.id === guidedId)!;
     expect((guidedBird.healCompleteAtMs ?? 0) - t).toBe(BALANCE.HEAL.guideFirstHealMs);
+    // The glucose sip shave applies first, then the 45 s cap: sip or no sip, the guided rest is 45 s.
+    const sipped = freshEmpty(() => t, 2);
+    const sippedId = walkToStep6(sipped);
+    expect(sipped.startRecoveryAfterBench(sippedId, { quarantine: false, sipShave: true }).ok).toBe(true);
+    const sippedBird = sipped.state.birds.find((b) => b.id === sippedId)!;
+    expect((sippedBird.healCompleteAtMs ?? 0) - t).toBe(BALANCE.HEAL.guideFirstHealMs);
     // After the guide is complete the same case uses the full 10 minute timer.
     const free = freshEmpty(() => t, 2);
     const freeId = walkToStep6(free);
@@ -167,6 +173,18 @@ describe('First Play Guide: soft 10-step walkthrough of the first rescue loop', 
     expect(free.startRecoveryAfterBench(freeId, { quarantine: false, sipShave: false }).ok).toBe(true);
     const freeBird = free.state.birds.find((b) => b.id === freeId)!;
     expect((freeBird.healCompleteAtMs ?? 0) - t).toBe(BALANCE.HEAL.stringfootMs);
+  });
+
+  it('recoveryDurationMs is one formula for store, preview and wait bar', () => {
+    const base = 10 * 60 * 1000;
+    expect(recoveryDurationMs(base)).toBe(base);
+    expect(recoveryDurationMs(base, { sipShave: true })).toBe(Math.round(base * (1 - BALANCE.BENCH.glucoseShavePct)));
+    expect(recoveryDurationMs(base, { guideRecovery: true })).toBe(45_000);
+    // Sip first, then the cap: 510000 shaved is still above 45 s, so the guide rest stays 45 s.
+    expect(recoveryDurationMs(base, { sipShave: true, guideRecovery: true })).toBe(45_000);
+    // A course shorter than the cap is not lengthened.
+    expect(recoveryDurationMs(30_000, { guideRecovery: true })).toBe(30_000);
+    expect(recoveryDurationMs(30_000, { sipShave: true, guideRecovery: true })).toBe(25_500);
   });
 
   it('guide progress survives a save/load round trip and odd step values clamp to done', () => {

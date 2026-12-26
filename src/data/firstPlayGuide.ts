@@ -7,6 +7,8 @@
  * (src/ui/tutorialCoach.ts) spotlights the one control for that step and blocks every other tap.
  * Each step keeps one short body line; the coach adds a short dynamic action line.
  */
+import { BALANCE } from './balance';
+
 export interface FirstPlayGuideStep {
   id: string;
   icon: string;
@@ -85,4 +87,14 @@ export function clampGuideStep(step: unknown): number {
   const n = Math.floor(Number(step));
   if (!Number.isFinite(n)) return FIRST_PLAY_GUIDE_DONE;
   return Math.max(0, Math.min(FIRST_PLAY_GUIDE_DONE, n));
+}
+
+/**
+ * One recovery-time formula for the Store, the Care Bench preview and the guide wait bar:
+ * the optional glucose sip shave applies first, then the First Play Guide cap (45 s) for the
+ * guided first patient, so preview, real timer and progress bar always agree.
+ */
+export function recoveryDurationMs(baseMs: number, opts: { sipShave?: boolean; guideRecovery?: boolean } = {}): number {
+  const shaved = Math.round(baseMs * (opts.sipShave ? 1 - BALANCE.BENCH.glucoseShavePct : 1));
+  return opts.guideRecovery ? Math.min(shaved, BALANCE.HEAL.guideFirstHealMs) : shaved;
 }

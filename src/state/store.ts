@@ -1,5 +1,5 @@
 import { BALANCE, healDurationMs } from '../data/balance';
-import { FIRST_PLAY_GUIDE_DONE, clampGuideStep } from '../data/firstPlayGuide';
+import { FIRST_PLAY_GUIDE_DONE, clampGuideStep, recoveryDurationMs } from '../data/firstPlayGuide';
 import { AILMENTS, ailmentRp, rollOutcomeFor } from '../data/ailments';
 import { isWeatherPreset } from '../engine/weatherSystem';
 import {
@@ -2010,10 +2010,10 @@ export class Store {
     bird.vitaminBoostApplied = Boolean(opts.sipShave); // the optional Glucose + Vitamins sip is the one-time -15% boost
     bird.pendingTriage = false;
     const base = healDurationMs(ailment, 1);
-    const shaved = Math.round(base * (bird.sipShave ? 1 - BALANCE.BENCH.glucoseShavePct : 1));
     // v1.39: the First Play Guide's first patient rests 45 s, so the guided first loop stays short.
+    // v1.40: one shared formula (sip shave first, then the guide cap) for store, preview and wait bar.
     const guideRecovery = clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) === 6;
-    const duration = guideRecovery ? Math.min(shaved, BALANCE.HEAL.guideFirstHealMs) : shaved;
+    const duration = recoveryDurationMs(base, { sipShave: bird.sipShave, guideRecovery });
     bird.treatmentStage = 1;
     bird.treatStagesDone = isWaterCourseAilment(ailment) ? 1 : 0;
     bird.lastTreatedAtMs = nowMs;

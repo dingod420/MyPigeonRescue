@@ -247,10 +247,17 @@ export class TutorialCoach {
     let by: number;
     let placeMode: string;
     if (frame.mode === 'canvas') {
-      // Sit at the bottom of the open playfield band, so the wall and floor targets above stay visible.
       bx = (vw - bw) / 2;
-      by = Math.max(8, Math.min(vh - bh - 8, y2 - bh - 10));
-      placeMode = 'band';
+      if (y2 - y >= bh * 2 + 20) {
+        // Tall band: sit at its bottom, so the wall and floor targets above stay visible.
+        by = Math.max(8, Math.min(vh - bh - 8, y2 - bh - 10));
+        placeMode = 'band';
+      } else {
+        // Short band (landscape or a small window): the card would hide most of the playfield, so
+        // sit just below the band over the blocked HUD bar (clamped to the screen bottom).
+        by = Math.max(8, Math.min(y2 + 8, vh - bh - 8));
+        placeMode = 'bottom';
+      }
     } else {
       const below = y2 + 12;
       let above = y - 12 - bh;

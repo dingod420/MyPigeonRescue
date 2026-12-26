@@ -6,7 +6,7 @@ import '@fontsource/nunito/700.css';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { BALANCE, healDurationMs } from './data/balance';
-import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep } from './data/firstPlayGuide';
+import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep, recoveryDurationMs } from './data/firstPlayGuide';
 import { STARTER_KIT_ORDER, planGuide, type GuideFacts, type GuideModal } from './systems/guidePlanner';
 import { TutorialCoach, type CoachRect, type TutorialFrame } from './ui/tutorialCoach';
 import { computeTimeLighting } from './engine/lightingSystem';
@@ -2595,12 +2595,31 @@ function boot(ctx: BootContext): void {
     return null;
   }
 
+  /** Open play area between the top HUD stack and the bottom HUD bar. */
+  function playBand(): { top: number; bottom: number } {
+    let top = 0;
+    const topBar = hudEl?.querySelector('.hud-top');
+    if (topBar) top = Math.max(top, topBar.getBoundingClientRect().bottom);
+    // Chips in the sub-stack (room level, Coo of the Day, events) sit under the top bar.
+    hudEl?.querySelectorAll<HTMLElement>('.hud-substack > *').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) top = Math.max(top, r.bottom);
+    });
+    const bar = hudEl?.querySelector('.hud-dock, .hud-decor-bottom, .hud-city-bottom');
+    const bottom = bar ? Math.min(bar.getBoundingClientRect().top, window.innerHeight) : window.innerHeight;
+    return { top: top + 8, bottom: bottom - 8 };
+  }
+
   /** Viewport point for a room bird (a little above its feet), or null outside the room view. */
   function guideBirdPoint(bird: Pigeon): { x: number; y: number; visible: boolean } | null {
     if (view !== 'room') return null;
     const pos = roomScene.getBirdWorldPos(bird.id);
     if (!pos) return null;
-    return sceneManager.project({ x: pos.x, y: pos.y + 0.15, z: pos.z });
+    const p = sceneManager.project({ x: pos.x, y: pos.y + 0.15, z: pos.z });
+    // Only count the bird when its tap point is inside the open play area: a ring under a HUD bar
+    // would put the tap on a HUD button, not on the bird.
+    const band = playBand();
+    return { x: p.x, y: p.y, visible: p.visible && p.y > band.top && p.y < band.bottom };
   }
 
   function collectGuideFacts(): GuideFacts {
@@ -2616,6 +2635,13 @@ function boot(ctx: BootContext): void {
     const visibleLabel = (sel: string): HTMLElement | null => {
       const el = labelEl?.querySelector<HTMLElement>(sel) ?? null;
       if (!el || el.style.opacity !== '1' || el.style.pointerEvents !== 'auto') return null;
+      // Only count labels whose centre is inside the open play area: a label under a HUD bar
+      // would hand the tap to the bar, not to the label.
+      const r = el.getBoundingClientRect();
+      const band = playBand();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      if (cx < 8 || cx > window.innerWidth - 8 || cy < band.top || cy > band.bottom) return null;
       return el;
     };
 
@@ -2652,7 +2678,7 @@ function boot(ctx: BootContext): void {
     let guideBird: GuideFacts['guideBird'] = null;
     if (gBird) {
       const p = guideBirdPoint(gBird);
-      const visible = !!p && p.visible && p.x > 12 && p.x < window.innerWidth - 12 && p.y > 30 && p.y < window.innerHeight - 30;
+      const visible = !!p && p.visible && p.x > 12 && p.x < window.innerWidth - 12;
       guideBird = { id: gBird.id, name: gBird.name, visible };
     }
 
@@ -2660,8 +2686,9 @@ function boot(ctx: BootContext): void {
     let recovery: GuideFacts['recovery'] = null;
     if (step === 7 && gBird && gBird.treatmentStage > 0 && gBird.healCompleteAtMs != null) {
       const remainingMs = Math.max(0, gBird.healCompleteAtMs - store.now());
-      const baseMs = Math.min(healDurationMs(gBird.ailment), BALANCE.HEAL.guideFirstHealMs);
-      const totalMs = Math.max(1000, Math.round(baseMs * (gBird.sipShave ? 1 - BALANCE.BENCH.glucoseShavePct : 1)));
+      // Same formula as the store start (guide cap applied after the sip shave): the wait step only
+      // exists for the guided first patient, whose course was capped when it started at step 6.
+      const totalMs = Math.max(1000, recoveryDurationMs(healDurationMs(gBird.ailment), { sipShave: gBird.sipShave, guideRecovery: true }));
       recovery = { remainingMs, totalMs };
     }
 
@@ -2694,6 +2721,8 @@ function boot(ctx: BootContext): void {
   function resolveTutorialFrame(): TutorialFrame | null {
     // The preloader covers an inert app: stay hidden until the game is really on screen.
     if (!appEl || appEl.hasAttribute('inert')) return null;
+    // Guide finished for good: skip the per-frame fact gathering (DOM reads, projections).
+    if (guideStepNow() >= FIRST_PLAY_GUIDE_DONE) return null;
     const facts = collectGuideFacts();
     const plan = planGuide(facts);
     if (!plan) return null;
@@ -2782,8 +2811,19 @@ function boot(ctx: BootContext): void {
         const vh = window.innerHeight;
         const topBar = hudEl?.querySelector('.hud-top');
         const bottomBar = hudEl?.querySelector('.hud-decor-bottom');
-        const topY = topBar ? topBar.getBoundingClientRect().bottom + 2 : 0;
+        let topY = topBar ? topBar.getBoundingClientRect().bottom + 2 : 0;
         const bottomY = bottomBar ? bottomBar.getBoundingClientRect().top - 2 : vh;
+        // Cutting the first window (step 2): in a short (landscape) window the wall grid sits
+        // above the HUD bar. Open the band up to the wall top so the wall tiles stay tappable;
+        // the HUD itself is still locked by body.tut-lock-ui.
+        if (plan.step === 2) {
+          let wallTop = Infinity;
+          for (const [wx, wz] of [[-4.5, -4.9], [4.5, -4.9], [-4.9, 4.5], [-4.9, -4.9]]) {
+            const p = sceneManager.project({ x: wx, y: 2.97, z: wz });
+            if (p.visible) wallTop = Math.min(wallTop, p.y);
+          }
+          if (wallTop < topY) topY = Math.max(0, wallTop - 14);
+        }
         const y = Math.max(0, Math.min(vh - 60, topY));
         const h = Math.max(60, bottomY - y);
         return { ...base, mode: 'canvas', rects: [{ x: 0, y, w: vw, h }], ring: false };
