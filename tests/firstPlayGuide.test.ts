@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/data/balance';
 import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep, recoveryDurationMs } from '../src/data/firstPlayGuide';
+import { localDayKey } from '../src/data/meds';
 import { loadSave, normalizeState } from '../src/state/save';
 import { Store } from '../src/state/store';
 import { releaseEligibility } from '../src/systems/genetics';
@@ -282,6 +283,126 @@ describe('First Play Guide: soft 10-step walkthrough of the first rescue loop', 
     expect(releaseEligibility(s.state, bird.id).eligible).toBe(true);
     bird.health = 99.4;
     expect(releaseEligibility(s.state, bird.id).eligible).toBe(false);
+  });
+
+  it('step 6 always has a Mite Mist path: the guide sample ignores today\'s used dose when RP is short (v1.49)', () => {
+    const s = freshEmpty();
+    s.state.onboardingStep = 10;
+    expect(s.placeFurnitureFromBin('seed_bowl', 2, 2, 0).ok).toBe(true);
+    expect(s.placeFurnitureFromBin('water_bowl', 3, 2, 0).ok).toBe(true);
+    expect(s.placeFurnitureFromBin('cardboard_cubby', 5, 3, 0).ok).toBe(true);
+    const seed = s.activeRoom.bowls.find((b) => b.kind === 'seed')!;
+    s.bowlAction(seed.id);
+    expect(s.toggleWindow('back', 2, 1).ok).toBe(true);
+    expect(s.startCityTrip('basic_seed').ok).toBe(true);
+    const special = s.state.birds.find((b) => b.roomId === 'city' && b.ailment === 'stringfoot')!;
+    expect(s.finishCityCapture(special.id, true).result).toBe('captured');
+    expect(s.returnToRoomFromCity().ok).toBe(true);
+    s.state.onboardingStep = 5;
+    s.advanceOnboarding('tare');
+    expect(s.state.onboardingStep).toBe(6);
+    // Bad luck: no RP, no bottle, and today's free sample was already used on another bird.
+    s.state.rescuePoints = 0;
+    s.state.medCharges.mite_mist = 0;
+    s.state.clinicSampleDay = localDayKey(T);
+    s.state.clinicSampleUses.mite_mist = BALANCE.OUTCOMES.clinicSampleDose;
+    expect(s.clinicSampleAvailable('mite_mist')).toBe(true);
+    expect(s.pickMedForBird(special.id, 'mite_mist').ok).toBe(true);
+    expect(s.startRecoveryAfterBench(special.id, { quarantine: false, sipShave: false }).ok).toBe(true);
+    expect(s.state.onboardingStep).toBe(7);
+    // Once the guide is over, the once-a-day limit applies again.
+    const after = freshEmpty();
+    after.state.onboardingStep = 10;
+    after.state.rescuePoints = 0;
+    after.state.medCharges.mite_mist = 0;
+    after.state.clinicSampleDay = localDayKey(T);
+    after.state.clinicSampleUses.mite_mist = BALANCE.OUTCOMES.clinicSampleDose;
+    expect(after.clinicSampleAvailable('mite_mist')).toBe(false);
+  });
+
+  it('every early guide step has a way forward: free first window, guide bait, and a repair for old saves (v1.49)', () => {
+    // Step 2 with no voucher and too little RP: the first guide window is still free.
+    const s = freshEmpty();
+    s.state.onboardingStep = 2;
+    s.state.freeWindowCutVouchers = 0;
+    s.state.rescuePoints = 10;
+    expect(s.toggleWindow('back', 2, 1).ok).toBe(true);
+    expect(s.state.rescuePoints).toBe(10);
+    expect(s.state.onboardingStep).toBe(3);
+    // Outside the guide the RP price is still required.
+    const paid = freshEmpty();
+    paid.state.freeWindowCutVouchers = 0;
+    paid.state.rescuePoints = 10;
+    expect(paid.toggleWindow('back', 2, 1).ok).toBe(false);
+    // Step 3 with an empty pantry: one guide gift of Basic Seed Mix makes the trip possible.
+    const scout = freshEmpty();
+    scout.state.onboardingStep = 3;
+    for (const id of Object.keys(scout.state.pantry) as (keyof typeof scout.state.pantry)[]) scout.state.pantry[id] = 0;
+    expect(scout.ensureGuideScoutBait()).toBe(true);
+    expect(scout.state.pantry.basic_seed).toBe(1);
+    expect(scout.ensureGuideScoutBait()).toBe(false); // only once
+    expect(scout.startCityTrip('basic_seed').ok).toBe(true);
+    // No gift outside step 3, or when some food is left.
+    const fed = freshEmpty();
+    fed.state.onboardingStep = 3;
+    expect(fed.ensureGuideScoutBait()).toBe(false);
+    const done = freshEmpty();
+    done.state.onboardingStep = 10;
+    for (const id of Object.keys(done.state.pantry) as (keyof typeof done.state.pantry)[]) done.state.pantry[id] = 0;
+    expect(done.ensureGuideScoutBait()).toBe(false);
+  });
+
+  it('repairGuideProgress lifts an old save forward only when the next step is already done (v1.49)', () => {
+    const s = freshEmpty();
+    s.state.onboardingStep = 10;
+    expect(s.placeFurnitureFromBin('seed_bowl', 2, 2, 0).ok).toBe(true);
+    expect(s.placeFurnitureFromBin('water_bowl', 3, 2, 0).ok).toBe(true);
+    s.state.onboardingStep = 0;
+    expect(s.repairGuideProgress()).toBe(false); // seed + water without the cubby: still step 0
+    expect(s.placeFurnitureFromBin('cardboard_cubby', 5, 3, 0).ok).toBe(true);
+    s.state.onboardingStep = 0;
+    expect(s.repairGuideProgress()).toBe(true); // starter kit already down → step 1
+    expect(s.state.onboardingStep).toBe(1);
+    const seed = s.activeRoom.bowls.find((b) => b.kind === 'seed')!;
+    s.bowlAction(seed.id);
+    expect(s.state.onboardingStep).toBe(2);
+    s.state.onboardingStep = 1;
+    expect(s.repairGuideProgress()).toBe(true); // bowl already full → step 2
+    expect(s.state.onboardingStep).toBe(2);
+    expect(s.toggleWindow('back', 2, 1).ok).toBe(true);
+    s.state.onboardingStep = 2;
+    expect(s.repairGuideProgress()).toBe(true); // window already cut → step 3
+    expect(s.state.onboardingStep).toBe(3);
+    expect(s.repairGuideProgress()).toBe(false); // idempotent
+    // The same repair runs when a Store is created from a saved state.
+    const raw = JSON.parse(JSON.stringify(s.state)) as typeof s.state;
+    raw.onboardingStep = 0;
+    const loaded = new Store({ state: raw, storage: new MemoryStorage(), rng: seededRng(4), now: () => T });
+    expect(loaded.state.onboardingStep).toBe(3);
+    // Step 6 with recovery already started: move to the rest step.
+    const rec = freshEmpty();
+    rec.state.onboardingStep = 10;
+    const recBird = rec.qaAddBird({ ailment: 'stringfoot', health: 80, roomId: 'room_1' });
+    recBird.careRewarded = true;
+    recBird.treatmentStage = 1;
+    recBird.pendingTriage = false;
+    recBird.healCompleteAtMs = T + 45_000;
+    rec.state.onboardingStep = 6;
+    expect(rec.repairGuideProgress()).toBe(true);
+    expect(rec.state.onboardingStep).toBe(7);
+    // A pending triage bird keeps step 6: the Care Bench still has work to do.
+    recBird.ailment = 'none';
+    recBird.treatmentStage = 0;
+    recBird.healCompleteAtMs = null;
+    recBird.health = 100;
+    recBird.pendingTriage = true;
+    rec.state.onboardingStep = 6;
+    expect(rec.repairGuideProgress()).toBe(false);
+    recBird.pendingTriage = false;
+    // Step 7 with the check-up already done (healthy wild guide bird): move to the release step.
+    rec.state.onboardingStep = 7;
+    expect(rec.repairGuideProgress()).toBe(true);
+    expect(rec.state.onboardingStep).toBe(8);
   });
 
   it('treats report the Happiness they add, and a full bird in a messy room names the room mood (v1.48)', () => {

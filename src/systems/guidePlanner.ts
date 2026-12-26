@@ -149,6 +149,31 @@ function targetKey(t: GuideTarget): string {
 }
 
 /**
+ * v1.49: the clickable box around the step 8 guide bird. The coach ring and the tap check use this
+ * one box, so a tap anywhere inside the pulsing ring counts as a tap on the bird.
+ */
+export function guideBirdBox(x: number, y: number, viewportW: number): { x: number; y: number; w: number; h: number } {
+  const w = Math.min(170, Math.max(120, viewportW * 0.24));
+  const h = Math.round(w * 1.12);
+  return { x: x - w / 2, y: y - h / 2, w, h };
+}
+
+/**
+ * v1.49: the bird the step 7 rest card follows. If an older save has more than one recovering
+ * bird, pick the one with the shortest wait left (the guided first patient is capped at 45 s).
+ */
+export function pickRecoveringGuideBird<
+  T extends { careRewarded?: boolean; ailment: string; treatmentStage: number; healCompleteAtMs?: number | null },
+>(birds: readonly T[]): T | null {
+  let best: T | null = null;
+  for (const b of birds) {
+    if (!b.careRewarded || b.ailment === 'none' || b.treatmentStage <= 0) continue;
+    if (!best || (b.healCompleteAtMs ?? Number.POSITIVE_INFINITY) < (best.healCompleteAtMs ?? Number.POSITIVE_INFINITY)) best = b;
+  }
+  return best;
+}
+
+/**
  * Decide which control the current guide step focuses.
  * Returns null when the coach should stay hidden (fail-open).
  */
@@ -207,7 +232,14 @@ export function planGuide(f: GuideFacts): GuidePlan | null {
   }
   if (f.modal === 'draw') {
     if (step === 9 && f.drawHasAction) {
-      return plan({ kind: 'drawAction' }, f.drawWheel ? 'Spin the wheel for your reward.' : 'Collect your reward draw.');
+      // v1.49: the wheel and the Collect button are two different actions. Separate keys make the
+      // coach bubble refresh its text after the wheel has been spun.
+      return {
+        step,
+        target: { kind: 'drawAction' },
+        action: f.drawWheel ? 'Spin the wheel for your reward.' : 'Collect your reward draw.',
+        key: `9:drawAction:${f.drawWheel ? 'wheel' : 'collect'}`,
+      };
     }
     return null;
   }

@@ -7,7 +7,7 @@ import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { BALANCE, healDurationMs } from './data/balance';
 import { FIRST_PLAY_GUIDE, FIRST_PLAY_GUIDE_DONE, clampGuideStep, recoveryDurationMs } from './data/firstPlayGuide';
-import { STARTER_KIT_ORDER, planGuide, type GuideBenchPhase, type GuideFacts, type GuideModal } from './systems/guidePlanner';
+import { STARTER_KIT_ORDER, guideBirdBox, pickRecoveringGuideBird, planGuide, type GuideBenchPhase, type GuideFacts, type GuideModal } from './systems/guidePlanner';
 import { TutorialCoach, type CoachRect, type TutorialFrame } from './ui/tutorialCoach';
 import { computeTimeLighting } from './engine/lightingSystem';
 import { AILMENTS } from './data/ailments';
@@ -2399,10 +2399,17 @@ function boot(ctx: BootContext): void {
     if (view !== 'room' || modalBlocking()) return;
     const hits = sceneManager.pickAll(x, y);
     const data = firstHitData(hits);
-    // v1.39: in guide step 8 only a tap on the guide bird counts (the coach already blocks the rest of the screen).
+    // v1.39: in guide step 8 only the guide bird counts (the coach already blocks the rest of the screen).
+    // v1.49: the whole pulsing ring counts as the bird, so a tap is never lost to the floor or furniture.
     if (guideStepNow() === 8 && !releaseAnimating) {
       const gb = tutorialGuideBird(8);
-      if (!gb || data._key !== 'birdId' || data.birdId !== gb.id) return;
+      if (!gb) return;
+      const hitGuide = data._key === 'birdId' && data.birdId === gb.id;
+      if (!hitGuide) {
+        const box = !inspectBirdId ? guideBirdBoxRect(gb) : null;
+        if (box && x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) inspectBird(gb.id);
+        return;
+      }
     }
     if (roomTool === 'decorate') {
       // v1.7 fix: the nearest hit decides. Before, a wall grid tile behind a piece stole the tap and toggled a window
@@ -2621,7 +2628,7 @@ function boot(ctx: BootContext): void {
   /** The bird the guide is about at the check-up (7) and release (8) steps, or null. */
   function tutorialGuideBird(step: number): Pigeon | null {
     const st = store.state;
-    if (step === 7) return st.birds.find((b) => b.careRewarded && b.ailment !== 'none' && b.treatmentStage > 0) ?? null;
+    if (step === 7) return pickRecoveringGuideBird(st.birds);
     if (step === 8) {
       return st.birds.find((b) => b.careRewarded && b.ailment === 'none' && b.origin === 'wild' && b.roomId === st.activeRoomId && !b.isAlumni) ?? null;
     }
@@ -2653,6 +2660,13 @@ function boot(ctx: BootContext): void {
     // would put the tap on a HUD button, not on the bird.
     const band = playBand();
     return { x: p.x, y: p.y, visible: p.visible && p.y > band.top && p.y < band.bottom };
+  }
+
+  /** v1.49: the clickable box around the step 8 guide bird, or null when the bird is off screen. */
+  function guideBirdBoxRect(bird: Pigeon): CoachRect | null {
+    const p = guideBirdPoint(bird);
+    if (!p || !p.visible) return null;
+    return guideBirdBox(p.x, p.y, window.innerWidth);
   }
 
   function collectGuideFacts(): GuideFacts {
@@ -2985,11 +2999,9 @@ function boot(ctx: BootContext): void {
       }
       case 'guideBirdCanvas': {
         const bird = tutorialGuideBird(8);
-        const p = bird ? guideBirdPoint(bird) : null;
-        if (!bird || !p || !p.visible) return null;
-        const w = Math.min(170, Math.max(120, window.innerWidth * 0.24));
-        const h = Math.round(w * 1.12);
-        return { ...base, mode: 'focus', rects: [{ x: p.x - w / 2, y: p.y - h / 2, w, h }], ring: true };
+        const rect = bird ? guideBirdBoxRect(bird) : null;
+        if (!rect) return null;
+        return { ...base, mode: 'focus', rects: [rect], ring: true };
       }
       case 'restRecovery': {
         // Countdown card with no blockers, so the player can keep playing until the check-up is

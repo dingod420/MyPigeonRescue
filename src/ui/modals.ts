@@ -1778,6 +1778,7 @@ export class Modals {
     const html = `
       <div class="modal-head"><div><div class="modal-kicker">Pigeon care & city scouting</div><h2>📖 Field Guide</h2></div></div>
       <div class="modal-body">
+        <button type="button" class="btn btn-secondary btn-full" data-open-first-guide>🧭 First Play Guide · see your 10 steps</button>
         <div class="guide-intro">${esc(REHABBER_DISCLAIMER)}</div>
         ${cards}
         <div class="card-disclaimer">${esc(BLEACH_WARNING)}</div>
@@ -1790,6 +1791,7 @@ export class Modals {
       this.rerender();
       if (this.panel) this.panel.scrollTop = scroll;
     });
+    this.bind('[data-open-first-guide]', () => this.openFirstGuide());
   }
 
   // =====================================================================================
@@ -2031,6 +2033,8 @@ export class Modals {
       showToast('Place the starter bowls and cubby, then cut your first window before scouting Park Plaza.', 'info', '🪟');
       return;
     }
+    // v1.49: First Play Guide step 3 can never open with an empty pantry: one guide gift of seed if needed.
+    this.store.ensureGuideScoutBait();
     this.kind = 'scout';
     this.scoutZonePicked = null;
     this.scoutBaitPicked = null;

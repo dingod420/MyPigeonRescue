@@ -307,6 +307,8 @@ export class Store {
     }
     applyWallClock(this.state, this.now());
     if (this.state.pendingVetReturns.length > 0) this.processVetReturns();
+    // v1.49: move an old or interrupted tutorial save forward when its next step is already done.
+    if (this.repairGuideProgress()) this.saveNow();
   }
 
   // ---- Events -----------------------------------------------------------------------
@@ -978,7 +980,11 @@ export class Store {
    * Only when the bottle is empty, RP is below its price, AND today's dose for that bottle is not used yet.
    */
   clinicSampleAvailable(medId: MedId): boolean {
-    return isMedId(medId) && this.medCharges(medId) === 0 && this.state.rescuePoints < MEDS[medId].price && !this.clinicSampleUsedToday(medId);
+    if (!isMedId(medId) || this.medCharges(medId) !== 0 || this.state.rescuePoints >= MEDS[medId].price) return false;
+    // v1.49: the guided first rescue never stalls at the Mite Mist step. When RP is too low to buy
+    // the bottle, the First Play Guide still offers the free sample even if today's dose was used.
+    if (medId === 'mite_mist' && clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) === 6) return true;
+    return !this.clinicSampleUsedToday(medId);
   }
 
   buyMed(medId: MedId): ActionResult {
@@ -1223,6 +1229,32 @@ export class Store {
    * First Play Guide (see src/data/firstPlayGuide.ts). Steps 0..9 mirror the first rescue loop;
    * 10 = complete. Events only move the guide forward from the matching step (no skipping back).
    */
+  /**
+   * v1.49: forward-only repair for an old or interrupted tutorial save whose next step is already done.
+   * It never moves a step backward and never guesses: each check is a fact the player cannot undo.
+   */
+  repairGuideProgress(): boolean {
+    const start = clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE);
+    let step = start;
+    const room = this.state.rooms.room_1;
+    const bowlFilled = !!room && room.bowls.some((b) => b.kind === 'seed' && b.fill > 0.5);
+    const windowCut = (room?.windows.length ?? 0) > 0;
+    if (step === 0 && room
+      && room.bowls.some((b) => b.kind === 'seed')
+      && room.bowls.some((b) => b.kind === 'water')
+      && room.furniture.some((f) => f.itemId === 'cardboard_cubby')) step = 1;
+    if (step === 1 && bowlFilled) step = 2;
+    if (step === 2 && windowCut) step = 3;
+    const guided = this.state.birds.filter((b) => b.careRewarded);
+    const recovering = guided.some((b) => b.ailment !== 'none' && b.treatmentStage > 0);
+    if (step === 6 && recovering && !this.state.birds.some((b) => b.pendingTriage)) step = 7;
+    if (step === 7 && !recovering && guided.some((b) => b.ailment === 'none' && b.origin === 'wild' && !b.isAlumni && (b.roomId === 'room_1' || b.roomId === 'room_2'))) step = 8;
+    if (step <= start) return false;
+    this.state.onboardingStep = step;
+    this.state.tutorialStep = Math.max(this.state.tutorialStep ?? 0, step);
+    return true;
+  }
+
   advanceOnboarding(event: 'starter' | 'fill' | 'window' | 'city' | 'capture' | 'tare' | 'benchDone' | 'finalCheck' | 'release' | 'draw'): void {
     let step = clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE);
     const before = step;
@@ -1379,10 +1411,16 @@ export class Store {
         paidNote = ' God mode: free window.';
       } else {
         if (this.state.rescuePoints < cost) {
-          return { ok: false, error: `A new screened window costs ${cost} RP (you have ${this.state.rescuePoints} RP).` };
+          // v1.49: the First Play Guide's first window is always free when the voucher is gone and RP is short.
+          if (clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) === 2) {
+            paidNote = ' Free First Play Guide window.';
+          } else {
+            return { ok: false, error: `A new screened window costs ${cost} RP (you have ${this.state.rescuePoints} RP).` };
+          }
+        } else {
+          this.state.rescuePoints -= cost;
+          paidNote = ` −${cost} RP.`;
         }
-        this.state.rescuePoints -= cost;
-        paidNote = ` −${cost} RP.`;
       }
     }
     room.windows.push({ wall, col, row });
@@ -2384,6 +2422,19 @@ export class Store {
     this.toast(`${def.emoji} ${def.name} unlocked! Pick it at the Front Door.`, 'good', def.emoji);
     this.emitChange('unlockZone');
     return { ok: true, message: `${def.name} unlocked!` };
+  }
+
+  /**
+   * v1.49: First Play Guide step 3 needs bait. If the pantry is empty (an old or odd save),
+   * give one Basic Seed Mix so the scouting trip can always start.
+   */
+  ensureGuideScoutBait(): boolean {
+    if (clampGuideStep(this.state.onboardingStep ?? FIRST_PLAY_GUIDE_DONE) !== 3) return false;
+    if (PLAYABLE_FOOD_IDS.some((id) => (this.state.pantry[id] ?? 0) > 0)) return false;
+    addFood(this.state, 'basic_seed', 1);
+    this.toast('Guide gift: +1 Basic Seed Mix so you can visit Park Plaza.', 'good', '🌾');
+    this.emitChange('pantry');
+    return true;
   }
 
   startCityTrip(food: FoodId, zoneId: CityZoneId = 'park_plaza'): ActionResult {

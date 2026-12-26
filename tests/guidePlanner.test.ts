@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STARTER_KIT_ORDER, planGuide, type GuideFacts, type GuidePlan } from '../src/systems/guidePlanner';
+import { STARTER_KIT_ORDER, guideBirdBox, pickRecoveringGuideBird, planGuide, type GuideFacts, type GuidePlan } from '../src/systems/guidePlanner';
 
 function facts(over: Partial<GuideFacts> = {}): GuideFacts {
   return {
@@ -282,6 +282,10 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     expect(target(planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true })))).toBe('drawAction');
     expect(planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true }))?.action).toBe('Collect your reward draw.');
     expect(planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true, drawWheel: true }))?.action).toBe('Spin the wheel for your reward.');
+    // v1.49: the wheel and the Collect button have different keys, so the bubble text refreshes after the spin.
+    expect(planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true, drawWheel: true }))?.key).not.toBe(
+      planGuide(facts({ step: 9, modal: 'draw', drawHasAction: true }))?.key,
+    );
     expect(planGuide(facts({ step: 9, modal: 'draw', drawHasAction: false }))).toBeNull();
     expect(planGuide(facts({ step: 9 }))).toBeNull();
     expect(planGuide(facts({ step: 9, modal: 'store', starterBin: ['seed_bowl'] }))).toBeNull();
@@ -290,6 +294,31 @@ describe('guidePlanner: strict First Play Guide targets', () => {
     // A panel that belongs to a later step never blocks an earlier step.
     expect(planGuide(facts({ step: 0, benchPhase: 'weigh', benchWeighLabel: 'TARE → 0 g' }))).toBeNull();
     expect(planGuide(facts({ step: 8, modal: 'draw', drawHasAction: true }))).toBeNull();
+  });
+
+  it('step 8 tap box matches the ring size and stays centered on the bird (v1.49)', () => {
+    // Phone portrait (424 px wide): the ring is the 120 px minimum, 134 px tall.
+    expect(guideBirdBox(212, 400, 424)).toEqual({ x: 152, y: 333, w: 120, h: 134 });
+    // Tablet and desktop: the ring grows to the 170 px cap, 190 px tall.
+    expect(guideBirdBox(500, 300, 1024)).toEqual({ x: 415, y: 205, w: 170, h: 190 });
+    // The box is centered on the bird, so the middle of the ring is always a valid tap.
+    const box = guideBirdBox(212, 400, 424);
+    expect(box.x + box.w / 2).toBe(212);
+    expect(box.y + box.h / 2).toBe(400);
+  });
+
+  it('step 7 rest card follows the recovering bird with the shortest wait (v1.49)', () => {
+    const bird = (over: Record<string, unknown>) => ({
+      careRewarded: true, ailment: 'stringfoot', treatmentStage: 1, healCompleteAtMs: 1000, ...over,
+    });
+    // The guided first patient (45 s) wins over an older rescue with a long timer.
+    const first = { ...bird({ healCompleteAtMs: 2000 }), id: 'first' };
+    const old = { ...bird({ healCompleteAtMs: 900_000 }), id: 'old' };
+    expect(pickRecoveringGuideBird([old, first])?.id).toBe('first');
+    // Non-rewarded, already-healed and not-yet-recovering birds are ignored.
+    expect(pickRecoveringGuideBird([bird({ careRewarded: false }), bird({ ailment: 'none' }), bird({ treatmentStage: 0 })])).toBeNull();
+    // A recovering bird without a timer still counts (so the rest card never vanishes on it).
+    expect(pickRecoveringGuideBird([{ ...bird({ healCompleteAtMs: null }), id: 'noTimer' }])?.id).toBe('noTimer');
   });
 
   it('gives a stable key for the same target and a new key when the target changes', () => {
