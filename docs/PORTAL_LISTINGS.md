@@ -22,18 +22,23 @@ Copy the blocks as they are. Character counts are given where a form has a known
 - Say: "saves in this browser on your device." Do not promise cloud save, accounts, cross-device sync, offline play or app install.
 - Say: "a game, not veterinary advice." Always keep that line.
 
-### Store assets on hand and gaps
+### Store assets on hand
 
 | File | Size | Use |
 | --- | --- | --- |
 | `store-assets/icon-1024.png`, `store-assets/icon-800.png` | 1024×1024, 800×800 | Site icons and profile art |
-| `store-assets/cover-landscape-1200x630.png` | 1200×630 (1.90:1) | Close to 16:9; crop to 16:9 for a Game Jolt thumbnail or Newgrounds thumbnail |
+| `store-assets/cover-itch-630x500.png` | 630×500 (315:250) | itch.io cover |
+| `store-assets/cover-landscape-1200x630.png` | 1200×630 (1.90:1) | Wide cover; source of the 16:9 thumbnails |
 | `store-assets/cover-square-1080x1080.png` | 1080×1080 | Square cover |
+| `store-assets/thumbnail-gamejolt-1280x720.png` | 1280×720 (16:9) | Game Jolt thumbnail (crop of the landscape cover) |
+| `store-assets/thumbnail-newgrounds-1920x1080.png` | 1920×1080 (16:9) | Newgrounds thumbnail (crop of the landscape cover) |
 | `store-assets/banner-1200x400.png` | 1200×400 (3:1) | Game Jolt header (needs 900–5120 px wide, ratio 2.7–6.3) |
 | `store-assets/banner-1702x630.png` | 1702×630 (2.7:1) | Wide banner |
+| `store-assets/screenshot-01-rescue-room-1280x720.png` | 1280×720 | Screenshot: Rescue Room with four pigeons, the Care Bench and the Front Door |
+| `store-assets/screenshot-02-care-bench-1280x720.png` | 1280×720 | Screenshot: Care Bench "Gentle wash" mini-game on a painted event-release pigeon |
+| `store-assets/screenshot-03-park-plaza-1280x720.png` | 1280×720 | Screenshot: Park Plaza scouting with wild pigeons around the fountain |
 
-- **Gap for itch.io:** itch.io wants a **315:250** cover (630×500 recommended). None of the current store images is 315:250. Crop or re-render a 630×500 cover before publishing the itch.io page.
-- **Screenshots:** 3–5 real gameplay screens are recommended. Local QA shots sit in `shots/` (not committed): good picks are `00-home.png`, `03-roster.png`, `12-bench-inspect.png`, `24-wash-dry.png` and `26-support.png`. They are phone shots (780×1688); fresh 1920×1080 desktop shots are better where you can take them.
+- **Screenshots:** the three 1280×720 gameplay screenshots above come from the v1.62 web build. Use them for every store page (all limits pass). Phone QA shots in `shots/` (not committed) are an optional extra.
 
 ---
 
@@ -176,7 +181,7 @@ Play with a mouse or touch screen. No keyboard is needed.
 1. Upload `releases/my-pigeon-rescue-portal.zip` under **Uploads** and tick **This file will be played in the browser**.
 2. Embed options: choose **Click to launch in fullscreen** (the game adapts to any frame size) or **Embed in page** at **1280 × 720** with **Fullscreen button** on and **Scrollbars** off. Keep **Click to play** on (default) so browsers do not mute the audio on load.
 3. Tick **Mobile friendly**. On phones itch.io then opens the game in fullscreen; the portal build has the safe-area inset and `100dvh` layout for this.
-4. Cover image: 630×500 (315:250 ratio, minimum 315×250). This image is not in `store-assets/` yet — make the crop first. Add 3–5 screenshots (Section "Store assets").
+4. Cover image: upload `store-assets/cover-itch-630x500.png` (630×500, 315:250 ratio). Add 3–5 screenshots: upload `screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png` and `screenshot-03-park-plaza-1280x720.png` from `store-assets/`.
 5. Limits: at most 1,000 files, 500 MB extracted, 200 MB for one file, 240 characters per file path; `index.html` at the ZIP root; names are case-sensitive; URLs must be relative; folder paths ending in `/` return 403. The portal ZIP passes every limit: 36 files, 3.05 MB extracted, 1.43 MB largest file, longest path 52 characters.
 6. Save the page, open the public page in a private window, check the game loads, the About links open only on click, there are no console errors, and no service worker is registered. Then publish.
 
@@ -193,7 +198,7 @@ Play with a mouse or touch screen. No keyboard is needed.
 | Tags (up to 4) | `pigeons, animal-care, simulation, 3d` |
 | Genre | Simulation (pick the closest match in the list) |
 | Rating | E — Everyone |
-| Thumbnail | A 16:9 image, 1920×1080 recommended. Use an honest shot of the game or a 16:9 crop of `store-assets/cover-landscape-1200x630.png`; do not use an AI-generated thumbnail |
+| Thumbnail | `store-assets/thumbnail-newgrounds-1920x1080.png` (16:9, 1920×1080 — a crop of the honest cover art, not an AI-generated thumbnail) |
 | Touchscreen friendly | Tick |
 | Scrollbar | Off |
 | Fullscreen button | Keep visible (default) |
@@ -220,8 +225,8 @@ Play with a mouse or touch screen. No keyboard is needed.
 | Description (Markdown) | Section 1.3 long description, including the last hashtag line |
 | Game tags | Section 1.6, Game Jolt row (about 10 tags) |
 | Header image | `store-assets/banner-1200x400.png` (1200 px wide, 3:1 — inside the 900–5120 px and 2.7–6.3 ratio rules) |
-| Thumbnail | 16:9, at least 588×331 and at most 2000×2000, PNG/JPG/GIF up to 30 MB. `cover-landscape-1200x630.png` is 1.90:1, so crop it to 16:9 (for example 1200×675) in Game Jolt's cropper, or use a 16:9 gameplay shot |
-| Screenshots | 3–5 images from `shots/` or 1920×1080 captures |
+| Thumbnail | `store-assets/thumbnail-gamejolt-1280x720.png` (16:9, 1280×720, 749 KB — inside the 588×331 to 2000×2000 and 16:9 rules) |
+| Screenshots | `store-assets/screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png`, `screenshot-03-park-plaza-1280x720.png` (1280×720) |
 | Color theme | Optional: coral `#ff8066` |
 | Maturity rating | All Ages; tick no content warnings |
 | Tags / comments | Allow ratings and comments (default) |
@@ -253,7 +258,7 @@ Mayavoo is the only site here with a human review before a game goes live: the t
 | `orientation` | `any`, `landscape`, `portrait` | `any` |
 | `contentNotes` | 2,000 characters, optional | `All ages. Gentle cartoon pigeon care. No gore, no blood, no death, no fail state, no bad language. The game has no ads, no purchases, no accounts and no tracking. Optional real-pigeon rescue links appear on its About page and open only on a click.` |
 | `cover` | JPG, PNG or WebP, up to 5 MiB and 20 million pixels | `store-assets/cover-landscape-1200x630.png` (or the square cover). Alt text: `My Pigeon Rescue cover: a cartoon pigeon in a sunny sanctuary` |
-| `screenshots` | 1–6 required, same image limits | 3–5 shots from `shots/`, each with short alt text such as `Care Bench: weighing a rescued pigeon` |
+| `screenshots` | 1–6 required, same image limits | `store-assets/screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png` and `screenshot-03-park-plaza-1280x720.png` (each 1280×720, 328–377 KB), each with short alt text such as `Care Bench: gentle wash mini-game` |
 
 **Build and upload notes**
 
@@ -274,7 +279,11 @@ Mayavoo is the only site here with a human review before a game goes live: the t
     "contentNotes": "All ages. Gentle cartoon pigeon care. No gore, no blood, no death, no fail state, no bad language. The game has no ads, no purchases, no accounts and no tracking."
   },
   "cover": { "file": "store-assets/cover-landscape-1200x630.png", "alt": "My Pigeon Rescue cover: a cartoon pigeon in a sunny sanctuary" },
-  "screenshots": [{ "file": "shots/00-home.png", "alt": "The rescue room in My Pigeon Rescue" }],
+  "screenshots": [
+    { "file": "store-assets/screenshot-01-rescue-room-1280x720.png", "alt": "The Rescue Room in My Pigeon Rescue: four pigeons beside the Care Bench and Front Door" },
+    { "file": "store-assets/screenshot-02-care-bench-1280x720.png", "alt": "Care Bench: gently washing pink paint off a rescued pigeon in the Gentle wash mini-game" },
+    { "file": "store-assets/screenshot-03-park-plaza-1280x720.png", "alt": "Park Plaza scouting: wild pigeons around the fountain with seed on the tiles" }
+  ],
   "build": "releases/my-pigeon-rescue-portal.zip"
 }
 ```
