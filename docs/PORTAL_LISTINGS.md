@@ -37,8 +37,10 @@ Copy the blocks as they are. Character counts are given where a form has a known
 | `store-assets/screenshot-01-rescue-room-1280x720.png` | 1280×720 | Screenshot: Rescue Room with four pigeons, the Care Bench and the Front Door |
 | `store-assets/screenshot-02-care-bench-1280x720.png` | 1280×720 | Screenshot: Care Bench "Gentle wash" mini-game on a painted event-release pigeon |
 | `store-assets/screenshot-03-park-plaza-1280x720.png` | 1280×720 | Screenshot: Park Plaza scouting with wild pigeons around the fountain |
+| `store-assets/screenshot-04-bathtime-1280x720.png` | 1280×720 | Screenshot: Bath Time! Five rescued pigeons splash around the Bath Time Pool in the Rescue Room |
+| `store-assets/screenshot-05-bathtime-closeup-1280x720.png` | 1280×720 | Screenshot: Bath Time close-up (zoomed in) with splashes, bubbles and flapping wings |
 
-- **Screenshots:** the three 1280×720 gameplay screenshots above come from the v1.62 web build. Use them for every store page (all limits pass). Phone QA shots in `shots/` (not committed) are an optional extra.
+- **Screenshots:** the five 1280×720 gameplay screenshots above come from the v1.62 web build at 1280×720 (Rescue Room, Care Bench gentle wash, Park Plaza, and two Bath Time shots). Use them for every store page (all limits pass). Phone QA shots in `shots/` (not committed) are an optional extra.
 
 ---
 
@@ -181,7 +183,7 @@ Play with a mouse or touch screen. No keyboard is needed.
 1. Upload `releases/my-pigeon-rescue-portal.zip` under **Uploads** and tick **This file will be played in the browser**.
 2. Embed options: choose **Click to launch in fullscreen** (the game adapts to any frame size) or **Embed in page** at **1280 × 720** with **Fullscreen button** on and **Scrollbars** off. Keep **Click to play** on (default) so browsers do not mute the audio on load.
 3. Tick **Mobile friendly**. On phones itch.io then opens the game in fullscreen; the portal build has the safe-area inset and `100dvh` layout for this.
-4. Cover image: upload `store-assets/cover-itch-630x500.png` (630×500, 315:250 ratio). Add 3–5 screenshots: upload `screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png` and `screenshot-03-park-plaza-1280x720.png` from `store-assets/`.
+4. Cover image: upload `store-assets/cover-itch-630x500.png` (630×500, 315:250 ratio). Add 3–5 screenshots: upload `screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png`, `screenshot-03-park-plaza-1280x720.png`, `screenshot-04-bathtime-1280x720.png` and `screenshot-05-bathtime-closeup-1280x720.png` from `store-assets/`.
 5. Limits: at most 1,000 files, 500 MB extracted, 200 MB for one file, 240 characters per file path; `index.html` at the ZIP root; names are case-sensitive; URLs must be relative; folder paths ending in `/` return 403. The portal ZIP passes every limit: 36 files, 3.05 MB extracted, 1.43 MB largest file, longest path 52 characters.
 6. Save the page, open the public page in a private window, check the game loads, the About links open only on click, there are no console errors, and no service worker is registered. Then publish.
 
@@ -226,7 +228,7 @@ Play with a mouse or touch screen. No keyboard is needed.
 | Game tags | Section 1.6, Game Jolt row (about 10 tags) |
 | Header image | `store-assets/banner-1200x400.png` (1200 px wide, 3:1 — inside the 900–5120 px and 2.7–6.3 ratio rules) |
 | Thumbnail | `store-assets/thumbnail-gamejolt-1280x720.png` (16:9, 1280×720, 749 KB — inside the 588×331 to 2000×2000 and 16:9 rules) |
-| Screenshots | `store-assets/screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png`, `screenshot-03-park-plaza-1280x720.png` (1280×720) |
+| Screenshots | `store-assets/screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png`, `screenshot-03-park-plaza-1280x720.png`, `screenshot-04-bathtime-1280x720.png`, `screenshot-05-bathtime-closeup-1280x720.png` (all 1280×720) |
 | Color theme | Optional: coral `#ff8066` |
 | Maturity rating | All Ages; tick no content warnings |
 | Tags / comments | Allow ratings and comments (default) |
@@ -258,7 +260,7 @@ Mayavoo is the only site here with a human review before a game goes live: the t
 | `orientation` | `any`, `landscape`, `portrait` | `any` |
 | `contentNotes` | 2,000 characters, optional | `All ages. Gentle cartoon pigeon care. No gore, no blood, no death, no fail state, no bad language. The game has no ads, no purchases, no accounts and no tracking. Optional real-pigeon rescue links appear on its About page and open only on a click.` |
 | `cover` | JPG, PNG or WebP, up to 5 MiB and 20 million pixels | `store-assets/cover-landscape-1200x630.png` (or the square cover). Alt text: `My Pigeon Rescue cover: a cartoon pigeon in a sunny sanctuary` |
-| `screenshots` | 1–6 required, same image limits | `store-assets/screenshot-01-rescue-room-1280x720.png`, `screenshot-02-care-bench-1280x720.png` and `screenshot-03-park-plaza-1280x720.png` (each 1280×720, 328–377 KB), each with short alt text such as `Care Bench: gentle wash mini-game` |
+| `screenshots` | 1–6 required, same image limits | `store-assets/screenshot-01-rescue-room-1280x720.png` to `screenshot-05-bathtime-closeup-1280x720.png` (each 1280×720, 328–450 KB), each with short alt text such as `Care Bench: gentle wash mini-game` |
 
 **Build and upload notes**
 
@@ -282,7 +284,9 @@ Mayavoo is the only site here with a human review before a game goes live: the t
   "screenshots": [
     { "file": "store-assets/screenshot-01-rescue-room-1280x720.png", "alt": "The Rescue Room in My Pigeon Rescue: four pigeons beside the Care Bench and Front Door" },
     { "file": "store-assets/screenshot-02-care-bench-1280x720.png", "alt": "Care Bench: gently washing pink paint off a rescued pigeon in the Gentle wash mini-game" },
-    { "file": "store-assets/screenshot-03-park-plaza-1280x720.png", "alt": "Park Plaza scouting: wild pigeons around the fountain with seed on the tiles" }
+    { "file": "store-assets/screenshot-03-park-plaza-1280x720.png", "alt": "Park Plaza scouting: wild pigeons around the fountain with seed on the tiles" },
+    { "file": "store-assets/screenshot-04-bathtime-1280x720.png", "alt": "Bath Time: five rescued pigeons splash around the Bath Time Pool in the Rescue Room" },
+    { "file": "store-assets/screenshot-05-bathtime-closeup-1280x720.png", "alt": "Bath Time close-up: a pigeon splashes in the pool with water droplets and bubbles while a friend flaps their wings" }
   ],
   "build": "releases/my-pigeon-rescue-portal.zip"
 }
