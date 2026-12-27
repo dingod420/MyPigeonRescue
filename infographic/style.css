@@ -396,3 +396,21 @@ a.btn:hover { filter: brightness(1.03); }
 .flow .fstep p { font-size: 10px; }
 .ail.c3 .care, .ail.c3 .out { font-size: 10.5px; }
 .ail.c3 h4 { font-size: 13.5px; }
+
+/* ---------- mini-game gallery (pages 19–20) ---------- */
+.mg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 10px; }
+.mg-card { margin: 0; background: #fff; border: 2px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink-soft); padding: 6px 6px 7px; display: flex; flex-direction: column; min-width: 0; }
+.mg-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: 9px; border: 2px solid var(--ink-soft); background: var(--cream); }
+.mg-card figcaption { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+.mg-num { flex: none; width: 17px; height: 17px; border-radius: 6px; background: var(--teal-l); display: inline-flex; align-items: center; justify-content: center; font-family: 'Fredoka', 'Noto Color Emoji', sans-serif; font-weight: 700; font-size: 9px; color: var(--ink); }
+.mg-card:nth-child(4n+2) .mg-num { background: var(--sun-l); }
+.mg-card:nth-child(4n+3) .mg-num { background: var(--coral-l); }
+.mg-card:nth-child(4n+4) .mg-num { background: var(--lav-l); }
+.mg-t { font-family: 'Fredoka', 'Noto Color Emoji', sans-serif; font-weight: 600; font-size: 10.6px; line-height: 1.1; }
+.mg-d { font-size: 8.6px; line-height: 1.28; color: var(--ink2); margin-top: 3px; }
+.mg-card.mg-info { justify-content: center; padding: 10px 11px; background: var(--teal-l); }
+.mg-card.mg-info.sun { background: var(--sun-l); }
+.mg-card.mg-info.coral { background: var(--coral-l); }
+.mg-card.mg-info.lav { background: var(--lav-l); }
+.mg-card.mg-info h4 { font-family: 'Fredoka', 'Noto Color Emoji', sans-serif; font-weight: 600; font-size: 11.6px; line-height: 1.15; margin: 0 0 4px; }
+.mg-card.mg-info p { font-size: 8.8px; line-height: 1.34; color: var(--ink); }

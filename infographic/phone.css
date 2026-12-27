@@ -59,7 +59,7 @@
   .page .grid2, .page .grid3, .page .grid4, .page .pillars, .page .principles,
   .page .ail-grid, .page .ail-grid.c2, .page .ail-grid.c3, .page .ail-grid.c4,
   .page .persona-grid, .page .minigrid, .page .sponsor-grid, .page .linkcards,
-  .page .toc-grid, .page .starthere, .page .coo-board {
+  .page .toc-grid, .page .starthere, .page .coo-board, .page .mg-grid {
     grid-template-columns: 1fr !important;
   }
   .page .grid2 > *, .page .grid3 > *, .page .grid4 > * { min-width: 0 !important; }
@@ -143,6 +143,15 @@
   .page .toc-tile .tt { font-size: 17px !important; line-height: 1.18 !important; }
   .page .toc-tile .td { font-size: 13.8px !important; line-height: 1.38 !important; margin-top: 2px !important; }
   .page .toc-tile .arrow { font-size: 17px !important; }
+  .page .mg-grid { gap: 11px !important; }
+  .page .mg-card { padding: 9px 9px 11px !important; border-radius: 17px !important; }
+  .page .mg-card figcaption { gap: 8px !important; margin-top: 8px !important; }
+  .page .mg-num { width: 27px !important; height: 27px !important; font-size: 13.5px !important; border-radius: 9px !important; }
+  .page .mg-t { font-size: 17px !important; line-height: 1.18 !important; }
+  .page .mg-d { font-size: 14px !important; line-height: 1.45 !important; margin-top: 4px !important; }
+  .page .mg-card.mg-info { padding: 14px 14px !important; }
+  .page .mg-card.mg-info h4 { font-size: 18px !important; margin-bottom: 6px !important; }
+  .page .mg-card.mg-info p { font-size: 14.5px !important; line-height: 1.5 !important; }
   .page .starthere { gap: 10px !important; margin-top: 12px !important; }
   .page .starthere a { padding: 12px !important; gap: 11px !important; }
   .page .starthere .si { font-size: 23px !important; }

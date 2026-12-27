@@ -39,8 +39,10 @@ Copy the blocks as they are. Character counts are given where a form has a known
 | `store-assets/screenshot-03-park-plaza-1280x720.png` | 1280×720 | Screenshot: Park Plaza scouting with wild pigeons around the fountain |
 | `store-assets/screenshot-04-bathtime-1280x720.png` | 1280×720 | Screenshot: Bath Time! Five rescued pigeons splash around the Bath Time Pool in the Rescue Room |
 | `store-assets/screenshot-05-bathtime-closeup-1280x720.png` | 1280×720 | Screenshot: Bath Time close-up (zoomed in) with splashes, bubbles and flapping wings |
+| `store-assets/minigames/` (21 PNGs) | 1280×720 each | Mini-game gallery: one screenshot of every mini-game screen (file list in the bullet below) |
 
 - **Screenshots:** the five 1280×720 gameplay screenshots above come from the v1.62 web build at 1280×720 (Rescue Room, Care Bench gentle wash, Park Plaza, and two Bath Time shots). Use them for every store page (all limits pass). Phone QA shots in `shots/` (not committed) are an optional extra.
+- **Mini-game screenshots:** `store-assets/minigames/` holds 21 PNGs at 1280×720 from the same v1.62 web build, one per mini-game screen, with tutorial hints and pop-up toasts hidden. Files: `01-towel-capture`, `02-tug-of-war`, `03-egg-to-fegg-swap`, `04-tare-and-weigh`, `05-rotate-and-inspect`, `06-stringfoot-snip`, `07-wing-wrap`, `08-leg-wrap`, `09-open-wound-ointment`, `10-canker-medicine`, `11-bullied-pecked-dabs`, `12-partially-blind-eye-test`, `13-blind-pigeon-chimes`, `14-crop-blockage-warm-compress`, `15-hit-by-car-towel-slide`, `16-hawk-attack-lamp`, `17-blow-dart-pull`, `18-band-code-scan`, `19-painted-gentle-wash`, `20-cat-bite-gauze`, `21-event-released-snuggle` (each name ends in `-1280x720.png`). The same 21 shots, with captions, fill pages 19–20 of the overview PDF and site (`infographic/assets/minigames/` holds smaller 640×360 JPEG copies). Use them as extra gallery images where a portal allows more screenshots, or for update posts and press kits.
 
 ---
 
