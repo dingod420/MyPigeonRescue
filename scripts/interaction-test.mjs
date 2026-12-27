@@ -4,8 +4,8 @@
 // Needs playwright-core and its Chromium headless shell (the same driver as infographic/build.mjs):
 //   npm i --no-save playwright-core && npx playwright-core install chromium-headless-shell
 // Plays the real UI at phone size (390x844, touch taps, software WebGL) with the QA hook (?qa=1):
-// fresh-launch welcome card and sound chip, First Play Guide start and skip, Store sheet and scrim,
-// and world labels beside the zoom column in the city. Prints PASS/FAIL per check; exits 1 on a failure.
+// fresh-launch welcome card and sound chip, First Play Guide start and skip, Store sheet, top toast and scrim,
+// golden feather label clearance, and world labels beside the zoom column in the city. Prints PASS/FAIL per check; exits 1 on a failure.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,26 +87,6 @@ async function tap(selector) {
     await sleep(90);
   }
   throw new Error(`no stable tap box for ${selector}`);
-}
-
-/** Real touch tap on the modal backdrop strip above the sheet, at a point no toast covers. */
-async function tapScrim() {
-  const pt = await page.evaluate(() => {
-    const bd = document.querySelector('#modal-root .modal-backdrop');
-    if (!bd) return null;
-    // Bottom sheets are at most 88dvh tall (84dvh on wide screens), so the top band is always backdrop.
-    // Pick a spot there that no toast or chip covers, checked against the live hit test.
-    const maxY = Math.max(8, Math.floor(window.innerHeight * 0.12) - 6);
-    for (let y = maxY; y >= 6; y -= 8) {
-      for (const x of [6, 195, 384]) {
-        if (document.elementFromPoint(x, y) === bd) return { x, y };
-      }
-    }
-    return null;
-  });
-  if (!pt) return false;
-  await page.touchscreen.tap(pt.x, pt.y);
-  return true;
 }
 
 try {
@@ -210,13 +190,25 @@ try {
     topToast.visible === 1 && topToast.toastBottom !== null && topToast.toastBottom <= topToast.panelTop,
     `visible=${topToast.visible}/${topToast.shown} toastBottom=${topToast.toastBottom} panelTop=${topToast.panelTop} / ${topToast.text}`);
   check('the Store close button is the top element at its centre under a toast', topToast.closeHit, `hit=${topToast.hitClass}`);
-  const scrimOk = await tapScrim();
+  // v1.57: the top toast sits on the sheet's top scrim strip and used to swallow scrim taps. It must let taps through,
+  // so a real tap on the toast closes the sheet.
+  const through = await page.evaluate(() => {
+    const t = [...document.querySelectorAll('#toast-root .toast')].find((x) => getComputedStyle(x).display !== 'none');
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { pointer: getComputedStyle(t).pointerEvents, hit: String(hit?.className ?? hit?.tagName ?? ''), x, y };
+  });
+  check('a top toast lets taps through to the sheet scrim', !!through && through.pointer === 'none' && /modal-backdrop/.test(through.hit), `pointer-events=${through?.pointer} hit=${through?.hit}`);
+  if (through) await page.touchscreen.tap(through.x, through.y);
   await page.waitForFunction(() => !document.querySelector('#modal-root .modal-backdrop'), null, { timeout: 10000 }).catch(() => {});
   const closed = await page.evaluate(() => {
     const chip = document.querySelector('.sound-hint');
     return { open: !!document.querySelector('#modal-root .modal-backdrop'), display: chip ? getComputedStyle(chip).display : 'missing' };
   });
-  check('scrim tap closes the Store sheet and the chip shows again', scrimOk && !closed.open && closed.display !== 'none', `scrimTap=${scrimOk} open=${closed.open} chipDisplay=${closed.display}`);
+  check('a tap on the top toast (scrim strip) closes the Store sheet and the chip shows again', !!through && !closed.open && closed.display !== 'none', `open=${closed.open} chipDisplay=${closed.display}`);
 
   // v1.55: the bird inspect bar lies over the chip's centre. Toggle the bar's hidden flag (as inspecting
   // a bird does) and check the chip hides; the bar is empty here, so no real bird is needed for the rule.
@@ -231,6 +223,32 @@ try {
     return { display, back: getComputedStyle(chip).display };
   });
   check('sound chip is hidden while the bird inspect bar shows', inspectChip?.display === 'none' && inspectChip?.back !== 'none', `display=${inspectChip?.display} after=${inspectChip?.back}`);
+
+  // v1.57: the golden feather chip sits on a random tile, so another world label can land on it.
+  // Give the HUD a hotspot label and the feather label at the same spot; the feather must lift clear and keep its taps.
+  const featherFit = await page.evaluate(() => {
+    const hud = window.__mpr.hud;
+    hud.setLabels([
+      { id: 'hs_bench', text: 'Care Bench', sub: 'Triage & check-ins', world: { x: 0, y: 0, z: 0 }, tone: 'info', kind: 'hotspot' },
+      { id: 'golden_feather', text: '✨ Golden feather!', sub: 'Tap to catch it', world: { x: 0, y: 0, z: 0 }, tone: 'warn', kind: 'feather' },
+    ]);
+    hud.positionLabels(() => ({ x: 195, y: 420, visible: true }));
+    const a = document.querySelector('#world-labels [data-label-id="hs_bench"]');
+    const b = document.querySelector('#world-labels [data-label-id="golden_feather"]');
+    if (!a || !b) return { error: 'labels missing' };
+    const ar = a.getBoundingClientRect();
+    const br = b.getBoundingClientRect();
+    const overlap = br.left < ar.right - 1 && br.right > ar.left + 1 && br.top < ar.bottom - 1 && br.bottom > ar.top + 1;
+    const hit = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2);
+    hud.setLabels([]); // the game's label refresh puts the real labels back on the next slow tick
+    return {
+      overlap, gap: Math.round(ar.top - br.bottom), featherHit: !!hit && (hit === b || b.contains(hit)),
+      hit: String(hit?.className ?? hit?.tagName ?? ''),
+    };
+  });
+  check('the golden feather label lifts clear of another label at the same spot and keeps its taps',
+    !!featherFit && !featherFit.error && !featherFit.overlap && featherFit.gap >= 2 && featherFit.gap <= 8 && featherFit.featherHit,
+    featherFit?.error ?? `overlap=${featherFit.overlap} gap=${featherFit.gap}px hit=${featherFit.featherHit} (${featherFit.hit})`);
 
   // Go Scouting sheet, then the city view. The fresh save opens scouting at guide step 3, so the QA hook
   // unlocks the step and starts the trip; the sheet itself is opened with a real tap on the dock.

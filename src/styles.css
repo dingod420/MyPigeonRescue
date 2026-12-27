@@ -2566,6 +2566,9 @@ body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open)
 /* v1.56 (phone play test): with a sheet open, the top-docked toast sat on the "Lv N" pill, XP bar and ticket pill
    and they peeked out under it. Hide the top HUD rows while a modal or sheet is open so no HUD text sticks out. */
 body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) .hud-top { visibility: hidden; }
+/* v1.57: a top-docked toast sits on the sheet's top scrim strip, where it swallowed scrim taps until it timed out.
+   Let taps pass through it (no toast has a tap action), so a tap there closes the sheet like any scrim tap. */
+body:has(.modal-backdrop, #bench-root.open, #capture-root.open, #fegg-root.open) #toast-root .toast { pointer-events: none; }
 
 /* ===== v1.10 interaction batch: juicy taps, sound + motion, golden feather, carrier peek ===== */
 .juicy-pop:not(.world-label):not(.hud-room-chip):not(.pill) { animation: juicy-pop 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }

@@ -82,6 +82,39 @@ export function placeLabel(
   return { x, y };
 }
 
+export type LabelBox = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * v1.57: the hidden golden feather sits on a random floor tile, so its small "✨ Golden feather!" chip often lands on
+ * another world label (Care Bench, a bowl, a bird...). Its bubble hangs above the tile: bottom edge at y.
+ * If its box overlaps another label box, lift the bubble just above that label; when the top clamp (HUD rows, hint
+ * bar) leaves no room up there, drop it just below instead. Returns the new bottom edge (the anchor y).
+ */
+export function clearLabelOverlap(box: LabelBox, others: LabelBox[], topClamp: number, vh: number, gap = 4): number {
+  const h = box.bottom - box.top;
+  let top = box.top;
+  let bottom = box.bottom;
+  const hitsAt = (): LabelBox[] => others.filter((o) => box.left < o.right - 1 && box.right > o.left + 1 && top < o.bottom - 1 && bottom > o.top + 1);
+  for (let pass = 0; pass < 4; pass++) {
+    const hits = hitsAt();
+    if (hits.length === 0) break;
+    const upTop = Math.min(...hits.map((o) => o.top)) - gap - h;
+    if (upTop >= topClamp) {
+      top = upTop;
+      bottom = upTop + h;
+      continue;
+    }
+    const downBottom = Math.max(...hits.map((o) => o.bottom)) + gap + h;
+    if (downBottom <= vh - 150) {
+      bottom = downBottom;
+      top = downBottom - h;
+      continue;
+    }
+    break;
+  }
+  return bottom;
+}
+
 export class Hud {
   private hudEl: HTMLElement;
   private labelEl: HTMLElement;
@@ -521,16 +554,17 @@ export class Hud {
         else this.zoomRetryAt = now + 400;
       }
     }
+    const zr = this.zoomRect && this.zoomRect.vw === vw && this.zoomRect.vh === vh ? this.zoomRect : null;
+    // v1.57: lay all labels out first (sizes are cached, so no DOM reads), lift the golden feather chip clear of the
+    // other labels, then write the styles. The two passes keep the feather visible and tappable on any random tile.
+    const placed: Array<{ id: string; el: HTMLElement; x: number; y: number; w: number; h: number; shown: boolean }> = [];
     for (const l of this.labels) {
       const els = this.labelEls.get(l.id);
       if (!els) continue;
       const p = project(l.world);
       for (const el of els) {
         if (!p.visible || p.y < -30 || p.y > vh + 30) {
-          if (el.style.opacity !== '0') {
-            el.style.opacity = '0';
-            el.style.pointerEvents = 'none';
-          }
+          placed.push({ id: l.id, el, x: 0, y: 0, w: 0, h: 0, shown: false });
           continue;
         }
         // v1.8: sizes are measured once per label rebuild, so the per-frame update never forces layout.
@@ -540,14 +574,35 @@ export class Hud {
           this.labelSizes.set(el, size);
         }
         // Pin labels for off-screen points (like the Care Bench or Front Door) to the portrait screen edges.
-        const zr = this.zoomRect && this.zoomRect.vw === vw && this.zoomRect.vh === vh ? this.zoomRect : null;
         const { x, y } = placeLabel(p, size, vw, vh, this.topClamp, zr);
-        const tf = `translate(-50%, -100%) translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-        if (el.style.transform !== tf) el.style.transform = tf;
-        if (el.style.opacity !== '1') {
-          el.style.opacity = '1';
-          el.style.pointerEvents = 'auto';
+        placed.push({ id: l.id, el, x, y, w: size.w, h: size.h, shown: true });
+      }
+    }
+    for (const f of placed) {
+      if (f.id !== 'golden_feather' || !f.shown) continue;
+      const others: LabelBox[] = placed
+        .filter((o) => o !== f && o.shown)
+        .map((o) => ({ left: o.x - o.w / 2, top: o.y - o.h, right: o.x + o.w / 2, bottom: o.y }));
+      f.y = clearLabelOverlap({ left: f.x - f.w / 2, top: f.y - f.h, right: f.x + f.w / 2, bottom: f.y }, others, this.topClamp, vh);
+      // Lifting the chip can bring it level with the zoom column; slide it left of "+" again if so.
+      if (zr && f.x + f.w / 2 > zr.left - 6 && f.y > zr.top - 6 && f.y - f.h < zr.bottom + 6) {
+        const halfW = Math.min(f.w / 2, vw / 2 - 8);
+        f.x = Math.max(halfW + 6, zr.left - 6 - halfW);
+      }
+    }
+    for (const it of placed) {
+      if (!it.shown) {
+        if (it.el.style.opacity !== '0') {
+          it.el.style.opacity = '0';
+          it.el.style.pointerEvents = 'none';
         }
+        continue;
+      }
+      const tf = `translate(-50%, -100%) translate(${Math.round(it.x)}px, ${Math.round(it.y)}px)`;
+      if (it.el.style.transform !== tf) it.el.style.transform = tf;
+      if (it.el.style.opacity !== '1') {
+        it.el.style.opacity = '1';
+        it.el.style.pointerEvents = 'auto';
       }
     }
   }
