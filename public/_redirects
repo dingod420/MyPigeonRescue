@@ -1,0 +1,7 @@
+# Cloudflare Pages redirects for the web build (releases/my-pigeon-rescue-web-dist).
+# Legal pages are static files; the game itself is a single-page app with an /index.html fallback.
+/privacy /privacy.html 200
+/privacy/ /privacy.html 200
+/terms /terms.html 200
+/terms/ /terms.html 200
+/* /index.html 200

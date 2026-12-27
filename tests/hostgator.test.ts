@@ -32,6 +32,7 @@ describe('HostGator copy (subdomain root)', () => {
 
   it('keeps a root-relative privacy link on the web build only', () => {
     expect(privacyPolicyHref('web', '/privacy')).toBe('/privacy');
-    expect(privacyPolicyHref('fb', '/privacy')).toBe('');
+    expect(privacyPolicyHref('portal', '/privacy')).toBe('');
+    expect(privacyPolicyHref('stripped', '/privacy')).toBe('');
   });
 });

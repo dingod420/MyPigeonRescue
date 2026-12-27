@@ -1,13 +1,12 @@
 import type { Settings, WeatherPreset } from '../state/types';
 import { cooSyllables, type BirdVoice, type CooSyllablePlan } from '../systems/coos';
+import { loadCustomMusic } from './customMusic';
 
 type SfxName =
   | 'click' | 'toggle' | 'open' | 'close' | 'snip' | 'success' | 'error' | 'penalty'
   | 'heart' | 'coin' | 'levelUp' | 'coo' | 'scuffle' | 'splash' | 'spray' | 'draw' | 'crate'
   | 'release' | 'miss' | 'capture' | 'tada' | 'page' | 'tickGood' | 'tickBad' | 'pour' | 'wipe' | 'sparkle' | 'egg' | 'wheelTick'
   | 'place' | 'pickup' | 'rotate' | 'window' | 'buy' | 'unlock' | 'sweep' | 'toss' | 'treat' | 'drip' | 'scale' | 'hatch' | 'weather' | 'chirp' | 'party' | 'egg_tap';
-
-const CUSTOM_AUDIO_MANIFEST = 'audio/manifest.json';
 
 // ---- Wave 3: context helpers (pure, unit-tested) -----------------------------------------
 
@@ -1033,36 +1032,28 @@ export class AudioManager {
     this.customActive = false;
   }
 
-  /** Wave 3 hook: look for custom music stems in /audio/manifest.json and fall back to the synth loop. */
+  /** Wave 3 hook: look for custom music stems in audio/manifest.json and fall back to the synth loop. */
   private async tryCustomMusic(): Promise<void> {
     if (!this.ctx || !this.musicGain || this.customTried) return;
     this.customTried = true;
-    try {
-      const res = await fetch(CUSTOM_AUDIO_MANIFEST, { cache: 'force-cache' });
-      if (!res.ok) throw new Error('no manifest');
-      const manifest = await res.json() as { tracks?: Array<{ file: string; volume?: number }> };
-      const track = manifest.tracks?.[0];
-      if (!track?.file) throw new Error('no tracks');
-      const audioRes = await fetch(`audio/${track.file}`);
-      if (!audioRes.ok) throw new Error('no audio');
-      const arr = await audioRes.arrayBuffer();
-      const buf = await this.ctx.decodeAudioData(arr);
+    const track = await loadCustomMusic(this.ctx);
+    if (track) {
       if (!this.settings.useCustomMusic) return;
       this.stopSynthBgm(0.4);
       const src = this.ctx.createBufferSource();
-      src.buffer = buf;
+      src.buffer = track.buffer;
       src.loop = true;
       const g = this.ctx.createGain();
-      g.gain.value = Math.max(0.2, Math.min(1, track.volume ?? 0.8));
+      g.gain.value = track.volume;
       src.connect(g);
       g.connect(this.musicGain);
       src.start();
       this.customSource = src;
       this.customActive = true;
-    } catch {
-      // No custom stems available: keep the synthesized cozy loop.
-      if (this.settings.useCustomMusic && this.musicGain) this.startSynthBgm(this.mood);
+      return;
     }
+    // No custom stems available: keep the synthesized cozy loop.
+    if (this.settings.useCustomMusic && this.musicGain) this.startSynthBgm(this.mood);
   }
 
   // ---- SFX synthesis ------------------------------------------------------------------

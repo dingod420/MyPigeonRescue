@@ -11,7 +11,8 @@ plain static files.
    - builds the web game with `.env.hostgator` (`VITE_PRIVACY_URL=/privacy`), so the Privacy Policy button links to `/privacy` on the same domain;
    - patches the copied `privacy.html` so it names PigeonLife.org / HostGator as the host of this copy;
    - writes `hostgator/My-Pigeon-Rescue-hostgator.zip` with `index.html`, `.htaccess`, `assets/`, `icons/`, `art/`, `audio/`, `privacy.html`, `manifest.webmanifest`, `sw.js` and `workbox-*.js` at the ZIP root.
-3. This build overwrites `dist/`. Run `npm run build` to make `dist/` the default Freebuff web build again.
+   - leaves out `_headers` and `_redirects`, which are for Cloudflare Pages only.
+3. This build overwrites `dist/`. Run `npm run build` (or `npm run package:builds`) to make `dist/` the default web build again.
 
 ## Upload
 
@@ -26,5 +27,5 @@ plain static files.
 - `.htaccess` rewrites `/privacy` to `privacy.html`, sets the `.webmanifest` MIME type and marks `sw.js`, `index.html` and `manifest.webmanifest` as `no-cache`.
 - Do not upload `worker.js` or `manifest.json` from `freebuff-sites-build/`; those are for Freebuff Sites only.
 - To update: run `npm run package:hostgator` again, upload the new ZIP to the same document root and extract it over the old files. Returning players get the new build on their next visit.
-- The Facebook Instant Games ZIP (`npm run package:fb`) is separate and goes to Meta, not to HostGator.
+- The portal and stripped ZIPs in `releases/` (from `npm run package:builds`) are separate and are not part of the HostGator copy.
 - Not yet tried on HostGator: the first check is the two addresses in step 5.

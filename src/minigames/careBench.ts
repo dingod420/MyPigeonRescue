@@ -344,7 +344,7 @@ export class CareBenchFlow {
       ${miteNote ? `<div class="diag-mite-note" role="note">${miteNote}</div>` : ''}
       ${eventNote}
       ${this.traySectionHtml(bird)}
-      <div class="inspect-tips">Look for the clearest tell. A wrong guess causes only a small, gentle dip.</div>
+      <div class="inspect-tips">Look for the clearest tell. A wrong diagnosis costs −5 Health and −8 Happiness.</div>
       ${feedback ? `<div class="bench-feedback warn" role="status">${feedback}</div>` : ''}
       <div class="diagnosis-grid">${cards}</div>`;
     this.frame(2, 'Rotate & inspect', body, 'bench-inspect');

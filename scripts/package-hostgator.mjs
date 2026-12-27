@@ -12,14 +12,14 @@
  *   shipping stale text. The source page (public/privacy.html) and the Freebuff build stay unchanged.
  * - Zips the CONTENTS of the build folder plus hostgator/.htaccess, so index.html sits at the ZIP root.
  *   Extract the ZIP straight into the subdomain document root (for example /public_html/play).
- * - Refuses the default Freebuff web build, a Facebook build, missing web files and a bad .htaccess.
- * - Leaves out fbapp-config.json (Facebook Instant Games only).
+ * - Refuses the default Freebuff web build, a portal or stripped build, missing web files and a bad .htaccess.
+ * - Leaves out the Cloudflare Pages files (_headers, _redirects), which are not used on HostGator.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
-import { createZip } from '../src/platform/fbBundle.ts';
+import { createZip } from '../src/platform/zip.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -79,8 +79,8 @@ let privacy = readFileSync(privacyFile, 'utf8');
 if (!privacy.includes('self-hosted web version')) {
   const swaps = [
     [
-      '<p class="updated">Last updated: December 25, 2026</p>',
-      '<p class="updated">Last updated: December 26, 2026</p>',
+      '<p class="updated">Last updated: December 27, 2026</p>',
+      '<p class="updated">Last updated: December 28, 2026</p>',
     ],
     [
       '<li>the web version at <strong>https://my-pigeon-rescue-bdy930.freebuff.site</strong>, which runs in a browser or as an installed app;</li>',
@@ -97,9 +97,9 @@ if (!privacy.includes('self-hosted web version')) {
   }
   writeFileSync(privacyFile, privacy);
 }
-if (!privacy.includes('Last updated: December 26, 2026')) fail('privacy.html was not patched for the HostGator copy.');
+if (!privacy.includes('Last updated: December 28, 2026')) fail('privacy.html was not patched for the HostGator copy.');
 
-const SKIP = new Set(['fbapp-config.json']);
+const SKIP = new Set(['_headers', '_redirects']);
 const entries = [
   ...walk(srcDir)
     .map((full) => ({ full, name: relative(srcDir, full).split(sep).join('/') }))

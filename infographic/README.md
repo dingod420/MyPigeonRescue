@@ -1,6 +1,6 @@
 # My Pigeon Rescue — interactive infographic overview (PDF source)
 
-The deliverable is `My-Pigeon-Rescue-Overview.pdf` in the project root: an 18-page, A4, infographic-style overview of My Pigeon Rescue — By PigeonLife.org (v1.61, December 2026).
+The deliverable is `My-Pigeon-Rescue-Overview.pdf` in the project root: an 18-page, A4, infographic-style overview of My Pigeon Rescue — By PigeonLife.org (v1.62, December 2026).
 
 ## What is interactive
 - **100 internal jumps**: contents tiles, cover chapter links, footer Contents / Prev / Next buttons, page-number links, "Jump back in" list.
@@ -32,6 +32,11 @@ Page 18 now reads "Accurate to the live game (v1.55, December 2026)" and "609 te
 
 ## v1.59 byline refresh (Dec 27, 2026)
 The game is now credited "By PigeonLife.org": the cover has a "By PigeonLife.org" pill under the title, page 2's kicker and all 17 page footers read "My Pigeon Rescue · By PigeonLife.org · Overview · Dec 2026", the page 17 About card says "made by PigeonLife.org" with a byline chip, the page 18 quote credit names PigeonLife.org, and page 18 now reads "Accurate to the live game (v1.59, December 2026)" and "623 tests, all passing" (was v1.58 and 619 tests). `README.md` / this file say v1.59. The PDF was rebuilt (`My-Pigeon-Rescue-Overview.pdf`, 18 A4 pages, 5.73 MB, fonts embedded, text extractable, 115 link annotations, no overflow, smallest free gap 92 px on page 15, 6,004,943 bytes, sha256 b1bea267a8bf7811…) and copied to both places: the project root and `freebuff-sites-build-overview/assets/`. The overview site preview and production were redeployed (`ov-v159-prev-20261227`, `ov-v159-prod-20261227`) and checked live: HTML shows v1.59, 623 tests and the byline, and the hosted PDF matches the local file byte for byte.
+
+## v1.62 multi-platform HTML5 builds (Dec 27, 2026)
+Facebook Instant Games is removed: the three HTML5 build modes (web PWA, portal, stripped) replace it, with `scripts/package-builds.mjs` writing `releases/` and running the preflight checks. Overview copy on pages 2 and 18 now names the web, portal (itch.io, Newgrounds, Game Jolt, Mayavoo) and stripped (Coolmath Games, Kongregate) editions instead of the Facebook build, and page 18 reads `(v1.62, December 2026)` and `609 tests, all passing`.
+- `infographic/index.html`: page 2 rule "No sign-up, no tracking" and page 18 About/sponsor lines updated for the portal and stripped builds (sponsor credit stays off the stripped build); no links added or removed. Page 18 version and test count updated to v1.62 / 609 tests.
+- The PDF was rebuilt (`My-Pigeon-Rescue-Overview.pdf`, 18 A4 pages, 5.73 MB, 6,005,140 bytes, sha256 feb99a4aff757ef3…, 115 link annotations, errors none, smallest free gap 92 px on page 15; 0 "Facebook" in the extracted text; the hosted overview copy was not redeployed in this step).
 
 ## v1.61 Facebook submission prep (Dec 27, 2026)
 Store images, a Terms of Service page and listing doc updates for the Facebook Instant Games submission; no game logic or game copy changed.

@@ -44,8 +44,8 @@ import { Hud, type DecorRotation, type HudLabel } from './ui/hud';
 import { Modals, type AdoptThanks } from './ui/modals';
 import { birdPortrait, esc, foodShort, morphName, qs, rewardNote, showToast, itemName } from './ui/helpers';
 import { initPreloader, type PreloaderController } from './ui/preloader';
-import { IS_FB_BUILD, qaModeEnabled } from './platform/target';
-import { createInstantPlatform, wrapPreloaderForInstant, type InstantPlatform, type InstantSaveStore } from './platform/fbInstant';
+import { PWA_ENABLED, qaModeEnabled } from './platform/target';
+import { inspectRenameButtonHtml, inspectRenameHtml } from './ui/textInputs';
 import { CareBenchFlow } from './minigames/careBench';
 import { CaptureTowelGame } from './minigames/captureTowel';
 import { RotateInspectGame } from './minigames/rotateAndInspect';
@@ -138,12 +138,10 @@ interface BootContext {
   audioUnlock: AudioUnlockState;
   disableAudio: () => void;
   markAudioReady: () => void;
-  /** Facebook build only: the Instant Games SDK bridge. Null on the web build. */
-  instant: InstantPlatform | null;
 }
 
 function boot(ctx: BootContext): void {
-  const { store, audio, loading, unlockAudio, audioUnlock, disableAudio, markAudioReady, instant } = ctx;
+  const { store, audio, loading, unlockAudio, audioUnlock, disableAudio, markAudioReady } = ctx;
   // Browsers only start game audio after a tap. Show a clear prompt until sound is really running.
   const soundHintEl = document.createElement('button');
   soundHintEl.type = 'button';
@@ -2312,14 +2310,14 @@ function boot(ctx: BootContext): void {
     const hint = pv.canPet
       ? `Tap the bird or Pet (${pv.petsLeft} pet${pv.petsLeft === 1 ? '' : 's'} left in 24 h). Drag to turn. Pinch or scroll to zoom. Tap the floor or Done to step back.`
       : esc(pv.error ?? `${bird.name} is all wiggled out. Let them settle for a moment.`);
-    inspectBarEl.innerHTML = `<div class="inspect-bar-text"><div class="inspect-bar-title">🔍 ${esc(bird.name)}</div><div class="inspect-bar-hint">${hint}</div></div><div class="inspect-bar-actions"><button type="button" class="inspect-pet" data-inspect-pet="${esc(bird.id)}" aria-label="Pet ${esc(bird.name)}" ${pv.canPet ? '' : 'disabled'}>🤚 Pet</button><button type="button" class="inspect-rename-btn" data-inspect-rename="${esc(bird.id)}" aria-label="Rename ${esc(bird.name)}" title="Rename">✏️</button><button type="button" data-inspect-card="${esc(bird.id)}" aria-label="Open the bird card for ${esc(bird.name)}">📋 Card</button><button type="button" class="inspect-done" data-inspect-exit>Done</button></div>`;
+    inspectBarEl.innerHTML = `<div class="inspect-bar-text"><div class="inspect-bar-title">🔍 ${esc(bird.name)}</div><div class="inspect-bar-hint">${hint}</div></div><div class="inspect-bar-actions"><button type="button" class="inspect-pet" data-inspect-pet="${esc(bird.id)}" aria-label="Pet ${esc(bird.name)}" ${pv.canPet ? '' : 'disabled'}>🤚 Pet</button>${inspectRenameButtonHtml(bird.id, bird.name)}<button type="button" data-inspect-card="${esc(bird.id)}" aria-label="Open the bird card for ${esc(bird.name)}">📋 Card</button><button type="button" class="inspect-done" data-inspect-exit>Done</button></div>`;
     inspectBarEl.hidden = false;
   }
 
   function renderInspectRename(bird: Pigeon): void {
     if (!inspectBarEl) return;
     inspectPetReady = previewPet(bird, store.now(), dayKey(store.now())).canPet;
-    inspectBarEl.innerHTML = `<div class="inspect-bar-text"><div class="inspect-bar-title">✏️ Rename ${esc(bird.name)}</div><div class="inspect-bar-hint">Pick a short name. Up to 16 letters.</div></div><div class="inspect-bar-actions"><input type="text" class="text-input inspect-rename-input" data-inspect-rename-input maxlength="16" value="${esc(bird.name)}" aria-label="Bird name" autocomplete="off" /><button type="button" class="inspect-done" data-inspect-rename-save>Save</button><button type="button" data-inspect-rename-cancel>Cancel</button></div>`;
+    inspectBarEl.innerHTML = inspectRenameHtml(bird.name);
     inspectBarEl.hidden = false;
     const input = inspectBarEl.querySelector<HTMLInputElement>('[data-inspect-rename-input]');
     input?.focus();
@@ -3151,38 +3149,16 @@ function boot(ctx: BootContext): void {
   syncSoundHint();
 
   // ---- Visibility / lifecycle -----------------------------------------------------------
-  // v1.36: FBInstant.onPause() pauses the game without a DOM visibility event. Stay paused until a tap or focus returns.
-  let instantPaused = false;
-  const resumeInstant = (fromGesture: boolean): void => {
-    if (!instantPaused) return;
-    instantPaused = false;
-    lastFrameTs = performance.now();
-    void audio.resume(fromGesture);
-  };
-  if (instant) {
-    instant.onPause(() => {
-      if (instantPaused) return;
-      instantPaused = true;
-      store.setActive(false);
-      store.saveNow();
-      void instant.flush();
-      audio.suspend();
-    });
-    window.addEventListener('pointerdown', () => resumeInstant(true), { capture: true, passive: true });
-    window.addEventListener('focus', () => resumeInstant(false));
-  }
   document.addEventListener('visibilitychange', () => {
     const hidden = document.hidden;
-    store.setActive(!hidden && !instantPaused);
+    store.setActive(!hidden);
     if (hidden) {
       // Mobile Safari skips beforeunload: flush on every hide.
       store.saveNow();
       void cloud?.flush();
-      void instant?.flush();
       audio.suspend();
       return;
     }
-    resumeInstant(false);
     void audio.resume();
     lastFrameTs = performance.now();
     applyTimeLighting();
@@ -3194,7 +3170,6 @@ function boot(ctx: BootContext): void {
   window.addEventListener('pagehide', () => {
     store.saveNow();
     void cloud?.flush();
-    void instant?.flush();
   });
   // Two-tab clobber warning: if another tab saved clearly newer progress, tell the player.
   let lastStorageToastAt = 0;
@@ -3285,7 +3260,6 @@ function boot(ctx: BootContext): void {
     el.querySelector('[data-update-reload]')?.addEventListener('click', () => {
       store.saveNow();
       void cloud?.flush();
-      void instant?.flush();
       void updateSW?.(true);
     });
     el.querySelector('[data-update-dismiss]')?.addEventListener('click', () => {
@@ -3303,22 +3277,26 @@ function boot(ctx: BootContext): void {
     showUpdateBanner();
   }
 
-  try {
-    updateSW = registerSW({
-      immediate: true,
-      onNeedRefresh() {
-        swUpdatePending = true;
-        maybeShowUpdateBanner();
-        if (!swUpdatePending) return;
-        if (swUpdateTimer) window.clearInterval(swUpdateTimer);
-        swUpdateTimer = window.setInterval(maybeShowUpdateBanner, 1500);
-      },
-      onOfflineReady() {
-        showToast('My Pigeon Rescue is ready to play offline!', 'good', '📴');
-      },
-    });
-  } catch {
-    // PWA registration is best-effort (e.g. unsupported browsers).
+  // v1.62: the service worker and install prompts stay on the web build only (VITE_PWA=1).
+  // Portal and stripped builds never register a service worker (it causes caching conflicts in iframes).
+  if (PWA_ENABLED) {
+    try {
+      updateSW = registerSW({
+        immediate: true,
+        onNeedRefresh() {
+          swUpdatePending = true;
+          maybeShowUpdateBanner();
+          if (!swUpdatePending) return;
+          if (swUpdateTimer) window.clearInterval(swUpdateTimer);
+          swUpdateTimer = window.setInterval(maybeShowUpdateBanner, 1500);
+        },
+        onOfflineReady() {
+          showToast('My Pigeon Rescue is ready to play offline!', 'good', '📴');
+        },
+      });
+    } catch {
+      // PWA registration is best-effort (e.g. unsupported browsers).
+    }
   }
 
   // ---- Initial scene --------------------------------------------------------------------
@@ -3366,7 +3344,7 @@ function boot(ctx: BootContext): void {
     if (dt <= 0) return;
 
     // Pause active-play timers, decay, messes and contagion while a menu modal (Settings, Guide, Draw, Store) is open.
-    store.setActive(!document.hidden && !modals.isOpen() && !instantPaused);
+    store.setActive(!document.hidden && !modals.isOpen());
 
     if (store.isActive) {
       store.tick(dt);
@@ -3479,33 +3457,16 @@ function boot(ctx: BootContext): void {
   };
 }
 async function startApp(): Promise<void> {
-  const baseLoading = initPreloader();
-  // v1.36: the Facebook build starts the Instant Games SDK inside its frame and loads player data
-  // before the store is built. The web build skips this block and stays local-first.
-  let instant: InstantPlatform | null = null;
-  let instantStore: InstantSaveStore | null = null;
-  let loading: PreloaderController = baseLoading;
-  if (IS_FB_BUILD) {
-    baseLoading.setProgress(8, 'Connecting to your player profile…');
-    instant = createInstantPlatform();
-    await instant.initialize();
-    loading = wrapPreloaderForInstant(baseLoading, instant);
-    loading.setProgress(10, 'Checking your saved sanctuary…');
-    const saved = await instant.loadPlayerData();
-    instantStore = instant.createStorage(saved);
-    loading.setProgress(20, 'Warming the rescue room…');
-  }
+  const loading: PreloaderController = initPreloader();
   // Ask the browser to keep the local save when it can (best effort; helps the PWA stay saved).
-  if (!IS_FB_BUILD) {
-    try {
-      if (navigator.storage?.persist) {
-        void navigator.storage.persisted().then((kept) => (kept ? true : navigator.storage.persist())).catch(() => false);
-      }
-    } catch {
-      // Persistent storage is optional.
+  try {
+    if (navigator.storage?.persist) {
+      void navigator.storage.persisted().then((kept) => (kept ? true : navigator.storage.persist())).catch(() => false);
     }
+  } catch {
+    // Persistent storage is optional.
   }
-  const store = instantStore ? new Store({ storage: instantStore.storage }) : new Store();
+  const store = new Store();
   const audio = new AudioManager();
   audio.applySettings(store.state.settings);
 
@@ -3567,7 +3528,7 @@ async function startApp(): Promise<void> {
   loading.setProgress(34, 'Folding the vet wraps…');
   // Let the browser paint the 34% frame before boot builds the 3D scenes.
   await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-  boot({ store, audio, loading, unlockAudio, audioUnlock, disableAudio, markAudioReady, instant });
+  boot({ store, audio, loading, unlockAudio, audioUnlock, disableAudio, markAudioReady });
 }
 
 void startApp().catch(() => {

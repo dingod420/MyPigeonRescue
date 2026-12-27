@@ -18,13 +18,15 @@ describe('v1.59 byline: My Pigeon Rescue · By PigeonLife.org', () => {
     expect(CREATOR_TAG).toBe(APP_BYLINE);
   });
 
-  it('shows the byline in the About section on both builds as plain text, with no PigeonLife.org link', () => {
-    for (const target of ['web', 'fb'] as const) {
+  it('shows the byline in the About section on the full builds (v1.62: the PigeonLife.org support card is now live too)', () => {
+    for (const target of ['web', 'portal'] as const) {
       const html = aboutSectionHtml(target, { version: '1.0.0' });
       expect(html).toContain('<p class="about-byline">By PigeonLife.org</p>');
-      expect(html).not.toContain('Support PigeonLife.org');
-      expect(html).not.toMatch(/href="[^"]*pigeonlife/i);
+      expect(html).toContain('href="https://pigeonlife.org/"');
     }
+    // The stripped build keeps no domain or outside name at all.
+    const stripped = aboutSectionHtml('stripped', { version: '1.0.0' });
+    expect(stripped).not.toMatch(/pigeonlife/i);
   });
 
   it('puts the byline in the page title, preloader, manifest and privacy page', async () => {
@@ -52,8 +54,6 @@ describe('v1.59 byline: My Pigeon Rescue · By PigeonLife.org', () => {
     expect(readme).toContain('MIT © 2026 PigeonLife.org.');
     const license = await readProjectFile('LICENSE');
     expect(license).toContain('Copyright (c) 2026 PigeonLife.org');
-    const listing = await readProjectFile('docs', 'FACEBOOK_APP_LISTING.md');
-    expect(listing.split('\n')[0]).toContain('My Pigeon Rescue · By PigeonLife.org');
     const overview = await readProjectFile('infographic', 'index.html');
     expect(overview).toContain('<div class="cover-byline">By PigeonLife.org</div>');
     expect(overview).toContain('My Pigeon Rescue · By PigeonLife.org · Overview · Dec 2026');

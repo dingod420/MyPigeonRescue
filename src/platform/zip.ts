@@ -1,70 +1,13 @@
 /**
- * v1.36: Facebook Instant Games bundle checks and a small dependency-free ZIP writer.
+ * Dependency-free ZIP writer and reader.
  *
- * This file has no imports on purpose: scripts/zip-fb.mjs runs it directly with Node's
- * built-in TypeScript support. Keep the syntax erasable (no enums, no parameter properties).
+ * This file has no imports on purpose: scripts/package-builds.mjs and scripts/package-hostgator.mjs
+ * run it directly with Node's built-in TypeScript support. Keep the syntax erasable
+ * (no enums, no parameter properties).
+ *
+ * ZIP layout: store or deflate, no data descriptors, UTF-8 names, forward-slash POSIX paths,
+ * regular-file mode bits (0644) so unzip on Linux and macOS creates readable files.
  */
-
-export const FB_ENTRY_FILE = 'index.html';
-export const FB_CONFIG_FILE = 'fbapp-config.json';
-export const FB_SDK_SCRIPT_URL = 'https://connect.facebook.net/en_US/fbinstant.8.0.js';
-
-/**
- * Checks a built folder before it is zipped. Returns a list of problems; empty means ready.
- * - index.html and fbapp-config.json must sit at the bundle root.
- * - sw.js means this is the web PWA build, not the Facebook build.
- * - index.html must load the Instant Games SDK 8.0 script from the CDN before the game bundle.
- */
-export function validateFbBundle(
-  files: readonly string[],
-  indexHtml: string,
-  configJson: string | null,
-): string[] {
-  const errors: string[] = [];
-  const names = new Set(files.map((name) => name.replace(/\\/g, '/')));
-  if (!names.has(FB_ENTRY_FILE)) errors.push('index.html is missing from the bundle root.');
-  if ([...names].some((name) => /(^|\/)sw\.js$/.test(name))) {
-    errors.push('sw.js found: this is the web PWA build, not the Facebook build. Run "npm run build:fb" first.');
-  }
-  if (!names.has(FB_CONFIG_FILE)) {
-    errors.push('fbapp-config.json is missing from the bundle root.');
-  } else if (configJson === null || configJson.trim() === '') {
-    errors.push('fbapp-config.json is empty.');
-  } else {
-    try {
-      const parsed = JSON.parse(configJson) as { instant_games?: Record<string, unknown> } | null;
-      const games = parsed && typeof parsed === 'object' ? parsed.instant_games : undefined;
-      if (!games || typeof games !== 'object' || Array.isArray(games)) {
-        errors.push('fbapp-config.json needs an "instant_games" object.');
-      } else {
-        const menu = games.navigation_menu_version;
-        if (typeof menu !== 'string' || menu.trim() === '') {
-          errors.push('fbapp-config.json needs instant_games.navigation_menu_version.');
-        }
-        const orientation = games.orientation;
-        if (orientation !== undefined && orientation !== 'PORTRAIT' && orientation !== 'LANDSCAPE') {
-          errors.push('fbapp-config.json orientation must be PORTRAIT or LANDSCAPE.');
-        }
-      }
-    } catch {
-      errors.push('fbapp-config.json is not valid JSON.');
-    }
-  }
-  const sdkAt = indexHtml.indexOf(FB_SDK_SCRIPT_URL);
-  if (sdkAt < 0) {
-    errors.push('index.html does not load the Instant Games SDK 8.0 script: this is not a Facebook build.');
-  } else {
-    const appAt = indexHtml.indexOf('type="module"');
-    if (appAt >= 0 && sdkAt > appAt) {
-      errors.push('The Instant Games SDK script must load before the game bundle.');
-    }
-  }
-  return errors;
-}
-
-// ---------------------------------------------------------------------------------------------
-// ZIP writer (store or deflate, no data descriptors, UTF-8 names)
-// ---------------------------------------------------------------------------------------------
 
 export interface ZipEntryInput {
   name: string;
@@ -81,7 +24,7 @@ export interface ZipEntryInfo {
 }
 
 export interface ZipOptions {
-  /** Optional compressor (the Node script passes zlib deflateRawSync). Falls back to stored when not smaller. */
+  /** Optional compressor (the Node scripts pass zlib deflateRawSync). Falls back to stored when not smaller. */
   compress?: (data: Uint8Array) => Uint8Array;
   date?: Date;
   /** Unix mode bits for every file in the archive (default 0o644, a regular non-executable file). */

@@ -51,6 +51,18 @@ html, body {
   -webkit-user-select: none;
 }
 
+/* v1.62: portal and stripped builds run inside third-party iframes (itch.io, Newgrounds, Game Jolt,
+   Coolmath Games, Kongregate). Dynamic viewport height with a 100% fallback stops mobile browser
+   bars from clipping bottom buttons, and the safe-area inset keeps controls above home bars. */
+html.embed-root, html.embed-root body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+html.embed-root #app {
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+
 #game-canvas {
   position: absolute;
   inset: 0;

@@ -1,11 +1,13 @@
-import { IS_FB_BUILD, type BuildTarget } from '../platform/target';
+import type { BuildTarget } from '../platform/target';
 import { ABOUT_SUPPORT_HEADING, ABOUT_SUPPORT_LEAD, SUPPORT_GROUPS_ALL, type SupportGroup } from './supportLinks';
-import { APP_BYLINE } from './branding';
+import { APP_BYLINE, APP_TITLE } from './branding';
 
 /**
  * v1.35: About page copy and outside support links.
  * Everything players read here lives in this one file, so wording and links are easy to check.
- * v1.36: the support link data lives in supportLinks.ts, which is stubbed empty on the fb build.
+ * v1.62: full About page on the web and portal builds (Palomacy, PigeonLife.org, static Community
+ * Supporters, GitHub feedback link, Privacy Policy link). The stripped build swaps this module for
+ * aboutStripped.ts, so no link, URL, email or domain enters the stripped bundle.
  */
 
 export { ABOUT_SUPPORT_LEAD };
@@ -19,23 +21,23 @@ export const ABOUT_DISCLAIMER =
 
 export const ABOUT_PRIVACY_NOTE = 'No accounts and no tracking. Your sanctuary is saved on this device.';
 
-/** v1.36: empty on the Facebook build, so no donation or support link exists there at all. */
-export const SUPPORT_GROUPS: SupportGroup[] = IS_FB_BUILD ? [] : SUPPORT_GROUPS_ALL;
+export const FEEDBACK_URL = 'https://github.com/dingod420/MyPigeonRescue/issues';
+export const FEEDBACK_LABEL = '💬 Feedback & bug reports';
+
+export const SUPPORT_GROUPS: SupportGroup[] = SUPPORT_GROUPS_ALL;
 
 export interface CommunitySupporter {
   name: string;
   note?: string;
 }
 
-/** Static, tracker-free supporter credits. Add names here; they show on the web build only. */
+/** Static, tracker-free supporter credits. Add names here; they show on the full About page only. */
 export const COMMUNITY_SUPPORTERS: CommunitySupporter[] = [];
 
 /**
- * v1.37: live public Privacy Policy page (public/privacy.html, served at /privacy by the web host).
- * The web build shows it as a button in Settings → About; the fb build shows the same address as plain text.
- * v1.39: the web build can override the address with VITE_PRIVACY_URL. The HostGator copy
- * (.env.hostgator) sets /privacy, so its Privacy Policy button stays on its own subdomain.
- * The default stays the live Freebuff site.
+ * Live public Privacy Policy page (public/privacy.html, served at /privacy by the web host).
+ * VITE_PRIVACY_URL overrides the address (the HostGator copy sets /privacy, so its Privacy Policy
+ * button stays on its own subdomain). The default stays the live Freebuff site.
  */
 export const PRIVACY_POLICY_URL =
   (typeof import.meta.env.VITE_PRIVACY_URL === 'string' ? import.meta.env.VITE_PRIVACY_URL.trim() : '') ||
@@ -45,23 +47,23 @@ function escHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string));
 }
 
-/** Groups shown on a build: enabled https links on the web build only, none on the fb build. */
+/** Groups shown on a build: enabled https links on the web and portal builds, none on stripped. */
 export function visibleSupportGroups(target: BuildTarget, groups: readonly SupportGroup[] = SUPPORT_GROUPS): SupportGroup[] {
-  if (target === 'fb') return [];
+  if (target === 'stripped') return [];
   return groups.filter((g) => g.enabled && /^https:\/\//i.test(g.url));
 }
 
-/** Static credits shown on the web build only, and only when a name is present. */
+/** Static credits shown on the web and portal builds only, and only when a name is present. */
 export function visibleCommunitySupporters(target: BuildTarget, list: readonly CommunitySupporter[] = COMMUNITY_SUPPORTERS): CommunitySupporter[] {
-  if (target === 'fb') return [];
+  if (target === 'stripped') return [];
   return list.filter((s) => s.name.trim().length > 0);
 }
 
-/** https links on both builds; site-relative paths (/privacy.html) on the web build only. */
+/** https links on web and portal; site-relative paths (/privacy) on the web build only. */
 export function privacyPolicyHref(target: BuildTarget, url: string = PRIVACY_POLICY_URL): string {
   const u = url.trim();
   if (!u) return '';
-  if (/^https:\/\//i.test(u)) return u;
+  if (/^https:\/\//i.test(u)) return target === 'stripped' ? '' : u;
   if (target === 'web' && u.startsWith('/') && !u.startsWith('//')) return u;
   return '';
 }
@@ -71,21 +73,39 @@ export interface AboutHtmlOptions {
   supportGroups?: readonly SupportGroup[];
   supporters?: readonly CommunitySupporter[];
   privacyUrl?: string;
+  feedbackUrl?: string;
+}
+
+/** Plain-text About section for the stripped build: title, mission, disclaimer, project name and version only. */
+export function strippedAboutSectionHtml(version: string, title: string): string {
+  return `<section class="settings-section about-section">
+          <h3>ℹ️ About My Pigeon Rescue</h3>
+          <p class="about-byline">${escHtml(title)}</p>
+          <p class="settings-copy">${escHtml(ABOUT_MISSION)}</p>
+          <p class="settings-note"><strong>Disclaimer:</strong> ${escHtml(ABOUT_DISCLAIMER)}</p>
+          <div class="about-foot">
+            <span class="settings-note">Version ${escHtml(version)}</span>
+          </div>
+        </section>`;
 }
 
 /**
  * Settings → About section.
- * The fb build is educational only: mission, disclaimer and version (plus a plain-text privacy URL when set).
- * No support links, no supporter list and no anchors on the fb build.
+ * Full build: mission, disclaimer, support cards (Palomacy and PigeonLife.org), static supporter list,
+ * feedback link and Privacy Policy link. Every link opens only on a click, with target="_blank"
+ * rel="noopener noreferrer". The stripped build gets plain text with no links at all.
  */
 export function aboutSectionHtml(target: BuildTarget, opts: AboutHtmlOptions): string {
+  if (target === 'stripped') return strippedAboutSectionHtml(opts.version, APP_TITLE);
   const groups = visibleSupportGroups(target, opts.supportGroups ?? SUPPORT_GROUPS);
   const supporters = visibleCommunitySupporters(target, opts.supporters ?? COMMUNITY_SUPPORTERS);
   const privacyHref = privacyPolicyHref(target, opts.privacyUrl ?? PRIVACY_POLICY_URL);
+  const feedback = (opts.feedbackUrl ?? FEEDBACK_URL).trim();
   const privacy = privacyHref
-    ? (target === 'fb'
-      ? `<p class="settings-copy about-privacy-url">Privacy Policy: ${escHtml(privacyHref)}</p>`
-      : `<a class="btn btn-secondary btn-full" href="${escHtml(privacyHref)}" target="_blank" rel="noopener noreferrer">📄 Privacy Policy</a>`)
+    ? `<a class="btn btn-secondary btn-full" href="${escHtml(privacyHref)}" target="_blank" rel="noopener noreferrer">📄 Privacy Policy</a>`
+    : '';
+  const feedbackHtml = feedback
+    ? `<a class="btn btn-secondary btn-full" href="${escHtml(feedback)}" target="_blank" rel="noopener noreferrer">${escHtml(FEEDBACK_LABEL)}</a>`
     : '';
   const support = groups.length
     ? `<div class="about-block">
@@ -114,7 +134,8 @@ export function aboutSectionHtml(target: BuildTarget, opts: AboutHtmlOptions): s
           ${supporterBlock}
           <div class="about-foot">
             <span class="settings-note">Version ${escHtml(opts.version)}</span>
-            ${target === 'web' ? `<span class="settings-note">${escHtml(ABOUT_PRIVACY_NOTE)}</span>` : ''}
+            <span class="settings-note">${escHtml(ABOUT_PRIVACY_NOTE)}</span>
+            ${feedbackHtml}
             ${privacy}
           </div>
         </section>`;

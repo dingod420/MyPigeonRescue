@@ -11,6 +11,7 @@ import { BLEACH_WARNING, FIELD_GUIDE, REHABBER_DISCLAIMER, SAFETY_STANCE_SHORT }
 import { FIRST_PLAY_GUIDE, clampGuideStep } from '../data/firstPlayGuide';
 import { APP_BYLINE, APP_TITLE, APP_VERSION, CREATOR_TAG, STUDIO_BADGE } from '../data/branding';
 import { aboutSectionHtml } from '../data/about';
+import { birdRenameSectionHtml, resetSectionHtml } from './textInputs';
 import { BUILD_TARGET, qaModeEnabled } from '../platform/target';
 import { getContagionChecklist, isContagiousActive, isQuarantined, outbreakCauseFor } from '../systems/contagion';
 import { WEATHER_LOOKS, WEATHER_PRESETS, isWeatherPreset } from '../engine/weatherSystem';
@@ -1361,13 +1362,7 @@ export class Modals {
           ${bird.hasRescueLegBand ? '<span>💍 Stamped leg band</span>' : ''}
         </div>` : ''}
         ${careHtml}
-        <div class="card-section">
-          <h4>📝 Name</h4>
-          <div class="rename-row">
-            <input type="text" class="text-input" data-rename-input maxlength="16" value="${esc(bird.name)}" aria-label="Bird name" />
-            <button type="button" class="btn btn-secondary" data-rename-save>Save</button>
-          </div>
-        </div>
+        ${birdRenameSectionHtml(bird.name)}
         ${bandHtml}
         ${moveHtml}
         <div class="card-section">
@@ -2138,9 +2133,7 @@ export class Modals {
         <section class="settings-section">
           <h3>💾 Save code &amp; backup</h3>
           ${this.store.loadWarning ? `<div class="bench-feedback warn" role="status">💾 ${esc(this.store.loadWarning)}</div>` : ''}
-          <p class="settings-copy">${BUILD_TARGET === 'fb'
-            ? 'Your sanctuary is saved to your player profile after every action. Copy this checksummed code to back up your sanctuary or move it to another device.'
-            : 'Your sanctuary is saved on this device in this browser after every action. There is no account or login right now. Copy this checksummed code to back up your sanctuary or move it to another device.'}</p>
+          <p class="settings-copy">Your sanctuary is saved on this device in this browser after every action. There is no account or login right now. Copy this checksummed code to back up your sanctuary or move it to another device.</p>
           ${this.store.hasBackupSave() ? (this.backupConfirm
             ? `<div class="confirm-box danger"><strong>Restore the backup save?</strong><span>This replaces your sanctuary with the last backup copy. Use it if the current save looks wrong or empty.</span><div class="card-action-row"><button type="button" class="btn btn-secondary" data-backup-cancel>Cancel</button><button type="button" class="btn btn-danger" data-backup-yes>Yes, restore backup</button></div></div>`
             : `<button type="button" class="btn btn-secondary btn-full" data-backup-start>♻️ Restore backup save</button>`) : ''}
@@ -2161,7 +2154,7 @@ export class Modals {
           <h3>🧹 Reset all progress</h3>
           <p class="settings-copy">Starts a brand-new empty sanctuary: Rescue Room 1 is empty again, with the free Starter Kit in the Toy Bin and one Window Cut Voucher. All birds, names, unlocks, RP, Golden Tokens and decor reset. Settings are kept.</p>
           ${CLOUD_ACCOUNTS_ENABLED && this.cloud.signedIn ? `<div class="settings-note">☁️ You are signed in to cloud save. Reset clears this device only. To start a brand-new cloud sanctuary too, tap Sign out above first, then reset and sign in again.</div>` : ''}
-          ${this.resetStep === 1 ? `<div class="confirm-box danger"><strong>Delete everything and start over?</strong><span>Type <b>RESET</b> below to confirm. This clears all birds, names, unlocks, RP, Golden Tokens and decor. This cannot be undone.</span><input type="text" class="code-input reset-input" data-reset-input placeholder="Type RESET" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type RESET to confirm" /><div class="card-action-row"><button type="button" class="btn btn-secondary" data-reset-cancel>Keep my sanctuary</button><button type="button" class="btn btn-danger" data-reset-yes disabled>Reset everything</button></div></div>` : `<button type="button" class="btn btn-danger-outline btn-full" data-reset-start>Reset all progress…</button>`}
+          ${resetSectionHtml(this.resetStep)}
         </section>
         ${aboutSectionHtml(BUILD_TARGET, { version: APP_VERSION })}
         <div class="card-disclaimer">${esc(REHABBER_DISCLAIMER)}<br><br>${esc(BLEACH_WARNING)}</div>
@@ -2278,8 +2271,9 @@ export class Modals {
       if (resetYes) resetYes.disabled = resetInput.value.trim().toUpperCase() !== 'RESET';
     });
     this.bind('[data-reset-yes]', () => {
-      // Two-step safeguard: the player must type RESET before the button works.
-      if (!resetInput || resetInput.value.trim().toUpperCase() !== 'RESET') return;
+      // Two-step safeguard: the player must type RESET before the button works (portal/web).
+      // The stripped build has no text input, so its button-press confirmation skips this check.
+      if (resetInput && resetInput.value.trim().toUpperCase() !== 'RESET') return;
       this.store.resetAll();
       this.resetStep = 0;
       this.close();

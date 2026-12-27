@@ -21,7 +21,7 @@ async function pngInfo(...parts: string[]): Promise<{ width: number; height: num
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), bytes: fs.statSync(file).size };
 }
 
-describe('v1.61 Facebook submission prep: Terms page and store assets', () => {
+describe('v1.61 store images and Terms page', () => {
   it('adds a standalone Terms of Service page with no scripts, no outside assets and the live links', async () => {
     const html = await readProjectFile('public', 'terms.html');
     expect(html).toMatch(/^<!doctype html>/i);
@@ -40,12 +40,12 @@ describe('v1.61 Facebook submission prep: Terms page and store assets', () => {
     expect(html).not.toMatch(/google-analytics|googletagmanager|facebook pixel|fbq\(/i);
   });
 
-  it('states the game, save, free-play, ownership, warranty and contact facts plainly', async () => {
+  it('states the game, save, free-play, ownership, warranty and contact facts plainly, with no Facebook leftovers (v1.62)', async () => {
     const html = await readProjectFile('public', 'terms.html');
     for (const text of [
       'My Pigeon Rescue is an independent game by PigeonLife.org',
       GAME_URL,
-      'Facebook Instant Games',
+      'itch.io, Newgrounds, Game Jolt, Mayavoo, Coolmath Games and Kongregate',
       'not a substitute for real care',
       'licensed avian veterinarian or wildlife rehabilitator',
       'Settings → Reset all progress',
@@ -61,6 +61,7 @@ describe('v1.61 Facebook submission prep: Terms page and store assets', () => {
       expect(html).toContain(text);
     }
     expect(html).not.toMatch(/cloud save is live|login is available|we sell your|guaranteed/i);
+    expect(html).not.toMatch(/Facebook Instant Games|Meta's Instant Games|player-data storage/i);
   });
 
   it('links the two legal pages to each other', async () => {
@@ -82,32 +83,5 @@ describe('v1.61 Facebook submission prep: Terms page and store assets', () => {
     const banner = await pngInfo('store-assets', 'banner-1200x400.png');
     expect([banner.width, banner.height]).toEqual([1200, 400]);
     for (const image of [icon, landscape, square, banner]) expect(image.bytes).toBeLessThan(ONE_MB);
-  });
-
-  it('keeps the legal pages out of the Facebook bundle and updates the listing docs to v1.61', async () => {
-    const zipFb = await readProjectFile('scripts', 'zip-fb.mjs');
-    expect(zipFb).toContain("new Set(['privacy.html', 'terms.html', 'manifest.webmanifest'])");
-    const vite = await readProjectFile('vite.config.ts');
-    expect(vite).toContain('navigateFallbackDenylist: [/^\\/privacy/, /^\\/terms/]');
-    const pkg = await readProjectFile('scripts', 'package-hostgator.mjs');
-    expect(pkg).toContain("'terms.html'");
-    expect(pkg).toContain('^terms\\/\\?\\$\\s+terms\\.html');
-
-    const listing = await readProjectFile('docs', 'FACEBOOK_APP_LISTING.md');
-    expect(listing).toContain(`${GAME_URL}/terms`);
-    expect(listing).toContain('store-assets/icon-800.png');
-    expect(listing).toContain('store-assets/cover-landscape-1200x630.png');
-    expect(listing).toContain('store-assets/cover-square-1080x1080.png');
-    expect(listing).toContain('store-assets/banner-1200x400.png');
-    expect(listing).toMatch(/- \[x\] \*\*Terms of Service page/);
-    expect(listing).toMatch(/- \[ \] \*\*Phone screenshots/);
-    expect(listing).toMatch(/- \[ \] \*\*Gameplay video/);
-
-    const overview = await readProjectFile('infographic', 'index.html');
-    expect(overview).toContain('(v1.61, December 2026)');
-    expect(overview).toContain('(634 tests, all passing)');
-    const readme = await readProjectFile('README.md');
-    expect(readme).toContain('build v1.61');
-    expect(readme).toContain(`${GAME_URL}/terms`);
   });
 });
