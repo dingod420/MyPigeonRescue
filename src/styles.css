@@ -3218,3 +3218,31 @@ body.reduced-motion .tut-bar i { transition: none !important; }
 .welcome-copy { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.45; }
 .welcome-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 4px; }
 .welcome-note { font-size: 11.5px; font-weight: 700; color: var(--ink-faint); line-height: 1.4; }
+
+/* =====================================================================================
+   v1.58 Play: tug-of-war mini-game (opened from the Play button on the bird card)
+   ===================================================================================== */
+.modal-panel.modal-tug { max-width: 480px; }
+.tug-body { display: flex; flex-direction: column; gap: 10px; }
+.tug-hint { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--ink-soft); }
+.tug-stage { display: flex; align-items: center; gap: 8px; padding: 10px 10px 8px; border: 2px solid #cfe3b8; border-radius: 18px; background: linear-gradient(#eef8e4, #d9efcb); }
+.tug-end { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; width: 64px; font-size: 11px; font-weight: 800; color: var(--ink-soft); }
+.tug-end small { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tug-end-emoji { font-size: 30px; line-height: 1.1; }
+.tug-end .bird-portrait { display: block; width: 52px; height: 52px; }
+.tug-rope-wrap { position: relative; flex: 1; height: 58px; min-width: 0; }
+.tug-rope { position: absolute; left: -2px; right: -2px; top: 50%; height: 10px; margin-top: -5px; border: 2px solid #6b4a2c; border-radius: 7px; background: repeating-linear-gradient(45deg, #c08a4e 0 6px, #9c6b36 6px 12px); }
+.tug-knot { position: absolute; top: 50%; left: 65%; font-size: 28px; line-height: 1; transform: translate(-50%, -50%); transition: left 0.09s linear; filter: drop-shadow(0 2px 1px rgba(40, 25, 15, 0.3)); pointer-events: none; }
+.tug-stage.is-win .tug-knot { animation: tug-knot-pop 0.45s ease-in-out 2; }
+@keyframes tug-knot-pop {
+  0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  50% { transform: translate(-50%, -50%) scale(1.25) rotate(-14deg); }
+}
+.tug-status { min-height: 18px; text-align: center; font-size: 13px; font-weight: 800; line-height: 1.3; color: var(--ink-soft); }
+.tug-status.is-tug { color: var(--coral-deep); }
+.tug-pull-btn { width: 100%; min-height: 68px; font-size: 22px; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.tug-pull-btn:active { transform: translateY(2px) scale(0.985); }
+.tug-result { display: flex; flex-direction: column; gap: 8px; }
+.tug-result-actions { display: flex; flex-direction: column; gap: 6px; }
+.tug-note { display: block; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.35; }
+.modal-tug [hidden] { display: none !important; }

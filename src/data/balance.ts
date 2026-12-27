@@ -249,6 +249,12 @@ export const BALANCE = {
     treatFreshSec: 45, // a second hand-treat inside this window is a snack, not a meal
     treatRepeatHappyMult: 0.5,
     treatRepeatTrustMult: 0.5,
+    // v1.58 Play (tug-of-war mini-game): daily-first bonus, smaller repeat plays, gentle 3-per-24h limit.
+    tugDailyHappiness: 4,
+    tugExtraHappiness: 1,
+    tugDailyTrust: 2,
+    tugMaxPer24h: 3,
+    tugLimitWindowMs: 24 * 60 * 60 * 1000,
   },
   ATTITUDE_PET: {
     bold: { happiness: 0.9, trust: 1.0, comfort: 1.2, line: 'puffs up proud' },
@@ -342,6 +348,7 @@ export const BALANCE = {
     placeDecor: 5,
     pet: 3,
     scritch: 8,
+    tug: 6,
     treat: 5,
     levelFormulaBase: 100,
     levelFormulaPow: 1.35,
@@ -362,6 +369,7 @@ export const BALANCE = {
     sanitizeBowl: 1,
     placeDecor: 1,
     scritch: 2,
+    tug: 2,
   },
   // v1.16: hidden sex. A DNA test costs a little RP and takes a short wait; an egg reveals the mother for free.
   SEX: {

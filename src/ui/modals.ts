@@ -20,7 +20,7 @@ import { sexLabel } from '../systems/sex';
 import { CLOUD_ACCOUNTS_ENABLED, type CloudStatus } from '../systems/cloudSave';
 import { dayKey, formatDuration, seasonFor } from '../state/clock';
 import { roomCapacity, roomExpansionTier } from '../state/factories';
-import { previewPet } from '../systems/interactions';
+import { previewPet, previewTug } from '../systems/interactions';
 import { ACHIEVEMENT_DEFS, freeSpinCount } from '../systems/draws';
 import type { CityZoneId, DrawQueueItem, FoodId, ItemTier, MorphId, Pigeon, RoomZoneId, WeatherPreset } from '../state/types';
 import type { DrawQueueItem as DrawItem } from '../state/types';
@@ -29,7 +29,7 @@ import { barHtml, birdPortrait, esc, foodEmoji, foodShort, itemBlurb, itemEmoji,
 import { epicWheel, landingAngle, legendaryWheel, spinProgress, wheelFaceSvg, WHEEL_POINTER_SVG } from './spinWheel';
 
 export type ModalKind =
-  | 'none' | 'welcome' | 'store' | 'roster' | 'album' | 'trophies' | 'bird' | 'roomPicker' | 'weather' | 'outbreak' | 'guide' | 'firstGuide' | 'settings' | 'scout' | 'bait' | 'release' | 'adopt' | 'adoptThanks' | 'draw' | 'levelGift' | 'daily' | 'breadTip';
+  | 'none' | 'welcome' | 'store' | 'roster' | 'album' | 'trophies' | 'bird' | 'roomPicker' | 'weather' | 'outbreak' | 'guide' | 'firstGuide' | 'settings' | 'scout' | 'bait' | 'release' | 'adopt' | 'adoptThanks' | 'draw' | 'levelGift' | 'daily' | 'breadTip' | 'tug';
 
 /** v1.21: data shown on the adoption thank-you card (the bird in its new home). */
 export interface AdoptThanks {
@@ -75,6 +75,38 @@ function daysHash(): string {
 }
 void daysHash;
 
+/** v1.58 Play: tug-of-war mini-game tuning. Gentle: no timer, no fail, and the bird eases off as you pull. */
+export const TUG = {
+  start: 35, // pull 0..100; 100 puts the twig in the player's hand (win)
+  tapGain: 6,
+  minPull: 12, // the bird never drags the twig further than this
+  firstStrength: 4.5,
+  strengthEase: 0.35, // each bird tug is a little weaker, so slow tappers still win
+  minStrength: 1.6,
+  pullDelayMs: 800,
+  pullJitterMs: 350,
+};
+
+interface TugGains {
+  ok: boolean;
+  error?: string;
+  happinessGain?: number;
+  trustGain?: number;
+  xpGained?: number;
+  rpGained?: number;
+  combo?: { count: number; label: string; icon: string; rp: number } | null;
+}
+
+interface TugState {
+  pull: number;
+  status: 'playing' | 'won' | 'blocked';
+  strength: number;
+  taps: number;
+  timer: number | null;
+  message: string;
+  gains: TugGains | null;
+}
+
 export class Modals {
   private container: HTMLElement;
   private store: Store;
@@ -108,6 +140,9 @@ export class Modals {
   private drawItem: DrawItem | null = null;
   private drawSpinTimer: number | null = null;
   private drawSpinRaf: number | null = null;
+  // v1.58 Play: tug-of-war mini-game state (its timer is cleared on close).
+  private tugBirdId: string | null = null;
+  private tug: TugState | null = null;
   // v1.13 level-up gift state
   private levelGiftLevel = 1;
   private levelGiftPicked: number | null = null;
@@ -121,7 +156,7 @@ export class Modals {
     this.actions = actions;
     this.container.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
-      if (t.classList.contains('modal-backdrop') && this.kind !== 'draw' && this.kind !== 'levelGift' && this.kind !== 'breadTip' && this.kind !== 'bait' && this.kind !== 'welcome') this.close();
+      if (t.classList.contains('modal-backdrop') && this.kind !== 'draw' && this.kind !== 'levelGift' && this.kind !== 'breadTip' && this.kind !== 'bait' && this.kind !== 'welcome' && this.kind !== 'tug') this.close();
     });
   }
 
@@ -141,6 +176,7 @@ export class Modals {
   close(): void {
     const wasOpen = this.kind !== 'none';
     this.clearDrawSpin();
+    this.stopTug();
     this.kind = 'none';
     this.birdId = null;
     this.movePrompt = null;
@@ -200,6 +236,7 @@ export class Modals {
       case 'adopt': this.renderAdopt(); break;
       case 'adoptThanks': this.renderAdoptThanks(); break;
       case 'daily': this.renderDaily(); break;
+      case 'tug': this.renderTug(); break;
       default: break;
     }
   }
@@ -845,6 +882,194 @@ export class Modals {
   // Bird card
   // =====================================================================================
 
+  // =====================================================================================
+  // v1.58 Play: tug-of-war mini-game
+  // =====================================================================================
+  openTug(birdId: string): void {
+    const bird = this.store.state.birds.find((b) => b.id === birdId);
+    if (!bird) return;
+    this.stopTug();
+    this.kind = 'tug';
+    this.birdId = null;
+    this.tugBirdId = birdId;
+    this.startTugRound();
+    this.rerender();
+  }
+
+  /** Start one round: the bird holds the twig on its side of the rope and tugs back now and then. */
+  private startTugRound(): void {
+    this.stopTugTimer();
+    const bird = this.tugBirdId ? this.store.state.birds.find((b) => b.id === this.tugBirdId) : undefined;
+    if (!bird) { this.close(); return; }
+    const pv = previewTug(bird, this.store.now(), dayKey(this.store.now()));
+    this.tug = { pull: TUG.start, status: 'playing', strength: TUG.firstStrength, taps: 0, timer: null, message: '', gains: null };
+    if (!pv.canPlay) {
+      // The 24-hour limit was reached before this round could start.
+      this.tug.status = 'blocked';
+      this.tug.gains = { ok: false, error: pv.error ?? 'Not now.' };
+      return;
+    }
+    this.scheduleTugPull();
+  }
+
+  private scheduleTugPull(): void {
+    const g = this.tug;
+    if (!g || g.status !== 'playing') return;
+    g.timer = window.setTimeout(() => {
+      g.timer = null;
+      if (this.tug !== g || this.kind !== 'tug' || g.status !== 'playing') return;
+      const bird = this.tugBirdId ? this.store.state.birds.find((b) => b.id === this.tugBirdId) : undefined;
+      g.pull = Math.max(TUG.minPull, g.pull - g.strength);
+      g.strength = Math.max(TUG.minStrength, g.strength - TUG.strengthEase);
+      g.message = `${bird?.name ?? 'The bird'} tugs back! Tap Pull!`;
+      this.actions.onSfx?.('scuffle', 0.1);
+      this.updateTugDom();
+      this.scheduleTugPull();
+    }, TUG.pullDelayMs + Math.random() * TUG.pullJitterMs);
+  }
+
+  /** One tap on Pull!: the knot moves toward the player's hand. */
+  private tugPull(): void {
+    const g = this.tug;
+    if (!g || g.status !== 'playing') return;
+    g.taps += 1;
+    g.pull = Math.min(100, g.pull + TUG.tapGain);
+    g.message = '';
+    if (g.pull >= 100) { this.finishTug(); return; }
+    this.actions.onSfx?.('wheelTick', 0.35 + g.pull / 160);
+    this.updateTugDom();
+  }
+
+  /** The knot reached the player's hand: ask the store for the reward and show the result. */
+  private finishTug(): void {
+    const g = this.tug;
+    const bird = this.tugBirdId ? this.store.state.birds.find((b) => b.id === this.tugBirdId) : undefined;
+    if (!g || g.status !== 'playing' || !bird) return;
+    this.stopTugTimer();
+    g.pull = 100;
+    g.message = '';
+    const res = this.store.tugBird(bird.id);
+    if (!res.ok) {
+      g.status = 'blocked';
+      g.gains = { ok: false, error: res.error };
+    } else {
+      g.status = 'won';
+      g.gains = { ok: true, happinessGain: res.happinessGain, trustGain: res.trustGain, xpGained: res.xpGained, rpGained: res.rpGained, combo: res.combo };
+      this.actions.onSfx?.('tada');
+    }
+    this.updateTugDom();
+  }
+
+  private renderTug(): void {
+    const g = this.tug;
+    const bird = this.tugBirdId ? this.store.state.birds.find((b) => b.id === this.tugBirdId) : undefined;
+    if (!g || !bird) { this.close(); return; }
+    const html = `
+      <div class="modal-head tug-head">
+        <div class="modal-kicker">Play · Tug-of-war</div>
+        <h2>🌿 Tug-of-war with ${esc(bird.name)}</h2>
+      </div>
+      <div class="tug-body">
+        <p class="tug-hint">Tap <strong>Pull!</strong> to tug the twig. ${esc(bird.name)} pulls back. Bring the twig to your hand to win!</p>
+        <div class="tug-stage" data-tug-stage role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Your pull">
+          <div class="tug-end tug-you"><span class="tug-end-emoji" aria-hidden="true">🤚</span><small>You</small></div>
+          <div class="tug-rope-wrap" aria-hidden="true">
+            <div class="tug-rope"></div>
+            <div class="tug-knot" data-tug-knot>🌿</div>
+          </div>
+          <div class="tug-end tug-bird">${birdPortrait(bird.morph, { className: 'tug-face' })}<small>${esc(bird.name)}</small></div>
+        </div>
+        <div class="tug-status" data-tug-status role="status" aria-live="polite"></div>
+        <button type="button" class="btn btn-primary btn-big tug-pull-btn" data-tug-pull>🪢 Pull!</button>
+        <div class="tug-result" data-tug-result hidden>
+          <div class="status-box good" data-tug-reward></div>
+          <div class="tug-result-actions">
+            <button type="button" class="btn btn-primary btn-big" data-tug-again hidden>🔁 Play again</button>
+            <button type="button" class="btn btn-secondary btn-big" data-tug-done>Done</button>
+          </div>
+          <small class="muted tug-note" data-tug-note hidden></small>
+        </div>
+      </div>`;
+    this.paint(html, 'modal-tug');
+    this.bind('[data-tug-pull]', () => this.tugPull());
+    this.bind('[data-tug-again]', () => {
+      const b = this.tugBirdId ? this.store.state.birds.find((x) => x.id === this.tugBirdId) : undefined;
+      if (!b) { this.close(); return; }
+      const pv = previewTug(b, this.store.now(), dayKey(this.store.now()));
+      if (!pv.canPlay) { showToast(pv.error ?? 'Not now.', 'warn', '🌿'); this.updateTugDom(); return; }
+      this.actions.onSfx?.('open');
+      this.startTugRound();
+      this.renderTug();
+    });
+    this.bind('[data-tug-done]', () => this.close());
+    this.updateTugDom();
+  }
+
+  /** Update the knot, the status line and the result box in place, so taps keep their listeners. */
+  private updateTugDom(): void {
+    const g = this.tug;
+    const bird = this.tugBirdId ? this.store.state.birds.find((b) => b.id === this.tugBirdId) : undefined;
+    if (!g || !bird || this.kind !== 'tug' || !this.panel) return;
+    const stage = this.panel.querySelector<HTMLElement>('[data-tug-stage]');
+    const knot = this.panel.querySelector<HTMLElement>('[data-tug-knot]');
+    const status = this.panel.querySelector<HTMLElement>('[data-tug-status]');
+    const pullBtn = this.panel.querySelector<HTMLButtonElement>('[data-tug-pull]');
+    const result = this.panel.querySelector<HTMLElement>('[data-tug-result]');
+    const reward = this.panel.querySelector<HTMLElement>('[data-tug-reward]');
+    const again = this.panel.querySelector<HTMLButtonElement>('[data-tug-again]');
+    const note = this.panel.querySelector<HTMLElement>('[data-tug-note]');
+    if (!stage || !knot || !status || !pullBtn || !result || !reward || !again || !note) return;
+    const pct = Math.round(g.pull);
+    knot.style.left = `${100 - g.pull}%`;
+    stage.setAttribute('aria-valuenow', String(pct));
+    stage.classList.toggle('is-win', g.status === 'won');
+    const playing = g.status === 'playing';
+    pullBtn.hidden = !playing;
+    if (playing) {
+      status.textContent = g.message || `Pull: ${pct}% — bring the twig to your hand!`;
+      status.classList.toggle('is-tug', !!g.message);
+      result.hidden = true;
+      return;
+    }
+    status.classList.remove('is-tug');
+    result.hidden = false;
+    const pv = previewTug(bird, this.store.now(), dayKey(this.store.now()));
+    if (g.gains?.ok) {
+      status.textContent = `🎉 ${bird.name} lets go and flaps happily!`;
+      const bits: string[] = [];
+      if ((g.gains.happinessGain ?? 0) > 0) bits.push(`+${g.gains.happinessGain} Happiness`);
+      if ((g.gains.trustGain ?? 0) > 0) bits.push(`+${g.gains.trustGain} Trust`);
+      const gainText = bits.length ? bits.join(', ') : 'Happiness is already full (100%)';
+      reward.className = 'status-box good';
+      reward.innerHTML = `<strong>🎉 ${esc(bird.name)} had a blast!</strong><span>You won the tug-of-war! ${esc(gainText)}${esc(rewardNote(g.gains))}.</span>${g.gains.combo ? `<span>Combo ×${g.gains.combo.count} — ${esc(g.gains.combo.label)} +${g.gains.combo.rp} RP!</span>` : ''}`;
+    } else {
+      status.textContent = 'Tug-of-war is resting.';
+      reward.className = 'status-box warn';
+      reward.innerHTML = `<strong>🌿 Not this time</strong><span>${esc(g.gains?.error ?? 'Not now.')}</span>`;
+    }
+    const canAgain = !!g.gains?.ok && pv.canPlay;
+    again.hidden = !canAgain;
+    if (canAgain) again.textContent = `🔁 Play again (${pv.playsLeft} left)`;
+    const showNote = !!g.gains?.ok && !pv.canPlay;
+    note.hidden = !showNote;
+    note.textContent = showNote ? `That's all the tug-of-war for today. Come back tomorrow for more play!` : '';
+  }
+
+  private stopTugTimer(): void {
+    if (this.tug && this.tug.timer !== null) {
+      window.clearTimeout(this.tug.timer);
+      this.tug.timer = null;
+    }
+  }
+
+  private stopTug(): void {
+    this.stopTugTimer();
+    this.tug = null;
+    this.tugBirdId = null;
+  }
+
+  // =====================================================================================
+
   openBird(birdId: string): void {
     this.kind = 'bird';
     this.birdId = birdId;
@@ -975,6 +1200,7 @@ export class Modals {
     // Care actions
     const careDisabled = bird.isContagious || bird.pendingTriage;
     const petPv = previewPet(bird, now, dayKey(now));
+    const tugPv = previewTug(bird, now, dayKey(now));
     const favDef = FOODS[bird.favFood];
     // Wave 2 pantry supplements: Sunflower Hearts shave recovery time; Pigeon Grit speeds up an egg.
     const canSunflower = bird.roomId !== 'city' && !careDisabled && bird.treatmentStage > 0 && bird.healCompleteAtMs != null && !bird.sunflowerBoosted && (st.pantry.sunflower_hearts ?? 0) > 0;
@@ -991,6 +1217,7 @@ export class Modals {
         ${bird.roomId !== 'city' ? `<div class="card-action-row">
           <button type="button" class="btn btn-secondary" data-treat-bird ${careDisabled ? 'disabled' : ''}>${favDef.emoji} Treat ${esc(favDef.shortName)}</button>
           <button type="button" class="btn btn-secondary" data-pet-bird ${petPv.canPet ? '' : 'disabled'} title="${esc(petPv.error ?? '')}">🤚 Pet${petPv.petsLeft > 0 ? ` (${petPv.petsLeft} left)` : ''}</button>
+          <button type="button" class="btn btn-secondary" data-play-bird ${tugPv.canPlay ? '' : 'disabled'} title="${esc(tugPv.error ?? `Play tug-of-war with ${bird.name}`)}">🌿 Play${tugPv.playsLeft > 0 ? ` (${tugPv.playsLeft} left)` : ''}</button>
           <button type="button" class="btn btn-secondary" data-scritch-bird ${bird.trust >= BALANCE.TRUST.scritchMinTrust ? '' : 'disabled'}>💞 Head-scritch</button>
         </div>` : ''}
         ${perkRow}
@@ -1179,6 +1406,16 @@ export class Modals {
         showToast(`${bird.name} ${res.message ?? 'enjoys the pet'}! +${res.happinessGain} Happiness${res.trustGain ? `, +${res.trustGain} Trust` : ''}${rewardNote(res)}.`, 'good', '💖');
       }
       this.repaint(this.panel?.scrollTop ?? 0);
+    });
+    this.bind('[data-play-bird]', () => {
+      const pv = previewTug(bird, this.store.now(), dayKey(this.store.now()));
+      if (!pv.canPlay) {
+        showToast(pv.error ?? 'Not now.', 'warn', '🌿');
+        this.repaint(this.panel?.scrollTop ?? 0);
+        return;
+      }
+      this.actions.onSfx?.('open');
+      this.openTug(bird.id);
     });
     this.bind('[data-scritch-bird]', () => {
       const res = this.store.scritchBird(bird.id);

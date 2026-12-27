@@ -204,3 +204,79 @@ export function treatMath(bird: Pigeon, foodId: FoodId, nowMs: number): TreatMat
   const trustGain = repeat ? Math.max(1, Math.round(baseTrust * I.treatRepeatTrustMult)) : baseTrust;
   return { favorite, repeat, happinessGain, trustGain };
 }
+
+/**
+ * v1.58 Play: tug-of-war mini-game.
+ * Each bird can play up to 3 games in a rolling 24 hours. The first game of the day gives the daily
+ * Happiness and Trust bonus; later games in the same day give a small Happiness top-up only.
+ */
+export function tugTimesInWindow(bird: Pick<Pigeon, 'tugTimesMs'>, nowMs: number): number[] {
+  const cutoff = nowMs - BALANCE.INTERACTION.tugLimitWindowMs;
+  const raw = Array.isArray(bird.tugTimesMs) ? bird.tugTimesMs : [];
+  return raw.filter((t) => typeof t === 'number' && Number.isFinite(t) && t > cutoff);
+}
+
+export interface TugPreview {
+  canPlay: boolean;
+  error?: string;
+  firstToday: boolean;
+  happinessGain: number;
+  trustGain: number;
+  playsUsed: number; // games inside the current 24-hour window
+  playsLeft: number; // games still allowed before the 24-hour limit
+  limitReached: boolean;
+  limitResetsInMs: number; // time until the oldest counted game leaves the window
+}
+
+/** Work out what the next tug-of-war game would give, without changing the bird. */
+export function previewTug(bird: Pigeon, nowMs: number, today: string): TugPreview {
+  const I = BALANCE.INTERACTION;
+  const prof = attitudePetProfile(bird.attitude);
+  const recent = tugTimesInWindow(bird, nowMs);
+  const playsUsed = recent.length;
+  const playsLeft = Math.max(0, I.tugMaxPer24h - playsUsed);
+  const limitReached = playsLeft <= 0;
+  const oldest = recent.length ? Math.min(...recent) : nowMs;
+  const limitResetsInMs = limitReached ? Math.max(1000, oldest + I.tugLimitWindowMs - nowMs) : 0;
+  const firstToday = bird.lastTugDay !== today;
+  const rawHappy = (firstToday ? I.tugDailyHappiness : I.tugExtraHappiness) * prof.happiness;
+  const happinessGain = Math.max(firstToday ? 1 : 0, Math.round(rawHappy * 10) / 10);
+  const trustGain = firstToday ? Math.max(1, Math.round(I.tugDailyTrust * prof.trust)) : 0;
+  const out: TugPreview = { canPlay: false, firstToday, happinessGain, trustGain, playsUsed, playsLeft, limitReached, limitResetsInMs };
+  if (bird.roomId === 'city') out.error = 'Tug-of-war happens in the Rescue Room.';
+  else if (bird.lifeStage === 'egg') out.error = 'Wait until the egg hatches.';
+  else if (bird.pendingTriage) out.error = 'Finish Care Bench intake first.';
+  else if (limitReached) out.error = `${bird.name} already had ${I.tugMaxPer24h} tug-of-war games in 24 hours. Try again in ${formatDuration(limitResetsInMs)}.`;
+  else out.canPlay = true;
+  return out;
+}
+
+export interface TugOutcome {
+  ok: boolean;
+  error?: string;
+  happinessGain?: number;
+  trustGain?: number;
+  firstToday?: boolean;
+}
+
+/** Apply one finished tug-of-war game: enforce the 3-per-24-hour limit and add the capped stat gains. */
+export function applyTug(bird: Pigeon, nowMs: number, today: string): TugOutcome {
+  const p = previewTug(bird, nowMs, today);
+  if (!p.canPlay) {
+    bird.tugTimesMs = tugTimesInWindow(bird, nowMs);
+    return { ok: false, error: p.error };
+  }
+  bird.tugTimesMs = [...tugTimesInWindow(bird, nowMs), nowMs];
+  if (p.firstToday) bird.lastTugDay = today;
+  const beforeHappy = bird.happiness;
+  const beforeTrust = bird.trust;
+  bird.happiness = clamp(bird.happiness + p.happinessGain, 0, 100);
+  bird.trust = clamp(bird.trust + p.trustGain, 0, 100);
+  // Report the real clamped gains, so a bird at 100% never shows "+Happiness".
+  return {
+    ok: true,
+    firstToday: p.firstToday,
+    happinessGain: Math.max(0, Math.round((bird.happiness - beforeHappy) * 10) / 10),
+    trustGain: Math.max(0, Math.round(bird.trust - beforeTrust)),
+  };
+}

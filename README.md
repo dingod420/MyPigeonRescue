@@ -21,12 +21,13 @@ has no ads and no real-money purchases. Your sanctuary saves on your own device.
 - 35 pigeon breeds with their own colors, weights and traits
 - 32 Field Guide cards on care and safety
 - Rescue rooms, an outdoor aviary, decorations and room activities for the birds
+- A gentle tug-of-war Play mini-game on every bird's card
 - A gentle rescue and education stance: no racing, no releases, no bird sales
 - Small daily rewards: Coo of the Day, golden feather hunts, combo chains and more
 - Offline play and home-screen install as a PWA (web build)
 - A Facebook Instant Games build that saves through Facebook player data
 
-Version 1.0.0 (build v1.57) · December 2026 · MIT License
+Version 1.0.0 (build v1.58) · December 2026 · MIT License
 
 ## A gentle game, not veterinary advice
 

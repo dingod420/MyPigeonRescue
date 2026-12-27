@@ -52,7 +52,7 @@ import {
   rollEventReleaseWeight,
 } from '../systems/cityTrip';
 import { FIELD_GUIDE } from '../data/fieldGuide';
-import { applyPet, applyScritch, treatMath } from '../systems/interactions';
+import { applyPet, applyScritch, applyTug, treatMath } from '../systems/interactions';
 import { deterministicSex } from '../systems/sex';
 import { isSanctuaryResident } from '../systems/genetics';
 import {
@@ -1869,6 +1869,24 @@ export class Store {
     this.bumpDailyGoal('pet');
     this.emitChange('scritch');
     return { ok: true, trustGain: out.trustGain, happinessGain: out.happinessGain, xpGained: reward.xp, rpGained: reward.rp, combo };
+  }
+
+  /**
+   * v1.58 Play: called when a tug-of-war mini-game is won. Enforces the per-bird 3-per-24-hour limit,
+   * adds Happiness and Trust (first game of the day gives the daily bonus), plus XP and RP.
+   */
+  tugBird(birdId: string): ActionResult & { happinessGain?: number; trustGain?: number; xpGained?: number; rpGained?: number; firstToday?: boolean; combo?: { count: number; label: string; icon: string; rp: number } | null } {
+    const bird = this.state.birds.find((b) => b.id === birdId);
+    if (!bird) return { ok: false, error: 'Bird not found.' };
+    const nowMs = this.now();
+    const out = applyTug(bird, nowMs, dayKey(nowMs));
+    if (!out.ok) return { ok: false, error: out.error };
+    const reward = this.grantTaskReward(BALANCE.XP.tug, BALANCE.RP.tug);
+    const combo = this.bumpCombo(nowMs);
+    this.bumpDailyGoal('pet');
+    this.fx('happyDance', { birdId, attitude: bird.attitude });
+    this.emitChange('tug');
+    return { ok: true, happinessGain: out.happinessGain, trustGain: out.trustGain, xpGained: reward.xp, rpGained: reward.rp + (combo?.rp ?? 0), firstToday: out.firstToday, combo };
   }
 
   renameBird(birdId: string, rawName: string): ActionResult {

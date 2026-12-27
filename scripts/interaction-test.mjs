@@ -5,7 +5,8 @@
 //   npm i --no-save playwright-core && npx playwright-core install chromium-headless-shell
 // Plays the real UI at phone size (390x844, touch taps, software WebGL) with the QA hook (?qa=1):
 // fresh-launch welcome card and sound chip, First Play Guide start and skip, Store sheet, top toast and scrim,
-// golden feather label clearance, and world labels beside the zoom column in the city. Prints PASS/FAIL per check; exits 1 on a failure.
+// golden feather label clearance, the Play button tug-of-war mini-game, and world labels beside the zoom column in the city.
+// Prints PASS/FAIL per check; exits 1 on a failure.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -249,6 +250,62 @@ try {
   check('the golden feather label lifts clear of another label at the same spot and keeps its taps',
     !!featherFit && !featherFit.error && !featherFit.overlap && featherFit.gap >= 2 && featherFit.gap <= 8 && featherFit.featherHit,
     featherFit?.error ?? `overlap=${featherFit.overlap} gap=${featherFit.gap}px hit=${featherFit.featherHit} (${featherFit.hit})`);
+
+  // v1.58 Play: the bird card has a Play button beside Treat and Pet. A real tap opens the tug-of-war
+  // mini-game; real taps on Pull! win the round, pay the bird and Done closes the panel.
+  await page.locator('#modal-root .modal-backdrop').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  const tugBird = await page.evaluate(() => {
+    const m = window.__mpr;
+    const b = m.store.state.birds.find((x) => x.roomId === 'room_1' && x.lifeStage === 'adult' && !x.pendingTriage) ?? m.store.qaAddBird({ ailment: 'none', name: 'Mochi', roomId: 'room_1', attitude: 'chill', trust: 50, happiness: 50, lifeStage: 'adult', pendingTriage: false });
+    m.modals.openBird(b.id);
+    return { id: b.id, name: b.name, happiness: b.happiness, trust: b.trust, xp: m.store.state.xp };
+  });
+  await sleep(450);
+  const playBtn = await page.evaluate(() => {
+    const b = document.querySelector('#modal-root [data-play-bird]');
+    return b ? { text: b.textContent.trim(), disabled: b.disabled, row: [...b.closest('.card-action-row').querySelectorAll('button')].map((x) => x.textContent.trim().slice(0, 14)) } : null;
+  });
+  await tap('#modal-root [data-play-bird]');
+  await page.waitForSelector('#modal-root .modal-tug [data-tug-pull]', { state: 'visible', timeout: 5000 });
+  const tugOpen = await page.evaluate(() => {
+    const p = document.querySelector('#modal-root .modal-tug');
+    const b = p?.querySelector('[data-tug-pull]');
+    const r = b?.getBoundingClientRect();
+    const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+    return { h2: p?.querySelector('h2')?.textContent ?? '', pullHit: !!hit && (hit === b || b.contains(hit)), h: Math.round(r?.height ?? 0) };
+  });
+  check('the Play button on the bird card opens the tug-of-war mini-game',
+    !!playBtn && !playBtn.disabled && playBtn.row.length === 4 && /Play/.test(playBtn.text) && /Tug-of-war/.test(tugOpen.h2) && tugOpen.pullHit && tugOpen.h >= 60,
+    playBtn ? `card=[${playBtn.row.join(' | ')}] h2="${tugOpen.h2}" pullHit=${tugOpen.pullHit} h=${tugOpen.h}px` : 'no Play button');
+  let tugTaps = 0;
+  for (let i = 0; i < 32; i++) {
+    const done = await page.evaluate(() => {
+      const r = document.querySelector('#modal-root .modal-tug [data-tug-result]');
+      return !!r && !r.hidden;
+    });
+    if (done) break;
+    await tap('#modal-root [data-tug-pull]');
+    tugTaps += 1;
+    await sleep(120);
+  }
+  const tugWin = await page.evaluate((bird) => {
+    const p = document.querySelector('#modal-root .modal-tug');
+    const m = window.__mpr;
+    const b = m.store.state.birds.find((x) => x.id === bird.id);
+    const res = p?.querySelector('[data-tug-result]');
+    const reward = p?.querySelector('[data-tug-reward]')?.textContent?.trim() ?? '';
+    return {
+      shown: !!res && !res.hidden, reward, again: p?.querySelector('[data-tug-again]')?.textContent?.trim() ?? '',
+      plays: (b?.tugTimesMs ?? []).length, hGain: (b?.happiness ?? 0) - bird.happiness, tGain: (b?.trust ?? 0) - bird.trust, xpGain: m.store.state.xp - bird.xp,
+    };
+  }, tugBird);
+  check('real taps on Pull! win the tug-of-war, pay the bird and log the game',
+    tugWin.shown && /had a blast/.test(tugWin.reward) && /Happiness/.test(tugWin.reward) && /XP/.test(tugWin.reward) && tugWin.plays === 1 && tugWin.hGain >= 1 && tugWin.tGain >= 1 && tugWin.xpGain >= 6 && /Play again \(2 left\)/.test(tugWin.again),
+    `taps=${tugTaps} reward="${tugWin.reward.slice(0, 70)}" plays=${tugWin.plays} h+${tugWin.hGain} t+${tugWin.tGain} xp+${tugWin.xpGain} again="${tugWin.again}"`);
+  await tap('#modal-root [data-tug-done]');
+  await page.waitForFunction(() => !document.querySelector('#modal-root .modal-backdrop'), null, { timeout: 5000 }).catch(() => {});
+  const tugClosed = await page.evaluate(() => !document.querySelector('#modal-root .modal-tug') && !window.__mpr.modals.isOpen());
+  check('Done closes the tug-of-war panel back to the room', tugClosed, `closed=${tugClosed}`);
 
   // Go Scouting sheet, then the city view. The fresh save opens scouting at guide step 3, so the QA hook
   // unlocks the step and starts the trip; the sheet itself is opened with a real tap on the dock.

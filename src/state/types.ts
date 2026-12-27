@@ -194,6 +194,8 @@ export interface Pigeon {
   petBreakHold?: boolean; // after a wiggle-out, wait until comfort settles before the next pet
   lastPetAtMs?: number; // real time of the last pet
   petTimesMs?: number[]; // v1.5: timestamps of recent pets (max 3 per pigeon per rolling 24 hours)
+  lastTugDay?: string | null; // v1.58: YYYY-MM-DD local, first tug-of-war of the day gives the daily bonus
+  tugTimesMs?: number[]; // v1.58: timestamps of recent tug-of-war games (max 3 per pigeon per rolling 24 hours)
   lastTreatAtMs?: number; // real time of the last hand-treat
   parentIds?: [string, string] | null; // hatched chicks: parent bird ids
   lineageIds?: string[]; // parents + ancestors; blocks parent/child and sibling bonding
