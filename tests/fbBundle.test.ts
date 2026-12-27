@@ -155,6 +155,7 @@ describe('zip-fb script', () => {
       fs.writeFileSync(path.join(src, 'assets', 'index-abc.js'), 'export const ready = true;\n'.repeat(60));
       // v1.37: the web-only files are copied into dist by Vite, and the ZIP script leaves them out.
       fs.writeFileSync(path.join(src, 'privacy.html'), '<!doctype html><title>Privacy Policy</title>');
+      fs.writeFileSync(path.join(src, 'terms.html'), '<!doctype html><title>Terms of Service</title>');
       fs.writeFileSync(path.join(src, 'manifest.webmanifest'), '{"name":"My Pigeon Rescue"}');
       const out = path.join(tmp, 'bundle', 'game.zip');
       const script = path.join(root, 'scripts', 'zip-fb.mjs');
@@ -164,6 +165,7 @@ describe('zip-fb script', () => {
       const names = readZipEntries(zip).map((entry: { name: string }) => entry.name);
       expect(names).toEqual(['assets/index-abc.js', 'fbapp-config.json', 'index.html']);
       expect(names).not.toContain('privacy.html');
+      expect(names).not.toContain('terms.html');
       expect(names).not.toContain('manifest.webmanifest');
       // The real script compresses text files with deflate.
       expect(readZipEntries(zip)[0].method).toBe(8);

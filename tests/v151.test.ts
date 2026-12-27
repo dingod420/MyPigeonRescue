@@ -157,9 +157,9 @@ describe('v1.51 logic fixes', () => {
     expect(seen.size).toBeGreaterThan(5);
   });
 
-  it('service worker navigation fallback never answers /privacy with index.html', async () => {
+  it('service worker navigation fallback never answers /privacy (or /terms) with index.html', async () => {
     const src = await readProjectFile('vite.config.ts');
-    expect(src).toMatch(/navigateFallbackDenylist:\s*\[\/\^\\\/privacy\/\]/);
+    expect(src).toMatch(/navigateFallbackDenylist:\s*\[\/\^\\\/privacy\/,\s*\/\^\\\/terms\/\]/);
   });
 
   it('the Care Bench shelf leaves the Glucose + Vitamins bottle to the free sip toggle unless it is the main medicine', async () => {

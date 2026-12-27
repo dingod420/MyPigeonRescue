@@ -2,9 +2,11 @@
 # Upload the files next to this one to the subdomain document root, for example:
 #   play.pigeonlife.org  ->  /public_html/play/
 # The game links the Privacy Policy button to /privacy. Serve privacy.html for that address.
+# The legal pages also serve each other and the Terms page at /terms.
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^privacy/?$ privacy.html [L]
+  RewriteRule ^terms/?$ terms.html [L]
 </IfModule>
 
 # Web app manifest type (needed by some Apache versions for the install prompt).

@@ -20,10 +20,11 @@ describe('HostGator copy (subdomain root)', () => {
     expect(pkg.scripts['package:hostgator']).toBe('npm run build:hostgator && node scripts/package-hostgator.mjs');
   });
 
-  it('ships an .htaccess that serves privacy.html at /privacy', async () => {
+  it('ships an .htaccess that serves privacy.html at /privacy and terms.html at /terms', async () => {
     const ht = await readProjectFile('hostgator', '.htaccess');
     expect(ht).toMatch(/RewriteEngine\s+On/);
     expect(ht).toMatch(/RewriteRule\s+\^privacy\/\?\$\s+privacy\.html\s+\[L\]/);
+    expect(ht).toMatch(/RewriteRule\s+\^terms\/\?\$\s+terms\.html\s+\[L\]/);
     expect(ht).toContain('application/manifest+json');
     expect(ht).toMatch(/<IfModule mod_rewrite\.c>/);
     expect(ht).toContain('no-cache');

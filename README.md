@@ -12,6 +12,7 @@ has no ads and no real-money purchases. Your sanctuary saves on your own device.
 
 - **Game (web):** https://my-pigeon-rescue-bdy930.freebuff.site
 - **Privacy Policy:** https://my-pigeon-rescue-bdy930.freebuff.site/privacy
+- **Terms of Service:** https://my-pigeon-rescue-bdy930.freebuff.site/terms
 - **Overview site (phone friendly):** https://pigeon-rescue-overview-id7g87.freebuff.site
 - **Overview PDF (18 pages):** [My-Pigeon-Rescue-Overview.pdf](My-Pigeon-Rescue-Overview.pdf)
 - **HostGator copy (subdomain root, for example `play.pigeonlife.org`):** `npm run package:hostgator` builds `hostgator/My-Pigeon-Rescue-hostgator.zip`; see [hostgator/README.md](hostgator/README.md).
@@ -29,7 +30,7 @@ has no ads and no real-money purchases. Your sanctuary saves on your own device.
 - Offline play and home-screen install as a PWA (web build)
 - A Facebook Instant Games build that saves through Facebook player data
 
-Version 1.0.0 (build v1.60) · December 2026 · MIT License
+Version 1.0.0 (build v1.61) · December 2026 · MIT License
 
 ## A gentle game, not veterinary advice
 

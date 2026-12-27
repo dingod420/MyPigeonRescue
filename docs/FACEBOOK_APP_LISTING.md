@@ -6,6 +6,7 @@ Copy the blocks as they are.
 **Live pages**
 - Web game (browser and installable app): `https://my-pigeon-rescue-bdy930.freebuff.site`
 - Privacy Policy: `https://my-pigeon-rescue-bdy930.freebuff.site/privacy`
+- Terms of Service: `https://my-pigeon-rescue-bdy930.freebuff.site/terms`
 - Data deletion instructions: `https://my-pigeon-rescue-bdy930.freebuff.site/privacy#data-deletion`
 - Support contact: `https://github.com/dingod420/MyPigeonRescue/issues`
 
@@ -64,6 +65,11 @@ https://my-pigeon-rescue-bdy930.freebuff.site/privacy
 **Data Deletion Instructions URL (Settings → Basic → Data Deletion)**
 ```
 https://my-pigeon-rescue-bdy930.freebuff.site/privacy#data-deletion
+```
+
+**Terms of Service URL (Settings → Basic → Terms of Service)**
+```
+https://my-pigeon-rescue-bdy930.freebuff.site/terms
 ```
 
 **Support contact (for players)**
@@ -143,19 +149,23 @@ Privacy policy: https://my-pigeon-rescue-bdy930.freebuff.site/privacy
 
 ## 5. Store asset checklist (what you still need to upload)
 
-Prepared assets are in `store-assets/`. Upload them as they are.
+Prepared assets are in `store-assets/`. Upload them as they are. Meta image limits: under 1 MB each; gameplay video under 50 MB. The v1.61 set has the four Instant Games images ready; the phone screenshots and gameplay video are still open.
 
 - [x] **Public game link** — `https://my-pigeon-rescue-bdy930.freebuff.site` (web version, for the Page post and web listing). The Instant Games version opens inside Facebook from the bundled ZIP.
-- [x] **App icon** — square PNG, 1024×1024. Ready: `store-assets/icon-1024.png` (the game icon art from `public/icons/icon-512.png`, exported at 1024; sRGB, no transparency, no rounded corners).
-- [x] **Banner / feature image** — wide Page cover. Ready: `store-assets/banner-1702x630.png` (1702×630 PNG, 2× the 851×315 upload size Meta recommends; PNG suits text and logos). It is built from the preloader hero art (`public/art/preloader-hero.jpg`) on the game's sky background, with the "My Pigeon RESCUE" logo, the tagline "A cozy 3D pigeon rescue game" and the badges "Free to play", "No ads" and "Plays offline". Keep the main text and logo out of the bottom-left corner, where the Page profile picture overlaps on phones.
-- [ ] **Phone screenshots** — take 4–6 on a phone in portrait: the Rescue Room with birds, the Care Bench during the paint wash, the city plaza with the flock, a decorated room, the Store or Flock Album, and the Field Guide. Meta recommends at least 3 gameplay screenshots, 800 px wide or more.
-- [ ] **Gameplay video** — 20–30 seconds: a city trip, towel capture, Care Bench mini-game and release flight. Meta requires a 15–30 second gameplay video (1280×720 or larger, MP4) showing real play, not a cinematic trailer.
+- [x] **App icon (Meta app, Settings → Basic)** — square PNG, 1024×1024. Ready: `store-assets/icon-1024.png` (the game icon art from `public/icons/icon-512.png`, exported at 1024; sRGB, no transparency, no rounded corners).
+- [x] **Instant Games game icon** — 800×800 PNG, under 1 MB, no text, no rounded corners. Ready: `store-assets/icon-800.png` (775,782 bytes), a resized copy of the same icon art. Upload it in Instant Games → Details.
+- [x] **Landscape cover (Instant Games)** — 1200×630 PNG, under 1 MB. Ready: `store-assets/cover-landscape-1200x630.png` (379,180 bytes). Sky background, the "My Pigeon RESCUE" logo, the tagline "A cozy 3D pigeon rescue game", the byline "By PigeonLife.org" and the hero art in a tilted card. All key content sits inside the 1000×500 center safe zone. No "Free" or "Play now" badges.
+- [x] **Square cover (Instant Games)** — 1080×1080 PNG, under 1 MB. Ready: `store-assets/cover-square-1080x1080.png` (589,863 bytes). Recomposed for square, not a crop: logo and byline above the icon art in a rounded card, inside the 900×900 center safe zone.
+- [x] **Instant Games banner** — 1200×400 PNG, under 1 MB (recommended by Meta). Ready: `store-assets/banner-1200x400.png` (261,339 bytes), a wide version of the landscape cover. (The 1702×630 file below is the Facebook Page cover, a different asset.)
+- [x] **Banner / feature image (Facebook Page cover)** — wide Page cover. Ready: `store-assets/banner-1702x630.png` (1702×630 PNG, 2× the 851×315 upload size Meta recommends; PNG suits text and logos). It is built from the preloader hero art (`public/art/preloader-hero.jpg`) on the game's sky background, with the "My Pigeon RESCUE" logo, the tagline "A cozy 3D pigeon rescue game" and the badges "Free to play", "No ads" and "Plays offline". Keep the main text and logo out of the bottom-left corner, where the Page profile picture overlaps on phones.
+- [ ] **Phone screenshots** — take 4–6 on a phone in portrait: the Rescue Room with birds, the Care Bench during the paint wash, the city plaza with the flock, a decorated room, the Store or Flock Album, and the Field Guide. Meta recommends at least 3 gameplay screenshots, 800 px wide or more (PNG or JPG, under 1 MB each).
+- [ ] **Gameplay video** — 20–30 seconds: a city trip, towel capture, Care Bench mini-game and release flight. Meta requires a 15–30 second gameplay video (1280×720 or larger, MP4, under 50 MB) showing real play, not a cinematic trailer. Start with action and add no marketing text.
 - [x] **Privacy policy link** — `https://my-pigeon-rescue-bdy930.freebuff.site/privacy`. The page is `public/privacy.html` in this repo. It is public, needs no login, and covers both versions: what the game collects and stores (and what it never collects); the web save in the browser on the device; the Facebook Instant Games save in Facebook's player-data storage; hosting logs; outside links; children's privacy; data deletion; changes; and contact. Paste the URL in **Settings → Basic → Privacy Policy URL**. Update the page and its date before login or cloud save go live.
+- [x] **Terms of Service page** — `https://my-pigeon-rescue-bdy930.freebuff.site/terms`. The page is `public/terms.html` in this repo (last updated December 27, 2026). It is public, needs no login, has no scripts, and covers both versions: the game is not veterinary advice, saves and reset, free play and the optional Palomacy donation link, acceptable use, ownership and the MIT License for the code, outside links, no warranty, changes and contact. Paste the URL in **Settings → Basic → Terms of Service**. The Privacy Policy and Terms pages link to each other.
 - [x] **Data deletion instructions** — `https://my-pigeon-rescue-bdy930.freebuff.site/privacy#data-deletion`. In **Settings → Basic → Data Deletion**, choose **Data Deletion Instructions URL** and paste this link. The game stores no data on its own servers, so no callback endpoint is needed.
 - [x] **Support contact (for players)** — `https://github.com/dingod420/MyPigeonRescue/issues`. The Privacy Policy page shows the same link. Replace it with an email address or Page message link if you prefer; Meta also asks for an app contact email in Settings → Basic.
-- [ ] **Meta artwork for Instant Games** — the App Dashboard asks for its own sizes: game icon 800×800 or larger, landscape cover 1200×630, square cover 1080×1080, and a gameplay video 1280×720 or larger. `store-assets/icon-1024.png` covers the icon; the other sizes are not made yet. See Meta's current Game Setup page (`https://developers.facebook.com/documentation/games/launch/game-setup`) for the exact list.
-- [ ] **Terms of Service page (recommended by Meta)** — not written yet. Meta strongly recommends a Terms of Service URL in Settings → Basic.
-- [ ] **Meta app settings** — in the App Dashboard: paste the Privacy Policy URL and the Data Deletion Instructions URL above in Settings → Basic; add the contact email and every other Basic field Meta requires; paste the section 1 fields and description in Instant Games → Details; upload the artwork and the game bundle (`fb-bundle/my-pigeon-rescue-instant-games.zip`, see `docs/PLAYTEST_CHECKLIST.md` item 48); then switch the app to Live before sharing the listing publicly. See `docs/CLOUD_SAVE.md` for the Meta app setup steps.
+- [ ] **Meta artwork for Instant Games (screenshots and video still open)** — the required images are ready: game icon `store-assets/icon-800.png` (800×800), landscape cover `store-assets/cover-landscape-1200x630.png` (1200×630), square cover `store-assets/cover-square-1080x1080.png` (1080×1080) and the recommended banner `store-assets/banner-1200x400.png` (1200×400). Still to make: 3 or more real gameplay screenshots (at least 800 px wide) and the gameplay video (1280×720 or larger, MP4). See Meta's current Game Setup page (`https://developers.facebook.com/documentation/games/launch/game-setup`) for the exact list.
+- [ ] **Meta app settings** — in the App Dashboard: in **Settings → Basic** paste the Privacy Policy URL, Terms of Service URL and Data Deletion Instructions URL above, upload the app-level icon `store-assets/icon-1024.png`, and add the contact email and every other Basic field Meta requires; in **Instant Games → Details** paste the section 1 fields and description and upload `store-assets/icon-800.png`, `store-assets/cover-landscape-1200x630.png`, `store-assets/cover-square-1080x1080.png` and `store-assets/banner-1200x400.png` (plus the screenshots and video when ready); upload the game bundle `fb-bundle/my-pigeon-rescue-instant-games.zip` in Web Hosting (see `docs/PLAYTEST_CHECKLIST.md` item 48); then submit for Quality Review and switch the app to Live after approval. See `docs/CLOUD_SAVE.md` for the Meta app setup steps.
 
 ---
 

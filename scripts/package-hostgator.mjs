@@ -52,7 +52,7 @@ const htaccessFile = join(root, 'hostgator', '.htaccess');
 
 if (!existsSync(srcDir)) fail(`build folder not found: ${srcDir}. Run "npm run build:hostgator" first.`);
 
-for (const name of ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js']) {
+for (const name of ['index.html', 'privacy.html', 'terms.html', 'manifest.webmanifest', 'sw.js']) {
   if (!existsSync(join(srcDir, name))) fail(`missing ${name} in ${srcDir}. Run "npm run build:hostgator" first.`);
 }
 if (!existsSync(htaccessFile)) fail(`missing ${htaccessFile}.`);
@@ -60,6 +60,9 @@ if (!existsSync(htaccessFile)) fail(`missing ${htaccessFile}.`);
 const htaccess = readFileSync(htaccessFile, 'utf8');
 if (!/RewriteEngine\s+On/.test(htaccess) || !/RewriteRule\s+\^privacy\/\?\$\s+privacy\.html\s+\[L\]/.test(htaccess)) {
   fail('hostgator/.htaccess has no /privacy -> privacy.html rewrite rule.');
+}
+if (!/RewriteRule\s+\^terms\/\?\$\s+terms\.html\s+\[L\]/.test(htaccess)) {
+  fail('hostgator/.htaccess has no /terms -> terms.html rewrite rule.');
 }
 
 // The Privacy Policy button must point at /privacy on the same host, not at the Freebuff address.

@@ -85,6 +85,6 @@ describe('v1.60 review fixes: health wording, breeds, copy and links', () => {
     expect(info).not.toContain('this-game-fnkcme');
     expect(info).not.toMatch(/href="[^"]*pigeonlife/i);
     expect(info).toContain('https://my-pigeon-rescue-bdy930.freebuff.site');
-    expect(info).toContain('(v1.60, December 2026)');
+    expect(info).toMatch(/\(v1\.\d+, December 2026\)/);
   });
 });
