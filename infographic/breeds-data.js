@@ -477,7 +477,7 @@ window.BREEDS = [
  {
   "id": "homer",
   "name": "Homing Pigeon",
-  "blurb": "Lean, athletic and banded. Found exhausted after a lost race — rescued here, never raced. Bonds fast once rested.",
+  "blurb": "Lean, athletic and banded. Found exhausted after getting lost during a race — rescued here, never raced. Bonds fast once rested.",
   "fancy": false,
   "addon": "",
   "feature": "",

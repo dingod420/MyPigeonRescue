@@ -146,7 +146,7 @@ export const MORPHS: Record<MorphId, MorphDef> = {
     weight: [315, 390], originClass: 'wild', rarity: 'rare',
   },
   homer: {
-    id: 'homer', name: 'Homing Pigeon', blurb: 'Lean, athletic and banded. Found exhausted after a lost race — rescued here, never raced. Bonds fast once rested.',
+    id: 'homer', name: 'Homing Pigeon', blurb: 'Lean, athletic and banded. Found exhausted after getting lost during a race — rescued here, never raced. Bonds fast once rested.',
     fancy: false, base: '#8a9ab1', wing: '#b0bccb', bar: '#3c4a5f', neck: '#63c7b0', accent: '#f5b3a4',
     weight: [350, 420], originClass: 'domestic', rarity: 'uncommon',
   },

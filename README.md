@@ -29,7 +29,7 @@ has no ads and no real-money purchases. Your sanctuary saves on your own device.
 - Offline play and home-screen install as a PWA (web build)
 - A Facebook Instant Games build that saves through Facebook player data
 
-Version 1.0.0 (build v1.59) · December 2026 · MIT License
+Version 1.0.0 (build v1.60) · December 2026 · MIT License
 
 ## A gentle game, not veterinary advice
 
