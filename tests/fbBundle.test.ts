@@ -63,7 +63,10 @@ describe('Facebook About page', () => {
     const html = aboutSectionHtml('fb', { version: '1.0.0' });
     expect(visibleSupportGroups('fb')).toEqual([]);
     expect(html).not.toMatch(/<a\b/i);
-    expect(html).not.toMatch(/pigeonrescue\.org|pigeonlife\.org|donate|palomacy|support real pigeons/i);
+    expect(html).not.toMatch(/pigeonrescue\.org|donate|palomacy|support real pigeons/i);
+    // v1.59: the creator byline is plain text; there is still no PigeonLife.org support card or link.
+    expect(html).toContain('By PigeonLife.org');
+    expect(html).not.toMatch(/support pigeonlife|href="[^"]*pigeonlife/i);
     expect(html).toContain(`Privacy Policy: ${PRIVACY_POLICY_URL}`);
     expect(html).not.toContain('href=');
     expect(html).toMatch(/About My Pigeon Rescue/);

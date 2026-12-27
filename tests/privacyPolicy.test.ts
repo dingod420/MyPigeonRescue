@@ -16,7 +16,7 @@ describe('public privacy policy page (v1.37)', () => {
   it('is a standalone page with no scripts and no outside assets', async () => {
     const html = await readProjectFile('public', 'privacy.html');
     expect(html).toMatch(/^<!doctype html>/i);
-    expect(html).toContain('<title>Privacy Policy — My Pigeon Rescue</title>');
+    expect(html).toContain('<title>Privacy Policy — My Pigeon Rescue · By PigeonLife.org</title>');
     expect(html).toContain('lang="en"');
     expect(html).toContain('name="viewport"');
     expect(html).toContain('Last updated: December 25, 2026');

@@ -1,5 +1,7 @@
 # My Pigeon Rescue — Full Feature List and How to Play
 
+**By PigeonLife.org**
+
 My Pigeon Rescue is a cozy, cel-shaded 3D rescue game about pigeons. You scout the city, bring sick and injured pigeons home, treat them at the Care Bench, care for them in your rescue rooms, and help them fly free or find a good home.
 
 It runs in a phone or computer browser, installs to the home screen as an app, and plays offline. It is free, has no ads, and has no real-money purchases. Your sanctuary saves on your own device.

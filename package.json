@@ -4,7 +4,7 @@
   "license": "MIT",
   "version": "1.0.0",
   "type": "module",
-  "description": "My Pigeon Rescue — a cozy cel-shaded pigeon rescue simulation PWA.",
+  "description": "My Pigeon Rescue — By PigeonLife.org. A cozy cel-shaded pigeon rescue simulation PWA.",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc --noEmit && vite build",

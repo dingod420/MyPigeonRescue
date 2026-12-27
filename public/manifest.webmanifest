@@ -1,7 +1,7 @@
 {
-  "name": "My Pigeon Rescue",
+  "name": "My Pigeon Rescue — By PigeonLife.org",
   "short_name": "Pigeon Rescue",
-  "description": "A cozy cel-shaded pigeon rescue simulation. Scout the city, treat real pigeon ailments, decorate a sanctuary, and release healthy birds for reward draws.",
+  "description": "My Pigeon Rescue, by PigeonLife.org: a cozy cel-shaded pigeon rescue simulation. Scout the city, treat real pigeon ailments, decorate a sanctuary, and release healthy birds for reward draws.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

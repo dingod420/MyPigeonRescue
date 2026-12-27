@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#ff8066" />
-    <meta name="description" content="My Pigeon Rescue — a cozy cel-shaded pigeon rescue game. Scout, rescue, treat, decorate, and release." />
+    <meta name="description" content="My Pigeon Rescue, by PigeonLife.org — a cozy cel-shaded pigeon rescue game. Scout, rescue, treat, decorate, and release." />
+    <meta name="author" content="PigeonLife.org" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -12,7 +13,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
-    <title>My Pigeon Rescue</title>
+    <title>My Pigeon Rescue — By PigeonLife.org</title>
     <style id="preloader-css">
       /* Preloader paints before the app bundle loads, so its styles live here in the HTML. */
       #preloader {
@@ -127,6 +128,13 @@
         content: attr(data-text); position: absolute; left: 0; top: 0; width: 100%; z-index: -1;
         color: #4a2a18; -webkit-text-stroke: var(--pl-stroke, 10px) #4a2a18; text-shadow: 0 5px 0 #3a2013;
       }
+      #preloader .pl-byline {
+        margin: 12px 0 0; padding: 4px 14px; border-radius: 999px; border: 2.5px solid #2b2129;
+        background: #fff7ea; color: #2b2129; font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+        font-weight: 700; font-size: clamp(13px, 3.8vw, 16px); letter-spacing: 0.02em; line-height: 1.2; white-space: nowrap;
+        box-shadow: 0 3px 0 #2b2129; transform: rotate(-2deg);
+        animation: pl-byline-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 1.05s both;
+      }
       #preloader .pl-bird {
         position: absolute; top: 0; left: 0; width: clamp(78px, 24vw, 116px); height: auto; opacity: 0;
         filter: drop-shadow(0 5px 0 rgba(43, 33, 41, 0.14));
@@ -200,6 +208,11 @@
         62% { opacity: 1; transform: translateY(-2px) scale(1.1) rotate(3deg); }
         100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
       }
+      @keyframes pl-byline-pop {
+        0% { opacity: 0; transform: translateY(10px) rotate(-6deg) scale(0.86); }
+        62% { opacity: 1; transform: translateY(-2px) rotate(0deg) scale(1.04); }
+        100% { opacity: 1; transform: translateY(0) rotate(-2deg) scale(1); }
+      }
       @keyframes pl-sun-rise { from { translate: 70px -70px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
       @keyframes pl-sun-glow { from { scale: 0.93; } to { scale: 1.08; } }
       @keyframes pl-cloud-in-l { from { transform: translateX(-136px); } to { transform: translateX(0); } }
@@ -241,6 +254,7 @@
         #preloader .pl-logo-top { font-size: clamp(19px, 6.2vh, 26px); --pl-stroke: 7px; }
         #preloader .pl-logo-bottom { font-size: clamp(30px, 9.6vh, 44px); --pl-stroke: 9px; }
         #preloader .pl-card { width: min(86vw, 340px); margin-top: 12px; padding: 9px 12px 8px; }
+        #preloader .pl-byline { margin-top: 7px; font-size: 12.5px; padding: 3px 11px; }
         #preloader .pl-foot, #preloader .pl-float { display: none; }
       }
       @media (max-height: 460px) {
@@ -251,6 +265,7 @@
         #preloader .pl-logo { margin-top: 4px; }
         #preloader .pl-logo-top { font-size: 18px; }
         #preloader .pl-logo-bottom { font-size: 28px; }
+        #preloader .pl-byline { margin-top: 4px; font-size: 11px; padding: 2px 9px; border-width: 2px; box-shadow: 0 2px 0 #2b2129; }
         #preloader .pl-card { margin-top: 8px; padding: 7px 10px; }
         #preloader .pl-phase { display: none; }
       }
@@ -297,6 +312,7 @@
           <span class="pl-logo-line pl-logo-top" data-text="My Pigeon" aria-hidden="true">My Pigeon</span>
           <span class="pl-logo-line pl-logo-bottom" aria-hidden="true"><span class="pl-logo-letter" data-text="R" style="--i:0">R</span><span class="pl-logo-letter" data-text="E" style="--i:1">E</span><span class="pl-logo-letter" data-text="S" style="--i:2">S</span><span class="pl-logo-letter" data-text="C" style="--i:3">C</span><span class="pl-logo-letter" data-text="U" style="--i:4">U</span><span class="pl-logo-letter" data-text="E" style="--i:5">E</span></span>
         </h1>
+        <p class="pl-byline">By PigeonLife.org</p>
         <section class="pl-card" aria-label="Loading progress">
           <div class="pl-row">
             <span class="pl-label">Loading resources</span>

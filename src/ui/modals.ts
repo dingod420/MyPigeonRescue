@@ -9,7 +9,7 @@ import { BASIC_FURNITURE_IDS, BENCH_TOOLS, BUSYWORK_UPGRADES, CATALOG, LEGENDARY
 import { ACTIVITIES, ATTITUDES, ID_BAND_COLORS, MORPHS } from '../data/breeds';
 import { BLEACH_WARNING, FIELD_GUIDE, REHABBER_DISCLAIMER, SAFETY_STANCE_SHORT } from '../data/fieldGuide';
 import { FIRST_PLAY_GUIDE, clampGuideStep } from '../data/firstPlayGuide';
-import { APP_TITLE, APP_VERSION, CREATOR_TAG, STUDIO_BADGE } from '../data/branding';
+import { APP_BYLINE, APP_TITLE, APP_VERSION, CREATOR_TAG, STUDIO_BADGE } from '../data/branding';
 import { aboutSectionHtml } from '../data/about';
 import { BUILD_TARGET, qaModeEnabled } from '../platform/target';
 import { getContagionChecklist, isContagiousActive, isQuarantined, outbreakCauseFor } from '../systems/contagion';
@@ -1929,6 +1929,7 @@ export class Modals {
         <div class="welcome-art" aria-hidden="true">🐦</div>
         <div class="modal-kicker">Your first rescue</div>
         <h2>Welcome to My Pigeon Rescue!</h2>
+        <p class="welcome-byline">${esc(APP_BYLINE)}</p>
         <p class="welcome-copy">A wild pigeon needs your help. The <strong>First Play Guide</strong> walks you through your first rescue in 10 short steps, one glowing tap at a time.</p>
         <p class="welcome-copy">Want to explore on your own first? Skip the guide. Your free Starter Kit still waits in the Toy Bin.</p>
         <div class="welcome-actions">

@@ -1,4 +1,4 @@
-# Facebook App Store / Listing Copy — My Pigeon Rescue
+# Facebook App Store / Listing Copy — My Pigeon Rescue · By PigeonLife.org
 
 Ready-to-paste text for the Meta Instant Games listing (App Dashboard → Instant Games → Details) and for a Facebook Page post.
 Copy the blocks as they are.

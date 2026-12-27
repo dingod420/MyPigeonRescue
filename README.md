@@ -1,5 +1,7 @@
 # My Pigeon Rescue
 
+**By PigeonLife.org**
+
 A cozy, cel-shaded 3D rescue game about pigeons. Scout the city, bring sick and injured pigeons home,
 treat them at the Care Bench, care for them in your rescue rooms, and help healthy birds back to the sky.
 
@@ -27,7 +29,7 @@ has no ads and no real-money purchases. Your sanctuary saves on your own device.
 - Offline play and home-screen install as a PWA (web build)
 - A Facebook Instant Games build that saves through Facebook player data
 
-Version 1.0.0 (build v1.58) · December 2026 · MIT License
+Version 1.0.0 (build v1.59) · December 2026 · MIT License
 
 ## A gentle game, not veterinary advice
 
@@ -80,4 +82,4 @@ browser on your device. Read the full [Privacy Policy](https://my-pigeon-rescue-
 
 ## License
 
-MIT © 2026 My Pigeon Rescue contributors. See [LICENSE](LICENSE).
+MIT © 2026 PigeonLife.org. See [LICENSE](LICENSE).

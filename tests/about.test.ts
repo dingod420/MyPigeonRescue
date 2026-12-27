@@ -53,8 +53,10 @@ describe('About page and support data (v1.35)', () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('Donate directly to Palomacy');
-    expect(html).not.toContain('pigeonlife');
-    expect(html).not.toContain('PigeonLife');
+    // v1.59: PigeonLife.org is the creator byline (plain text), but its support card stays hidden until the site is live.
+    expect(html).toContain('By PigeonLife.org');
+    expect(html).not.toContain('Support PigeonLife.org');
+    expect(html).not.toMatch(/href="[^"]*pigeonlife/i);
     expect(html).toContain(`Version ${VERSION}`);
   });
 

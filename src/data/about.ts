@@ -1,5 +1,6 @@
 import { IS_FB_BUILD, type BuildTarget } from '../platform/target';
 import { ABOUT_SUPPORT_HEADING, ABOUT_SUPPORT_LEAD, SUPPORT_GROUPS_ALL, type SupportGroup } from './supportLinks';
+import { APP_BYLINE } from './branding';
 
 /**
  * v1.35: About page copy and outside support links.
@@ -106,6 +107,7 @@ export function aboutSectionHtml(target: BuildTarget, opts: AboutHtmlOptions): s
     : '';
   return `<section class="settings-section about-section">
           <h3>ℹ️ About My Pigeon Rescue</h3>
+          <p class="about-byline">${escHtml(APP_BYLINE)}</p>
           <p class="settings-copy">${escHtml(ABOUT_MISSION)}</p>
           <p class="settings-note"><strong>Disclaimer:</strong> ${escHtml(ABOUT_DISCLAIMER)}</p>
           ${support}
