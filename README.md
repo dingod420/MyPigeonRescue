@@ -83,6 +83,7 @@ npm run package:hostgator   # HostGator ZIP -> hostgator/
 - [Rescue cases and outcomes](docs/AILMENT_OUTCOMES.md)
 - [Todo list and change history](docs/TODO.md)
 - [Playtest checklist](docs/PLAYTEST_CHECKLIST.md)
+- [Portal store listings (itch.io, Newgrounds, Game Jolt, Mayavoo)](docs/PORTAL_LISTINGS.md)
 - [Overview PDF source and rebuild guide](infographic/README.md)
 
 ## Privacy
